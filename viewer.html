@@ -30,6 +30,15 @@
   .leaflet-tooltip.car-dist{background:rgba(15,23,42,.88);color:#fff;border:0;border-radius:999px;
     padding:1px 7px;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:none}
   .leaflet-tooltip.car-dist::before{display:none}
+  .poi-ic{background:none!important;border:0!important}
+  .poi-pill{position:absolute;left:0;top:0;transform:translate(-50%,-100%) translateY(-12px);
+    background:rgba(255,255,255,.92);color:#111827;border:1px solid rgba(15,23,42,.14);
+    border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:700;line-height:1.35;
+    white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.22);pointer-events:none}
+  .car-ic2{background:none!important;border:0!important}
+  .car-ic2 .car-wrap{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+  .car-ic2 img{width:44px;height:44px;object-fit:contain;display:block;
+    transform-origin:50% 50%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 
   /* ---------- 안내 배너 ---------- */
   #banner{position:absolute;left:8px;right:8px;top:8px;z-index:1000;background:rgba(15,23,42,.95);
@@ -49,8 +58,6 @@
     box-shadow:0 -8px 24px rgba(0,0,0,.35);padding:4px 14px calc(10px + env(safe-area-inset-bottom));
     touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     max-height:58vh;display:flex;flex-direction:column;z-index:900;position:relative}
-  #gripRow{display:flex;justify-content:center;padding:4px 0 2px;flex:0 0 auto}
-  #grip{width:42px;height:4px;border-radius:999px;background:rgba(148,163,184,.55)}
   #tabsRow{display:flex;justify-content:center;gap:6px;margin-bottom:2px;flex:0 0 auto;
     max-width:560px;width:100%;margin-left:auto;margin-right:auto}
   .tab{border:0;background:transparent;color:#94a3b8;font-weight:700;font-size:13px;
@@ -96,9 +103,28 @@
   .toggles label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
   .toggles input{accent-color:var(--accent2)}
   .toggles .clock{margin-left:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-  #exWrap{display:flex;align-items:center;gap:8px;margin-top:5px}
-  #exProg{flex:1;height:8px;accent-color:var(--accent2)}
-  #exTxt{font-size:11px;color:var(--muted);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+  #exWrap,#exWrap2{display:flex;align-items:flex-start;gap:8px;margin-top:5px}
+  #exProg,#exProg2{flex:1;height:8px;accent-color:var(--accent2);margin-top:4px;min-width:0}
+  #exTxt,#exTxt2{font-size:11px;color:var(--muted);flex:1;min-width:0;white-space:normal;word-break:keep-all;line-height:1.35}
+  #exTxt.exErr,#exTxt2.exErr{color:#fca5a5}
+
+  /* ---------- 모드 전환 로딩 오버레이 (지도 영역만 덮고 하단 패널은 가리지 않음) ---------- */
+  #loadOverlay{position:absolute;inset:0;z-index:800;display:flex;align-items:center;justify-content:center;
+    background:rgba(15,23,42,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .3s ease}
+  #loadOverlay.on{opacity:1;pointer-events:auto}
+  #loadOverlay.fast{transition-duration:.25s}
+  .ldCard{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 22px;border-radius:16px;
+    background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.25);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .ldRoad{position:relative;width:170px;height:50px;overflow:hidden}
+  .ldRoad::before{content:'';position:absolute;left:6px;right:6px;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;
+    background:repeating-linear-gradient(90deg,rgba(226,232,240,.85) 0 14px,transparent 14px 24px)}
+  .ldCar{position:absolute;top:50%;left:0;width:36px;height:36px;margin-top:-18px;
+    animation:ldDrive 1.6s ease-in-out infinite alternate;will-change:transform}
+  .ldCar img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+  @keyframes ldDrive{from{transform:translateX(6px) rotate(90deg)}to{transform:translateX(128px) rotate(90deg)}}
+  .ldTxt{font-size:13px;font-weight:700;color:#e2e8f0;letter-spacing:-.01em;white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){.ldCar{animation-duration:3.2s}}
 
   @media (max-height:560px){
     #routeRow2,.stats2,.route2{display:none}
@@ -114,6 +140,12 @@
     <div id="threeLayer" hidden>
       <iframe id="threeFrame" title="입체 모드" allow="fullscreen"></iframe>
       <div id="threeLoading">입체 모드 불러오는 중…</div>
+    </div>
+    <div id="loadOverlay" aria-hidden="true">
+      <div class="ldCard">
+        <div class="ldRoad"><div class="ldCar"><img src="car_top.webp" alt=""></div></div>
+        <div class="ldTxt" id="loadTxt">입체 지도 불러오는 중…</div>
+      </div>
     </div>
 
     <div id="banner" hidden>
@@ -131,7 +163,6 @@
   </div>
 
   <div id="panel">
-    <div id="gripRow"><span id="grip"></span></div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면모드</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체모드</button>
@@ -145,6 +176,21 @@
           <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
           <button id="sp2" class="btn ghost" type="button">10초</button>
           <button id="tr2" class="btn track on" type="button" title="차량 추적">🎯</button>
+        </div>
+        <div class="row">
+          <button id="ex2" class="btn" type="button">📥 MP4 저장</button>
+        </div>
+        <div id="exWrap2" hidden>
+          <progress id="exProg2" max="1" value="0"></progress>
+          <span id="exTxt2"></span>
+        </div>
+        <div class="zRow">
+          <label for="za2">주행 줌<b id="zv2">기본</b></label>
+          <input id="za2" type="range" min="-15" max="15" step="1" value="0">
+        </div>
+        <div class="zRow">
+          <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
+          <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
         </div>
         <div class="metaRow">
           <div class="title2" id="tt2"></div>
@@ -216,7 +262,9 @@ const state = {
   p: 0, playing: false, dur: 10, lastTs: 0, raf2: 0, track: true, zooming: false,
   mode: '2d', frame: null, frameReady: false, frameTimer: 0,
   threeState: null, dragging3d: { rg: false, za: false, fa: false },
-  dur3: null, exporting: false, loading: false, pendingZoom3: null, pendingScrub3: null
+  dur3: null, exporting: false, exporting2d: false, loading: false, pendingZoom3: null, pendingScrub3: null,
+  returning: false, zoomAdj: 0, fitAdj: 0, carAng: null, carImgEl: null, labels2d: [],
+  loadOverlayTimer: 0, loadOverlayHideT: 0, loadOverlayShowT: 0
 };
 
 /* ================= 유틸: 폴리라인 / 거리 ================= */
@@ -488,7 +536,7 @@ function applyData(trips, title) {
 /* ================= 평면모드 (Leaflet 2D) ================= */
 function initMap() {
   if (state.map) return;
-  const map = L.map('leafletMap', { zoomControl: false, preferCanvas: true, attributionControl: true, zoomSnap: 0.5 });
+  const map = L.map('leafletMap', { zoomControl: false, preferCanvas: true, attributionControl: true, zoomSnap: 0 });
   map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap contributors', crossOrigin: true
@@ -504,12 +552,82 @@ function initMap() {
   state.map = map;
   setTimeout(() => { try { map.invalidateSize(); } catch { /* noop */ } }, 60);
 }
+function clampZoom2D(z) { return Math.max(3, Math.min(18, z)); }
+function followZoom2D() {
+  // 입체모드 PURE.followZoomFor와 같은 거리 구간별 기준 줌 + 주행 줌 오프셋
+  const km = Math.max(1, state.totalKm2 || 0);
+  const base = Math.max(9, Math.min(12.9, 14.6 - Math.log2(km) * 0.62));
+  return clampZoom2D(base + (Number(state.zoomAdj) || 0));
+}
+function fitZoom2D(bounds) {
+  const base = state.map.getBoundsZoom(bounds, false, L.point(36, 36));
+  return clampZoom2D(base + (Number(state.fitAdj) || 0));
+}
+function autoZoom2D(km) {
+  // 입체모드와 동일한 거리 구간별 자동 세팅
+  const za = km <= 10 ? 0.5 : km <= 50 ? 0 : km <= 150 ? -0.8 : -1.5;
+  const fa = km <= 10 ? 0.2 : km <= 50 ? 0 : km <= 150 ? -0.2 : -0.3;
+  state.zoomAdj = za; state.fitAdj = fa;
+  if ($('za2')) $('za2').value = String(Math.round(za * 10));
+  if ($('fa2')) $('fa2').value = String(Math.round(fa * 10));
+  if ($('zv2')) $('zv2').textContent = fmtAdj(za);
+  if ($('fv2')) $('fv2').textContent = fmtAdj(fa);
+}
+function applyFit2D(animate) {
+  const sel = selectedTrips();
+  if (!sel.length || !state.map) return;
+  const b = selBounds(sel);
+  const z = fitZoom2D(b), c = b.getCenter();
+  if (animate) state.map.flyTo(c, z, { duration: 0.9 });
+  else state.map.setView(c, z, { animate: false });
+}
+function returnToFit2D() {
+  // 재생이 끝나면 전체 경로로 복귀. 복귀 중에는 draw2D가 도착점으로 끌어당기지 않습니다.
+  const sel = selectedTrips();
+  if (!sel.length || !state.map) return;
+  state.returning = true;
+  let done = false;
+  const finish = () => { if (done) return; done = true; state.returning = false; };
+  state.map.once('moveend', finish);
+  state.map.once('zoomend', finish);
+  applyFit2D(true);
+  setTimeout(finish, 1400);
+}
+function escHtml2(x) {
+  return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function stopName2(t, which) {
+  if (which === 'from') return t.aa || shortPlace(t.a) || '출발';
+  return t.ba || shortPlace(t.b) || '도착';
+}
+function addStopLabels2D(map, sel) {
+  (state.labels2d || []).forEach(m => { try { map.removeLayer(m); } catch { /* noop */ } });
+  state.labels2d = [];
+  if (!sel.length) return;
+  const add = (ll, text) => {
+    const icon = L.divIcon({
+      className: 'poi-ic',
+      html: '<div class="poi-pill">' + escHtml2(text) + '</div>',
+      iconSize: [0, 0], iconAnchor: [0, 0]
+    });
+    const m = L.marker(ll, { icon, interactive: false, keyboard: false, zIndexOffset: 300 }).addTo(map);
+    state.labels2d.push(m);
+  };
+  const n = sel.length;
+  add(sel[0].points[0], '출발 · ' + stopName2(sel[0], 'from'));
+  for (let i = 0; i < n - 1; i++) {
+    const pts = sel[i].points;
+    add(pts[pts.length - 1], (i + 1) + '. ' + stopName2(sel[i], 'to'));
+  }
+  const lp = sel[n - 1].points;
+  add(lp[lp.length - 1], '도착 · ' + stopName2(sel[n - 1], 'to'));
+}
 function build2DLayers() {
   const map = state.map;
   if (!map) return;
   state.layers.forEach(l => [l.full, l.driven, l.start, l.end].forEach(x => { if (x) map.removeLayer(x); }));
   state.layers = [];
-  if (state.car) { map.removeLayer(state.car); state.car = null; }
+  if (state.car) { map.removeLayer(state.car); state.car = null; state.carImgEl = null; }
   const sel = selectedTrips();
   sel.forEach(t => {
     const full = L.polyline(t.points, { color: '#60a5fa', weight: 4.5, opacity: 0.7, interactive: false }).addTo(map);
@@ -518,12 +636,21 @@ function build2DLayers() {
     const end = L.circleMarker(t.points[t.points.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map);
     state.layers.push({ trip: t, full, driven, start, end });
   });
+  addStopLabels2D(map, sel);
   if (sel.length) {
-    state.car = L.circleMarker(sel[0].points[0], {
-      radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1, interactive: false
-    }).addTo(map);
-    state.car.bindTooltip('0.0km', { permanent: true, direction: 'bottom', offset: [0, 8], className: 'car-dist', opacity: 0 });
-    state.car.setStyle({ opacity: 0, fillOpacity: 0 });
+    // 입체모드 차량 스프라이트(0번 프레임 = 북쪽)에서 추출한 car_top.webp 1장을
+    // 주행 방향(heading)에 맞춰 회전시켜 표시합니다.
+    const carIcon = L.divIcon({
+      className: 'car-ic2',
+      html: '<div class="car-wrap"><img src="car_top.webp" alt="차량" draggable="false"></div>',
+      iconSize: [44, 44], iconAnchor: [22, 22]
+    });
+    state.car = L.marker(sel[0].points[0], { icon: carIcon, interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
+    state.car.bindTooltip('0.0km', { permanent: true, direction: 'bottom', offset: [0, 18], className: 'car-dist', opacity: 0 });
+    state.car.setOpacity(0);
+    const el = state.car.getElement();
+    state.carImgEl = el ? el.querySelector('img') : null;
+    state.carAng = null;
   }
 }
 function build2DTimeline() {
@@ -540,6 +667,7 @@ function build2DTimeline() {
   });
   state.segs2 = segs;
   state.totalKm2 = kAcc;
+  autoZoom2D(state.totalKm2);
 }
 function posAt2(u) {
   const segs = state.segs2 || [];
@@ -555,6 +683,36 @@ function posAt2(u) {
   const pt = pointAtDist(t.points, t.cum, t.computedKm * e);
   const km = seg.kmStart + t.displayKm * e;
   return { idx, seg, local, e, pt, km };
+}
+function bearingBetween(a, b) {
+  const la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180;
+  const dLng = (b[1] - a[1]) * Math.PI / 180;
+  const y = Math.sin(dLng) * Math.cos(la2);
+  const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLng);
+  return Math.atan2(y, x) * 180 / Math.PI; // 0=북, 시계방향
+}
+function headingAt2(u) {
+  const segs = state.segs2 || [];
+  if (!segs.length) return state.carAng ?? 0;
+  u = Math.max(0, Math.min(1, u));
+  let idx = segs.length - 1;
+  for (let i = 0; i < segs.length; i++) { if (u <= segs[i].to + 1e-12) { idx = i; break; } }
+  const seg = segs[idx], t = seg.trip;
+  const span = Math.max(1e-9, seg.to - seg.from);
+  const local = Math.max(0, Math.min(1, (u - seg.from) / span));
+  const e = 0.5 - 0.5 * Math.cos(Math.PI * local);
+  const total = t.computedKm || 1;
+  const d0 = total * Math.max(0, e - 0.02), d1 = total * Math.min(1, e + 0.025);
+  const a = pointAtDist(t.points, t.cum, d0), b = pointAtDist(t.points, t.cum, d1);
+  if (Math.abs(d1 - d0) < 1e-9 || (a[0] === b[0] && a[1] === b[1])) return state.carAng ?? 0;
+  return bearingBetween(a, b);
+}
+function smoothAngle(prev, target, maxStep = 35) {
+  if (prev == null) return target;
+  let d = (target - prev) % 360;
+  if (d > 180) d -= 360;
+  if (d < -180) d += 360;
+  return prev + Math.max(-maxStep, Math.min(maxStep, d));
 }
 function draw2D(u) {
   const segs = state.segs2 || [];
@@ -573,12 +731,18 @@ function draw2D(u) {
   });
   const st = posAt2(u);
   if (st && state.car) {
-    state.car.setLatLng(st.pt).setStyle({ opacity: 1, fillOpacity: 1 });
+    state.car.setLatLng(st.pt);
+    state.car.setOpacity(1);
     state.car.setTooltipContent(st.km.toFixed(1) + 'km');
     if (!state.car.isTooltipOpen()) state.car.openTooltip();
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(1);
-    if (state.track && (state.playing || u > 0) && !state.zooming) {
-      state.map.setView(st.pt, state.map.getZoom(), { animate: false });
+    const ang = smoothAngle(state.carAng, headingAt2(u), 35);
+    state.carAng = ang;
+    if (state.carImgEl) state.carImgEl.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+    // 재생 중에만 차량을 추적합니다. 재생이 끝나 전체 경로로 복귀 중이거나
+    // 도착점(u>=1)에 도달한 뒤에는 절대 setView로 도착점을 끌어당기지 않습니다.
+    if (state.track && !state.returning && (state.playing || (u > 0 && u < 1)) && !state.zooming) {
+      state.map.setView(st.pt, followZoom2D(), { animate: false });
     }
   }
   $('rg2').value = String(Math.round(u * 1000));
@@ -593,15 +757,18 @@ function initView2D() {
   pause2D();
   state.p = 0;
   $('rg2').value = '0';
+  state.returning = false;
+  state.carAng = null;
   state.layers.forEach(l => l.driven.setLatLngs([]));
   if (state.car) {
-    state.car.setStyle({ opacity: 0, fillOpacity: 0 });
+    state.car.setOpacity(0);
+    if (state.carImgEl) state.carImgEl.style.transform = '';
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(0);
   }
   $('pb2').textContent = '▶';
   const sel = selectedTrips();
   if (sel.length && state.map) {
-    try { state.map.fitBounds(selBounds(sel), { padding: [36, 36], animate: false }); } catch { /* noop */ }
+    try { applyFit2D(false); } catch { /* noop */ }
   }
   updateMeta();
 }
@@ -614,9 +781,10 @@ function play2D() {
   if (!state.layers.length) return;
   if (state.p >= 1) state.p = 0;
   state.playing = true;
+  state.returning = false;
   state.lastTs = performance.now();
   $('pb2').textContent = '⏸';
-  if (state.car) state.car.setStyle({ opacity: 1, fillOpacity: 1 });
+  if (state.car) state.car.setOpacity(1);
   cancelAnimationFrame(state.raf2);
   const step = ts => {
     if (!state.playing) return;
@@ -628,10 +796,7 @@ function play2D() {
       if (np >= 1) {
         state.playing = false;
         $('pb2').textContent = '↻';
-        if (state.track) {
-          const sel = selectedTrips();
-          if (sel.length) state.map.flyToBounds(selBounds(sel), { padding: [36, 36], duration: 0.9 });
-        }
+        if (state.track) returnToFit2D();
         return;
       }
     }
@@ -643,6 +808,507 @@ function updateTrackBtn() {
   const b = $('tr2');
   b.classList.toggle('on', state.track);
   b.setAttribute('aria-pressed', state.track ? 'true' : 'false');
+}
+
+/* ================= 평면모드 MP4 저장 (1920×1080 · 30fps, 318프레임 = 10.6초) =================
+   Apps Script v34 감상 모드 저장 로직을 그대로 옮겼습니다.
+   - 화면 뒤 전용 1920×1080 Leaflet 지도(OSM, crossOrigin, preferCanvas)에 프레임 단위로 그립니다.
+   - 출발지 줌인(0~1.2s) → 회전하는 회색 Model Y 탑뷰 SVG 주행(1.2~6.6s) + 빨간 누적 거리 배지
+     → 출발/중간/도착 라벨(0.15s 페이드인, 1.28배 확대, 풍선 상승 + 스프링 밀어올림)
+     → 도착 후 줌아웃(7.2~8.5s) → 우측 하단 빨간 총거리 배지 슬라이드인(8.75~) → 10.6s.
+   - 실제 경로/키/주소는 저장소에 넣지 않고 현재 선택된 주행(state.trips)을 런타임으로만 씁니다. */
+const EX2 = { W: 1920, H: 1080, FPS: 30, NF: 318, DUR: 10.6 };
+
+const rec2 = {
+  busy: false, on: false, img: null,
+  md: null, map: null, el: null, tl: [], canvas: null, ctx: null,
+  trips: [], N: 0, S: [], totalKm: 0,
+  fit: null, zStart: 0, ang: 0, dt: 1 / 30, pt: 0, nt: 0,
+  drv: 0, arr: 0, ls: 0, la: 0, labels: [], tot: 0, tm: 0,
+  carOpacity: 0, carLL: null, carText: '0.0km', si: -1, tr: [], ps: null, pe: null
+};
+const rCl = x => Math.min(1, Math.max(0, x));
+const rSm = x => x * x * (3 - 2 * x);
+const rLb = (el, h, D) => {
+  const u = rCl((el - h) / D);
+  return [rSm(u), rCl(el / 0.15) * (1 - rSm(rCl((u - 0.367) / 0.633)))];
+};
+const rEz = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+
+function setEx2Text(txt, err) {
+  const el = $('exTxt2');
+  el.textContent = txt;
+  el.classList.toggle('exErr', !!err);
+}
+function setEx2Progress(frac, msg) {
+  $('exProg2').value = frac;
+  const el = $('exTxt2');
+  el.classList.remove('exErr');
+  el.textContent = (msg || 'MP4 만드는 중') + ' · ' + Math.round(frac * 100) + '%';
+}
+
+function rPill2(txt, cx, top, fs, px, py, bg, fg, sc) {
+  const c = rec2.ctx;
+  c.font = '700 ' + fs + 'px -apple-system,"Apple SD Gothic Neo",sans-serif';
+  const w = c.measureText(txt).width + px * 2, h = fs + py * 2;
+  const x = Math.max(15, Math.min(1905 - w, Math.round(cx - w / 2)));
+  const y = Math.max(15, Math.min(1065 - h, Math.round(top)));
+  const r = Math.min(h / 2, 18), s = sc || 1;
+  c.save();
+  if (s !== 1) {
+    c.translate(x + w / 2, y + h / 2); c.scale(s, s); c.translate(-x - w / 2, -y - h / 2);
+  }
+  c.shadowColor = '#00000059'; c.shadowBlur = 12; c.shadowOffsetY = 3;
+  c.fillStyle = bg; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill();
+  c.shadowBlur = 0; c.shadowOffsetY = 0;
+  c.strokeStyle = '#00000026'; c.lineWidth = 1.5;
+  c.beginPath(); c.roundRect(x + .5, y + .5, w - 1, h - 1, r); c.stroke();
+  c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(txt, x + w / 2, y + h / 2 + 1);
+  c.restore();
+}
+function rCarImg() {
+  // 입체모드 차량 스프라이트의 0번 프레임(북쪽)에서 추출한 car_top.webp 1장
+  return rec2.img ? Promise.resolve(rec2.img) : new Promise(ok => {
+    const i = new Image();
+    i.onload = () => ok(rec2.img = i);
+    i.onerror = () => ok(null);
+    i.src = 'car_top.webp';
+  });
+}
+function rec2MakeMap() {
+  const md = document.createElement('div');
+  md.style.cssText = 'position:fixed;left:0;top:0;width:1920px;height:1080px;z-index:-1;opacity:.001;pointer-events:none';
+  document.body.appendChild(md);
+  const map = L.map(md, { zoomControl: false, preferCanvas: true, attributionControl: false, zoomSnap: 0,
+                          fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true }).addTo(map);
+  rec2.md = md; rec2.map = map; rec2.el = map.getContainer(); rec2.tl = [];
+  map.eachLayer(l => { if (l instanceof L.TileLayer) rec2.tl.push(l); });
+}
+function rec2RemoveMap() {
+  if (!rec2.md) return;
+  try { rec2.map.remove(); } catch { /* noop */ }
+  rec2.md.remove();
+  rec2.md = null; rec2.map = null; rec2.el = null; rec2.tl = [];
+}
+function rec2Bounds() {
+  const all = [];
+  rec2.trips.forEach(t => { for (const p of t.points) all.push(p); });
+  return L.latLngBounds(all);
+}
+function rec2Fit() {
+  // v34 rFitWrap: padding 대신 paddingTopLeft/BottomRight [60,60] + 평면모드 전체 경로 줌(fitAdj)
+  const b = rec2Bounds();
+  let z = rec2.map.getBoundsZoom(b, false, L.point(60, 60));
+  z = Math.max(3, Math.min(18, z + (Number(state.fitAdj) || 0)));
+  const c = b.getCenter();
+  rec2.map.setView(c, z, { animate: false });
+  return { c, z };
+}
+function rec2Zoom(km, ll) {
+  const z = Math.log2(156543 * Math.cos(ll[0] * Math.PI / 180) * EX2.W / Math.max(500, km * 1000 / 2.2));
+  return Math.max(8, Math.min(15, Math.round(z)));
+}
+function rec2SegPos(g) {
+  if (g >= 1) return { i: rec2.N - 1, u: 1 };
+  const x = Math.max(0, g);
+  let i = 0;
+  while (i < rec2.N - 1 && x >= rec2.S[i + 1]) i++;
+  const span = rec2.S[i + 1] - rec2.S[i] || 1e-9;
+  return { i, u: Math.max(0, Math.min(1, (x - rec2.S[i]) / span)) };
+}
+function rec2Pt(g) {
+  const s = rec2SegPos(g), p = rec2.trips[s.i].points, m = p.length - 1;
+  const k = Math.min(m, Math.floor(s.u * m)), f = s.u * m - k;
+  const a = p[k], b = p[Math.min(m, k + 1)];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+function rec2Brg(g) {
+  const s = rec2SegPos(g), a = rec2.S[s.i], b = rec2.S[s.i + 1], L = b - a;
+  const x = rec2.map.project(rec2Pt(Math.max(a, g - 0.002 * L)), 18);
+  const y = rec2.map.project(rec2Pt(Math.min(b, g + 0.004 * L)), 18);
+  return Math.atan2(y.y - x.y, y.x - x.x) * 180 / Math.PI;
+}
+function rec2Hd(a, tg, dt) {
+  let d = tg - a;
+  while (d > 180) d -= 360;
+  while (d < -180) d += 360;
+  const v = d * (1 - Math.exp(-21 * dt)), m = 1020 * dt;
+  return a + (v > m ? m : v < -m ? -m : v);
+}
+function rec2InitLayers() {
+  const map = rec2.map, trips = rec2.trips;
+  const mk = (ll, c) => L.circleMarker(ll, { radius: 15, color: '#fff', weight: 4.5, fillColor: c, fillOpacity: 1 }).addTo(map);
+  rec2.ps = mk(trips[0].points[0], '#16a34a');
+  const lp = trips[trips.length - 1].points;
+  rec2.pe = mk(lp[lp.length - 1], '#dc2626').setStyle({ opacity: 0, fillOpacity: 0 });
+  rec2.tr = trips.map(() => L.polyline([], { color: '#ef4444', weight: 15, opacity: .95 }).addTo(map));
+}
+function rec2ResetAnim() {
+  rec2.on = true;
+  Object.assign(rec2, { dt: 1 / 30, pt: 0, nt: 0, drv: 0, arr: 0, ls: 0, la: 0, labels: [],
+    tot: 0, tm: 0, carOpacity: 0, carLL: null, carText: '0.0km', si: -1 });
+  rec2.tr.forEach(l => l.setLatLngs([]));
+  if (rec2.pe) rec2.pe.setStyle({ opacity: 0, fillOpacity: 0 });
+  rec2.ang = rec2Brg(0);
+}
+function rec2Go(c, z) {
+  const u = rec2.map.getZoom() !== z;
+  rec2.map._move(c, z);
+  if (!u) rec2.map.fire('viewreset');
+}
+function rec2Draw(e) {
+  const s = rec2SegPos(e), i = s.i, u = s.u;
+  rec2.tr.forEach((ln, j) => {
+    if (j < i) ln.setLatLngs(rec2.trips[j].points);
+    else if (j > i) ln.setLatLngs([]);
+    else {
+      const t = rec2.trips[i], pts = t.points, m = pts.length - 1;
+      const k = Math.min(m, Math.floor(u * m));
+      const sub = pts.slice(0, k + 1);
+      let f = 0;
+      if (k < m) {
+        f = u * m - k;
+        sub.push([pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f,
+                  pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f]);
+      }
+      ln.setLatLngs(sub);
+      const q = sub[sub.length - 1];
+      rec2.carLL = q;
+      if (i !== rec2.si) { rec2.si = i; rec2.ang = rec2Brg(e); }
+      else rec2.ang = rec2Hd(rec2.ang, rec2Brg(e), rec2.dt);
+      const distIn = k < m ? t.cum[k] + (t.cum[k + 1] - t.cum[k]) * f : t.cum[m];
+      const ratio = t.computedKm > 0 ? Math.max(0, Math.min(1, distIn / t.computedKm)) : 1;
+      let before = 0;
+      for (let j2 = 0; j2 < i; j2++) before += Number(rec2.trips[j2].displayKm) || 0;
+      rec2.carText = (before + (Number(t.displayKm) || 0) * ratio).toFixed(1) + 'km';
+      rec2.map.setView(q, rec2.zStart, { animate: false });
+    }
+  });
+}
+function rec2At(t) {
+  rec2.nt = t;
+  rec2.dt = Math.min(.05, t - rec2.pt || 1 / 30);
+  rec2.pt = t;
+  const c0 = rec2.fit.c, f0 = rec2.trips[0].points[0];
+  const lastTrip = rec2.trips[rec2.N - 1], lp = lastTrip.points, eLL = lp[lp.length - 1];
+  if (t < 1.2) {
+    const u = Math.min(1, t / 1.2), k = .5 - .5 * Math.cos(Math.PI * u);
+    rec2Go(L.latLng(c0.lat + (f0[0] - c0.lat) * k, c0.lng + (f0[1] - c0.lng) * k),
+      rec2.fit.z + (rec2.zStart - rec2.fit.z) * k);
+    return;
+  }
+  if (t < 6.6) {
+    if (!rec2.drv) {
+      rec2.drv = 1;
+      const first = rec2.trips[0];
+      rec2.labels.push([first.aa || first.a || '출발', t, 0, 1.5, 0, 0]);
+      rec2.carOpacity = 1;
+      rec2.carText = '0.0km';
+    }
+    const e = .5 - .5 * Math.cos(Math.PI * Math.min(1, (t - 1.2) / 5.4));
+    while (rec2.ls < rec2.N - 1 && e >= rec2.S[rec2.ls + 1]) {
+      const p = rec2.trips[rec2.ls];
+      if (t - rec2.la >= .35) {
+        rec2.labels.push([p.ba || p.b || '도착', t, 0, 1.5, 0, 0]);
+        rec2.la = t;
+      }
+      rec2.ls++;
+    }
+    rec2Draw(e);
+    return;
+  }
+  if (!rec2.arr) {
+    rec2.arr = 1;
+    rec2Draw(1);
+    rec2.labels.push([lastTrip.ba || lastTrip.b || '도착', 6.6, .8, 1.2, 0, 0]);
+    if (rec2.pe) rec2.pe.setStyle({ opacity: 1, fillOpacity: 1 });
+  }
+  rec2.carOpacity = t < 7.4 ? Math.max(0, 1 - (t - 6.6) / .8) : 0;
+  if (t < 7.2) return;
+  if (t < 8.5) {
+    const k = rEz((t - 7.2) / 1.3);
+    rec2Go(L.latLng(eLL[0] + (c0.lat - eLL[0]) * k, eLL[1] + (c0.lng - eLL[1]) * k),
+      rec2.zStart + (rec2.fit.z - rec2.zStart) * k);
+    return;
+  }
+  if (!rec2.tot) rec2.tot = 1;
+  rec2.tm = t;
+  rec2Go(c0, rec2.fit.z);
+}
+function rec2Sync() {
+  const rv = rec2.map && rec2.map._renderer;
+  if (!rv || !rv._layers) return;
+  for (const k in rv._layers) {
+    const l = rv._layers[k];
+    if (l._project) l._project();
+  }
+  cancelAnimationFrame(rv._redrawRequest);
+  rv._redrawRequest = null;
+  rv._update();
+}
+function rec2WT(ms) {
+  return new Promise(ok => {
+    const t = Date.now();
+    const f = () => {
+      rec2.tl.forEach(l => l._update && l._update());
+      const a = [...rec2.el.querySelectorAll('img.leaflet-tile')];
+      if ((a.length && a.every(i => i.complete)) || Date.now() - t > ms) ok();
+      else setTimeout(f, 50);
+    };
+    setTimeout(f, 0);
+  });
+}
+function rec2Map() {
+  const c = rec2.ctx, o = rec2.el.getBoundingClientRect();
+  c.fillStyle = '#e5e7eb'; c.fillRect(0, 0, EX2.W, EX2.H);
+  for (const im of rec2.el.querySelectorAll('img.leaflet-tile')) {
+    if (!im.complete || !im.naturalWidth) continue;
+    const r = im.getBoundingClientRect();
+    c.drawImage(im, r.left - o.left, r.top - o.top, r.width, r.height);
+  }
+  for (const cv of rec2.el.querySelectorAll('canvas')) {
+    if (!cv.width || !cv.height) continue;
+    const r = cv.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) c.drawImage(cv, r.left - o.left, r.top - o.top, r.width, r.height);
+  }
+}
+function rec2Total() {
+  const c = rec2.ctx, t = '총 ' + rec2.totalKm.toFixed(1) + 'km';
+  c.font = '700 66px -apple-system,"Apple SD Gothic Neo",sans-serif';
+  const w = c.measureText(t).width + 66, h = 81;
+  const q = Math.min(1, Math.max(0, (rec2.tm - 8.75) / 0.2));
+  const x = EX2.W - w * q, y = EX2.H - 36 - h, r = 24;
+  c.fillStyle = '#f00';
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x, y, x, y + r, r);
+  c.lineTo(x, y + h - r); c.arcTo(x, y + h, x + r, y + h, r);
+  c.lineTo(x + w, y + h); c.lineTo(x + w, y);
+  c.closePath(); c.fill();
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(t, x + w / 2, y + h / 2 + 2);
+}
+function rec2Ov() {
+  const c = rec2.ctx;
+  const P = ll => { const q = rec2.map.latLngToContainerPoint(ll); return [q.x, q.y]; };
+  if (rec2.drv && rec2.carLL) {
+    const op = rec2.arr ? rec2.carOpacity : 1;
+    if (op > .02) {
+      const p = P(rec2.carLL), x = p[0], y = p[1], size = 240;
+      if (rec2.img) {
+        c.save(); c.globalAlpha = op; c.translate(x, y); c.rotate((rec2.ang + 90) * Math.PI / 180);
+        c.shadowColor = '#00000073'; c.shadowBlur = 15; c.shadowOffsetY = 7;
+        c.drawImage(rec2.img, -size / 2, -size / 2, size, size); c.restore();
+      }
+      const dt = String(rec2.carText || '').trim();
+      if (dt) {
+        c.save(); c.globalAlpha = op;
+        rPill2(dt, x, y + 78, 42, 27, 12, '#ef4444');
+        c.restore();
+      }
+    }
+  }
+  let m = 1e9, E = Math.exp(-16 * rec2.dt);
+  for (let k = rec2.labels.length - 1; k >= 0; k--) {
+    const L = rec2.labels[k], el = rec2.nt - L[1];
+    if (el >= L[2] + L[3]) continue;
+    const r = rLb(el, L[2], L[3]), q = r[0], o = 369 - 104 * q;
+    const tp = Math.max(0, o - m + 104), x = L[4] - tp, z = (L[5] + 16 * x) * rec2.dt;
+    L[5] = (L[5] - 16 * z) * E; L[4] = tp + (x + z) * E;
+    const y = o - L[4]; m = y;
+    c.save(); c.globalAlpha = r[1];
+    rPill2(L[0], 960, y, 45, 24, 15, 'rgba(255,255,255,.92)', '#111827', 1 + 0.28 * q);
+    c.restore();
+  }
+  if (rec2.tot) rec2Total();
+}
+
+let _softwareGL2 = null;
+function isSoftwareGL2() {
+  if (_softwareGL2 !== null) return _softwareGL2;
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) { _softwareGL2 = true; return true; }
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    _softwareGL2 = /swiftshader|llvmpipe|softpipe|software/i.test(String(r || ''));
+  } catch { _softwareGL2 = false; }
+  return _softwareGL2;
+}
+let muxerModulePromise = null;
+function loadMuxerModule() {
+  if (!muxerModulePromise) {
+    muxerModulePromise = import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm')
+      .catch(e => { muxerModulePromise = null; throw e; });
+  }
+  return muxerModulePromise;
+}
+async function rec2EncodeWebCodecs() {
+  if (!(window.VideoEncoder && window.VideoFrame))
+    throw new Error('이 브라우저는 MP4 저장(WebCodecs H.264)을 지원하지 않습니다. Chrome/Edge에서 열어 주세요.');
+  let Muxer, ArrayBufferTarget;
+  try { ({ Muxer, ArrayBufferTarget } = await loadMuxerModule()); }
+  catch (e) { throw new Error('mp4-muxer를 불러오지 못했습니다: ' + (e.message || e)); }
+  const W = EX2.W, H = EX2.H, fps = EX2.FPS, frames = EX2.NF;
+  const bitrate = Math.round(W * H * fps * 0.2);
+  const codecs = ['avc1.420028', 'avc1.42e028', 'avc1.4d4028', 'avc1.640028',
+                  'avc1.42002a', 'avc1.4d402a', 'avc1.64002a'];
+  const plans = [];
+  const hwOrder = isSoftwareGL2() ? ['prefer-software', undefined] : [undefined, 'prefer-software'];
+  for (const codec of codecs) {
+    if (plans.length >= 4) break;
+    for (const hw of hwOrder) {
+      const cfg = { codec, width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' } };
+      if (hw) cfg.hardwareAcceleration = hw;
+      try {
+        const support = await VideoEncoder.isConfigSupported(cfg);
+        if (support && support.supported)
+          plans.push({ cfg, label: codec + (hw ? ' (prefer-software)' : '') });
+      } catch { /* 다음 코덱 */ }
+    }
+  }
+  if (!plans.length) throw new Error(`${W}×${H} H.264 WebCodecs 인코딩을 지원하지 않습니다`);
+  const withTimeout2 = (p, ms, msg) => new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error(msg)), ms);
+    Promise.resolve(p).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+  });
+  const runAttempt = async plan => {
+    const muxer = new Muxer({
+      target: new ArrayBufferTarget(),
+      video: { codec: 'avc', width: W, height: H, frameRate: fps },
+      fastStart: 'in-memory'
+    });
+    let encodeError = null, muxError = null, encodedCount = 0, lastOutputTs = performance.now();
+    const encoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (!chunk || !chunk.byteLength) return;
+        try { muxer.addVideoChunk(chunk, meta); encodedCount++; lastOutputTs = performance.now(); }
+        catch (e) { muxError = muxError || e; }
+      },
+      error: e => { encodeError = encodeError || e; }
+    });
+    try {
+      encoder.configure(plan.cfg);
+      // 매 시도마다 애니메이션 상태를 처음으로 되돌립니다.
+      rec2ResetAnim();
+      rec2At(0); rec2Sync();
+      await rec2WT(2500);
+      for (let i = 0; i < frames; i++) {
+        if (encodeError) throw encodeError;
+        if (muxError) throw muxError;
+        rec2At(i / fps);
+        rec2Sync();
+        if (i) await rec2WT(1200);
+        rec2Map();
+        rec2Ov();
+        if (rec2.canvas.width !== W || rec2.canvas.height !== H)
+          throw new Error(`캔버스 크기(${rec2.canvas.width}×${rec2.canvas.height})가 인코딩 설정(${W}×${H})과 다릅니다`);
+        const frame = new VideoFrame(rec2.canvas, {
+          timestamp: Math.round(i * 1e6 / fps),
+          duration: Math.round(1e6 / fps)
+        });
+        try {
+          await withTimeout2(encoder.encode(frame, { keyFrame: i % 60 === 0 }), 15000,
+            '인코더가 프레임을 받지 않아 다른 설정으로 다시 시도합니다');
+        }
+        finally { frame.close(); }
+        while (encoder.encodeQueueSize > 4) {
+          if (encodeError) throw encodeError;
+          if (muxError) throw muxError;
+          if (performance.now() - lastOutputTs > 15000)
+            throw new Error('인코더 응답이 멈춰 다른 설정으로 다시 시도합니다');
+          await new Promise(r => setTimeout(r, 8));
+        }
+        if (i % 6 === 0 || i === frames - 1) {
+          setEx2Progress(0.1 + 0.9 * (i + 1) / frames, `MP4 만드는 중 (${W}×${H} · ${fps}fps)`);
+          await new Promise(r => setTimeout(r, 0));
+        }
+      }
+      await withTimeout2(encoder.flush(), 120000, '인코더 마무리(flush) 시간 초과');
+      if (encodeError) throw encodeError;
+      if (muxError) throw muxError;
+    } finally {
+      try { if (encoder.state !== 'closed') encoder.close(); } catch { /* noop */ }
+    }
+    if (encodedCount < Math.ceil(frames * 0.5))
+      throw new Error(`인코더가 ${frames}프레임 중 ${encodedCount}프레임만 기록해 영상이 손상되었습니다`);
+    if (encodedCount < Math.ceil(frames * 0.9))
+      throw new Error(`인코더가 ${frames}프레임 중 ${encodedCount}프레임만 기록했습니다`);
+    muxer.finalize();
+    return { buffer: muxer.target.buffer, encodedCount };
+  };
+  let lastErr = null;
+  for (let pi = 0; pi < plans.length; pi++) {
+    if (pi > 0) setEx2Text(`인코더를 바꿔 다시 시도 중 (${pi + 1}/${plans.length})…`, false);
+    try {
+      const out = await runAttempt(plans[pi]);
+      const blob = new Blob([out.buffer], { type: 'video/mp4' });
+      if (!blob.size) throw new Error('빈 MP4 파일이 만들어졌습니다');
+      const d = new Date(), p2 = n => String(n).padStart(2, '0');
+      const sel = selectedTrips();
+      const base = (sel.length === 1 ? (sel[0].dt || 'route') : ('day-' + (sel[0].dt || 'route')))
+        .replace(/[^0-9A-Za-z_-]+/g, '-').replace(/^-+|-+$/g, '') || 'route';
+      const name = `tepilot_${base}_${Date.now()}.mp4`;
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      $('exProg2').value = 1;
+      const txt = $('exTxt2');
+      txt.classList.remove('exErr');
+      txt.textContent = `MP4 저장 완료 (${W}×${H} · ${fps}fps, ${out.encodedCount}프레임, ${(blob.size / 1048576).toFixed(1)}MB)`;
+      return;
+    } catch (e) {
+      lastErr = e;
+      console.warn(`2D WebCodecs 인코딩 실패 (${plans[pi].label}):`, e);
+    }
+  }
+  throw lastErr || new Error('WebCodecs 인코딩에 실패했습니다');
+}
+async function exportViewer2D() {
+  if (rec2.busy || state.exporting2d || state.exporting) return;
+  const trips = selectedTrips().filter(t => t.points && t.points.length > 1);
+  if (!trips.length) { setEx2Text('저장할 경로가 없습니다', true); return; }
+  state.exporting2d = true; rec2.busy = true;
+  pause2D();
+  const exBtn = $('ex2');
+  exBtn.disabled = true; exBtn.textContent = '저장 중…';
+  $('exWrap2').hidden = false;
+  $('exProg2').value = 0;
+  setEx2Text('준비 중…', false);
+  try {
+    rec2.trips = trips;
+    rec2.N = trips.length;
+    const weights = trips.map(t => Math.max(.5, Number(t.displayKm) || 0));
+    const TS = weights.reduce((a, b) => a + b, 0) || 1;
+    rec2.S = [0];
+    weights.forEach((w, i) => { rec2.S[i + 1] = rec2.S[i] + w / TS; });
+    rec2.S[rec2.N] = 1;
+    rec2.totalKm = trips.reduce((a, t) => a + (Number(t.displayKm) || 0), 0);
+    rec2.canvas = document.createElement('canvas');
+    rec2.canvas.width = EX2.W; rec2.canvas.height = EX2.H;
+    rec2.ctx = rec2.canvas.getContext('2d');
+    rec2MakeMap();
+    await rCarImg();
+    rec2InitLayers();
+    rec2.fit = rec2Fit();
+    rec2.zStart = Math.max(3, Math.min(18, rec2Zoom(rec2.totalKm, trips[0].points[0]) + (Number(state.zoomAdj) || 0)));
+    rec2ResetAnim();
+    rec2At(0); rec2Sync();
+    await rec2WT(2500);
+    await rec2EncodeWebCodecs();
+  } catch (e) {
+    $('exProg2').value = 0;
+    setEx2Text('영상 저장에 실패했습니다: ' + (e.message || e), true);
+  } finally {
+    rec2RemoveMap();
+    rec2.busy = false; rec2.on = false; state.exporting2d = false;
+    exBtn.disabled = false; exBtn.textContent = '📥 MP4 저장';
+    rec2.canvas = null; rec2.ctx = null; rec2.trips = []; rec2.tr = []; rec2.labels = [];
+    rec2.ps = null; rec2.pe = null; rec2.img = rec2.img || null;
+  }
 }
 
 /* ================= 평면모드 UI ================= */
@@ -778,11 +1444,16 @@ function updateExportProgress(d) {
   wrap.hidden = false;
   if (typeof d.value === 'number') $('exProg').value = d.value;
   let s = d.status || '';
-  if (d.error) s = '실패: ' + d.error;
-  else if (!d.done && typeof d.value === 'number') {
+  if (d.error) {
+    s = s && s.includes(d.error) ? s : ('실패: ' + d.error);
+  } else if (d.done) {
+    s = s || 'MP4 저장 완료';
+  } else if (typeof d.value === 'number') {
     s = (s ? s + ' · ' : '') + Math.round(d.value * 100) + '%';
   }
-  $('exTxt').textContent = s || (d.done ? '완료' : '');
+  const el = $('exTxt');
+  el.textContent = s;
+  el.classList.toggle('exErr', !!d.error);
   if (d.done) {
     state.exporting = false;
     $('ex3').disabled = false;
@@ -818,6 +1489,27 @@ function sendZoom3() {
 /* ================= 모드 전환 (탭 + 하단 패널 좌우 스와이프) ================= */
 const MODE_ORDER = ['2d', '3d'];
 let lastSwipeTs = 0;
+function showLoadOverlay(text, fast) {
+  const el = $('loadOverlay');
+  if (!el) return;
+  $('loadTxt').textContent = text;
+  clearTimeout(state.loadOverlayHideT);
+  clearTimeout(state.loadOverlayShowT);
+  el.classList.toggle('fast', !!fast);
+  void el.offsetWidth; // opacity 전환이 즉시 시작되도록 강제 리플로우
+  el.classList.add('on');
+  el.setAttribute('aria-hidden', 'false');
+}
+function hideLoadOverlay(fast) {
+  const el = $('loadOverlay');
+  if (!el) return;
+  clearTimeout(state.loadOverlayHideT);
+  clearTimeout(state.loadOverlayShowT);
+  clearTimeout(state.loadOverlayTimer);
+  el.classList.toggle('fast', !!fast);
+  el.classList.remove('on');
+  el.setAttribute('aria-hidden', 'true');
+}
 function setMode(mode, opts = {}) {
   mode = mode === '3d' ? '3d' : '2d';
   if (state.mode === mode && !opts.force) return;
@@ -831,11 +1523,24 @@ function setMode(mode, opts = {}) {
   $('pane3d').hidden = mode !== '3d';
   if (mode === '3d') {
     pause2D();
+    if (!state.frameReady) {
+      // 아직 iframe이 준비되지 않았으면 ready 수신(또는 안전 타임아웃)까지 로딩 오버레이 표시
+      showLoadOverlay('입체 지도 불러오는 중…', false);
+      clearTimeout(state.loadOverlayTimer);
+      state.loadOverlayTimer = setTimeout(() => hideLoadOverlay(false), 15000);
+    } else {
+      // 이미 ready 상태에서 재전환할 때는 짧고 매끈한 페이드만
+      showLoadOverlay('입체 지도 불러오는 중…', true);
+      state.loadOverlayShowT = setTimeout(() => hideLoadOverlay(true), 220);
+    }
     $('threeLayer').hidden = false;
     $('leafletMap').style.visibility = 'hidden';
     ensureFrame();
     if (state.frameReady) sendTripsTo3D();
   } else {
+    // 평면모드 전환: 딱딱한 컷 대신 짧은 페이드 전환
+    showLoadOverlay('평면 지도 전환 중…', true);
+    state.loadOverlayShowT = setTimeout(() => hideLoadOverlay(true), 260);
     if (state.threeState && state.threeState.playing) postTo3D({ type: 'tepilot:playPause' });
     $('threeLayer').hidden = true;
     $('leafletMap').style.visibility = '';
@@ -916,8 +1621,8 @@ function bindUI() {
   $('tr2').addEventListener('click', () => {
     state.track = !state.track;
     updateTrackBtn();
-    if (state.track && state.car && (state.playing || state.p > 0)) {
-      state.map.setView(state.car.getLatLng(), state.map.getZoom(), { animate: false });
+    if (state.track && state.car && (state.playing || (state.p > 0 && state.p < 1))) {
+      state.map.setView(state.car.getLatLng(), followZoom2D(), { animate: false });
     }
   });
 
@@ -944,6 +1649,20 @@ function bindUI() {
   });
   $('tilt3').addEventListener('change', () => postTo3D({ type: 'tepilot:setOpts', tilt: $('tilt3').checked }));
   $('terr3').addEventListener('change', () => postTo3D({ type: 'tepilot:setOpts', terrain: $('terr3').checked }));
+  const za2 = $('za2'), fa2 = $('fa2');
+  za2.addEventListener('input', () => {
+    state.zoomAdj = Math.max(-1.5, Math.min(1.5, Number(za2.value) / 10));
+    $('zv2').textContent = fmtAdj(state.zoomAdj);
+    if (state.track && state.car && state.playing && state.p < 1) {
+      state.map.setView(state.car.getLatLng(), followZoom2D(), { animate: false });
+    }
+  });
+  fa2.addEventListener('input', () => {
+    state.fitAdj = Math.max(-1.5, Math.min(1.5, Number(fa2.value) / 10));
+    $('fv2').textContent = fmtAdj(state.fitAdj);
+    if (!state.playing) applyFit2D(false);
+  });
+  $('ex2').addEventListener('click', exportViewer2D);
   $('ex3').addEventListener('click', () => {
     if (state.exporting) return;
     $('exWrap').hidden = false;
@@ -986,6 +1705,7 @@ function bindUI() {
         if (state.dur3 != null) postTo3D({ type: 'tepilot:setDuration', sec: state.dur3 });
         // 첫 상태가 오기 전까지 패널 기본값 유지
       }
+      if (state.mode === '3d') hideLoadOverlay(false);
     } else if (d.type === 'tepilot:state') {
       update3DPanel(d);
     } else if (d.type === 'tepilot:exportProgress') {
@@ -1010,7 +1730,7 @@ function bindUI() {
     if (initialMode === '3d') setMode('3d', { force: true });
   });
   // 디버깅·검증용 참조 (비밀값 없음)
-  window.__tepilotViewer = { state, setMode, loadData, decodePolyline, encodePolyline, buildSampleTrips };
+  window.__tepilotViewer = { state, setMode, loadData, decodePolyline, encodePolyline, buildSampleTrips, exportViewer2D, rec2 };
 })();
 </script>
 </body>

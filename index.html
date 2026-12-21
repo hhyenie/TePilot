@@ -208,7 +208,7 @@
       <button id="exportBtn" class="primary" type="button">MP4로 저장</button>
     </div>
     <progress id="prog" max="1" value="0"></progress>
-    <p class="hint" id="exportHint">MP4 저장은 Chrome / Edge에서 가장 잘 동작합니다. 저장 전에 지도 타일을 미리 불러옵니다.</p>
+    <p class="hint" id="exportHint">MP4는 1920×1080 · 30fps 고정으로 저장됩니다. Chrome / Edge에서 가장 잘 동작하며, 저장 전에 지도 타일을 미리 불러옵니다.</p>
   </section>
 </main>
 
@@ -652,7 +652,7 @@ const PURE = (() => {
     const body = bodyEnd - introEnd;
     const n = journey.segs.length;
     const nConn = journey.connectors.filter(Boolean).length;
-    const pauseEach = n > 1 ? Math.min(0.7, body * 0.20 / (n - 1)) : 0;
+    const pauseEach = 0; // 중간 기점 정지 없음(저장·재생 모두 등속 통과)
     const connEach = nConn ? Math.min(0.7, body * 0.12 / nConn) : 0;
     const driveTotal = Math.max(0.5, body - pauseEach * (n - 1) - connEach * nConn);
     const events = [];
@@ -702,7 +702,7 @@ const PURE = (() => {
     const seg = segs[ev.seg];
     const beforeKm = ev.seg > 0 ? cumDisplay[ev.seg - 1] : 0;
     if (ev.type === 'drive') {
-      const eased = f + (easeInOut(f) - f) * 0.35;   // 살짝만 가감속
+      const eased = f;                              // 중간 기점을 지날 때도 등속
       const p = pointAtKm(seg.points, seg.cum, seg.computedKm * eased);
       return { phase: 'drive', frac: f, car: p, segIdx: ev.seg, segFrac: eased,
                distKm: beforeKm + seg.displayKm * eased, arrived: ev.seg };
@@ -714,7 +714,7 @@ const PURE = (() => {
     }
     // connector: 점선 구간을 빠르게 이동 (주행 거리에는 포함 안 함)
     const conn = journey.connectors[ev.seg];
-    const e = easeInOut(f);
+    const e = f; // 구간 경계에서도 감속하지 않음
     const lat = conn.from.lat + (conn.to.lat - conn.from.lat) * e;
     const lng = conn.from.lng + (conn.to.lng - conn.from.lng) * e;
     return { phase: 'connector', frac: f, segIdx: ev.seg, segFrac: 1,
@@ -1192,10 +1192,10 @@ function refreshJourney() {
   seek(0);
 }
 function suggestDuration(n) {
-  // 운행이 많으면 긴 재생 시간을 자동 제안 (사용자가 바꾼 뒤에는 건드리지 않음)
+  // 입체모드 기본 재생 시간은 운행 건수와 상관없이 10초로 고정합니다.
+  // (6/10/15/20/30초 버튼으로 사용자가 바꾼 뒤에는 건드리지 않음)
   if (state.durationTouched) return;
-  const want = n <= 1 ? 10 : n <= 3 ? 15 : n <= 6 ? 20 : 30;
-  $('duration').value = String(want);
+  $('duration').value = '10';
 }
 function rebuildTimeline() {
   if (!state.journey) return;
@@ -2083,9 +2083,9 @@ function waitMapIdle(timeoutMs = 1500) {
     setTimeout(finish, timeoutMs);
   });
 }
-async function preloadMap(onProgress) {
+async function preloadMap(onProgress, steps = 40) {
   if (!state.journey || !mlReady()) return;
-  const steps = 40, keepT = state.t;
+  const keepT = state.t;
   for (let i = 0; i <= steps; i++) {
     state.t = state.timeline.duration * i / steps;
     drawML();
@@ -2096,14 +2096,17 @@ async function preloadMap(onProgress) {
   drawML();
   await waitMapIdle(900);
 }
-async function preloadActive(onProgress) {
-  if (mlReady()) await preloadMap(onProgress);
+async function preloadActive(onProgress, steps) {
+  if (mlReady()) await preloadMap(onProgress, steps);
   else await preloadTiles(onProgress);
 }
 // 합성 프레임 (지도 + 오버레이): 보이는 캔버스에 그려 재생에 쓰고,
 // 저장도 같은 캔버스를 인코딩합니다.
 function compositeFrame() {
   if (!mlReady()) return cv;
+  // 이전 프레임이 남지 않도록 지도 배경색으로 먼저 지웁니다.
+  cvCtx.fillStyle = '#e8ebe4';
+  cvCtx.fillRect(0, 0, cv.width, cv.height);
   cvCtx.drawImage(state.ml.map.getCanvas(), 0, 0, cv.width, cv.height);
   cvCtx.drawImage(ovCv, 0, 0);
   return cv;
@@ -2190,7 +2193,12 @@ $('scrub').addEventListener('input', e => {
   seek(e.target.value / 1000 * state.timeline.duration);
 });
 
-/* ================= MP4 내보내기 ================= */
+/* ================= MP4 내보내기 =================
+   MP4는 화면 크기(모바일 iframe 포함)와 무관하게 항상 1920×1080 · 30fps로 고정해
+   인코딩합니다. H.264은 짝수 해상도만 허용하므로 비표준 크기(예: 783×1177)로
+   인코딩하다 프레임이 1장만 기록되거나 duration=0인 손상 파일이 나오던 문제를 막습니다. */
+const EXPORT_W = 1920, EXPORT_H = 1080, EXPORT_FPS = 30;
+const EXPORT_HINT = 'MP4는 1920×1080 · 30fps 고정으로 저장됩니다. Chrome / Edge에서 가장 잘 동작하며, 저장 전에 지도 타일을 미리 불러옵니다.';
 function exportFilename(ext) {
   const d = new Date(), p = n => String(n).padStart(2, '0');
   return `tepilot-route-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}` +
@@ -2219,39 +2227,183 @@ function setExportUI(on, frac, msg) {
     }
   }
 }
+let _softwareGL = null;
+function isSoftwareGL() {
+  if (_softwareGL !== null) return _softwareGL;
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) { _softwareGL = true; return true; }
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    _softwareGL = /swiftshader|llvmpipe|softpipe|software/i.test(String(r || ''));
+  } catch { _softwareGL = false; }
+  return _softwareGL;
+}
+// 1920×1080 전용 MapLibre 지도를 따로 만들어 내보내기에 씁니다.
+// (모바일 iframe의 작은 캔버스를 키우며 resize하면 WebGL 컨텍스트를 잃는 기기가 있어
+//  화면 지도는 그대로 두고 내보내기 지도를 1920×1080 크기로 처음부터 생성합니다.)
+function createExportMap(liveMap) {
+  return new Promise((resolve, reject) => {
+    let style;
+    try { style = liveMap.getStyle(); }
+    catch (e) { reject(new Error('내보내기용 지도 스타일을 읽지 못했습니다: ' + (e.message || e))); return; }
+    const div = document.createElement('div');
+    div.style.cssText = 'position:fixed;left:-10000px;top:0;width:1920px;height:1080px;pointer-events:none;';
+    document.body.appendChild(div);
+    let map;
+    try {
+      map = new maplibregl.Map({
+        container: div, style,
+        center: [127.0, 37.55], zoom: 10, pitch: 0, bearing: 0,
+        interactive: false, attributionControl: false,
+        preserveDrawingBuffer: true, pixelRatio: 1, maxPitch: 65, fadeDuration: 0,
+        // 긴 경로를 저장할 때 타일 캐시가 GPU 메모리를 가득 채우지 않도록 제한합니다.
+        maxTileCacheSize: 48, maxTileCacheZoomLevels: 3
+      });
+    } catch (e) {
+      div.remove();
+      reject(new Error('내보내기용 지도를 만들지 못했습니다: ' + (e.message || e)));
+      return;
+    }
+    map._tepilotDiv = div;
+    map.on('error', () => { /* 타일/소스 오류는 렌더링을 막지 않습니다 */ });
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { map.remove(); } catch { /* noop */ }
+      div.remove();
+      reject(new Error('내보내기용 지도 로드 시간 초과'));
+    }, 30000);
+    const ready = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        for (const id of ['tepilot-route-full', 'tepilot-route-conn', 'tepilot-route-driven']) {
+          if (!map.getSource(id)) map.addSource(id, { type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] } });
+        }
+        const layers = map.getStyle()?.layers || [];
+        const firstSymbol = layers.find(l => l.type === 'symbol')?.id;
+        for (const def of routeLayerDefs()) {
+          if (!map.getLayer(def.id)) map.addLayer(def, firstSymbol);
+        }
+      } catch (e) { reject(new Error('내보내기용 지도 준비 실패: ' + (e.message || e))); return; }
+      resolve(map);
+    };
+    try {
+      if (map.isStyleLoaded()) ready();
+      else map.once('style.load', ready);
+    } catch (e) { reject(e); }
+  });
+}
 async function exportVideo() {
   if (!state.journey) { setStatus('먼저 운행 기록을 불러오거나 샘플을 눌러 주세요.', 'err'); return; }
+  if (state.exporting) return;
   setPlaying(false);
   state.exporting = true;
+  state._wcError = null;
   let exportErr = null;
-  const fps = 30, duration = state.timeline.duration;
-  const frames = Math.round(duration * fps);
+  const fps = EXPORT_FPS, duration = state.timeline.duration;
+  const frames = Math.max(1, Math.round(duration * fps));
+  const prevW = cv.width, prevH = cv.height;
+  const liveMap = state.ml.map || null;
+  let expMap = null;
   try {
     $('stageWrap').style.visibility = 'hidden';
+    // 내보내기 동안은 항상 표준 1920×1080 · 30fps 캔버스로 렌더링합니다.
+    setExportUI(true, 0, `내보내기 준비 중… (${EXPORT_W}×${EXPORT_H} · ${fps}fps)`);
+    cv.width = EXPORT_W; cv.height = EXPORT_H;
+    if (mlReady() && liveMap) {
+      setExportUI(true, 0, `지도 ${EXPORT_W}×${EXPORT_H} 준비 중…`);
+      expMap = await createExportMap(liveMap);
+      state._liveMap = liveMap; state._expMap = expMap;
+      // 내보내기 전용 지도에서는 대용량 DEM·프레임버퍼를 쓰는 3D 지형을 끕니다.
+      // (모바일/소프트웨어 WebGL에서 지도 두 개 + 지형을 동시에 올리면 프레임버퍼
+      //  생성이 실패해 지도가 빈 화면으로 저장되는 기기가 있어 안정성을 우선합니다.)
+      configureExportMap(expMap);
+    } else {
+      resizeMap();
+    }
+    rebuildTimeline();
     const mc = state.ml.map?.getCanvas();
     setExportUI(true, 0, mc
-      ? `지도 ${mc.width}×${mc.height} 해상도로 렌더링 중…`
+      ? `지도 ${EXPORT_W}×${EXPORT_H} 해상도로 렌더링 중…`
       : '지도 타일 미리 불러오는 중…');
-    await preloadActive(f => setExportUI(true, f * 0.15));
+    await preloadActive(f => setExportUI(true, f * 0.15), 24);
     // 1순위: WebCodecs + mp4-muxer (프레임 단위 렌더링, 실시간보다 빠름)
     if (window.VideoEncoder && window.VideoFrame) {
       const ok = await exportWebCodecs(frames, fps);
       if (ok) return;
     }
-    // 2순위: MediaRecorder (실시간 녹화)
+    // 2순위: MediaRecorder (실시간 녹화, 같은 1920×1080 캔버스 사용)
     await exportMediaRecorder(duration);
   } catch (e) {
-    exportErr = e;
-    setStatus('영상 저장에 실패했습니다: ' + e.message, 'err');
+    const wc = state._wcError && state._wcError.message && !String(e.message || e).includes(state._wcError.message)
+      ? ` (WebCodecs: ${state._wcError.message})` : '';
+    exportErr = new Error((e.message || String(e)) + wc);
+    setStatus('영상 저장에 실패했습니다: ' + exportErr.message, 'err');
   } finally {
     $('stageWrap').style.visibility = '';
     state.exporting = false;
-    setExportUI(false, null,
-      'MP4 저장은 Chrome / Edge에서 가장 잘 동작합니다. 저장 전에 지도 타일을 미리 불러옵니다.');
+    if (expMap) {
+      const curExp = state._expMap || expMap;
+      state.ml.map = liveMap;
+      const div = curExp._tepilotDiv;
+      try { curExp.remove(); } catch { /* noop */ }
+      if (div) div.remove();
+    }
+    state._liveMap = null; state._expMap = null;
+    // 화면용 캔버스 크기로 원복합니다 (EMBED는 iframe 비율에 맞춘 크기로 다시 계산).
+    cv.width = prevW; cv.height = prevH;
+    if (EMBED) embedFitCanvas();
+    if (!expMap) resizeMap();
+    rebuildTimeline();
+    draw();
+    setExportUI(false, null, EXPORT_HINT);
     seek(state.t);
-    if (EMBED) embedPost({ type: 'tepilot:exportProgress', value: exportErr ? 0 : 1,
-      status: exportErr ? ('영상 저장에 실패했습니다: ' + exportErr.message) : 'MP4 저장 완료',
-      done: true, error: exportErr ? exportErr.message : undefined });
+    if (EMBED) {
+      embedPostState(true);
+      embedPost({ type: 'tepilot:exportProgress', value: exportErr ? 0 : 1,
+        status: exportErr ? ('영상 저장에 실패했습니다: ' + exportErr.message) : 'MP4 저장 완료',
+        done: true, error: exportErr ? exportErr.message : undefined });
+    }
+  }
+}
+function configureExportMap(map) {
+  state.ml.map = map;
+  // 내보내기 전용 지도에서는 대용량 DEM·프레임버퍼를 쓰는 3D 지형을 끕니다.
+  try { map.setTerrain(null); } catch { /* noop */ }
+  try { if (map.getLayer('tepilot-hillshade'))
+    map.setLayoutProperty('tepilot-hillshade', 'visibility', 'none'); } catch { /* noop */ }
+  const fs = frameScale();
+  applyRouteLineWidths(fs.factor, fs.offset);
+}
+function exportMapLost() {
+  try {
+    const m = state.ml.map;
+    const gl = m && m.painter && m.painter.context && m.painter.context.gl;
+    return !!(gl && gl.isContextLost());
+  } catch { return false; }
+}
+async function rebuildExportMap() {
+  const live = state._liveMap;
+  if (!live || typeof maplibregl === 'undefined') return false;
+  const old = state._expMap;
+  try {
+    // 새 지도를 먼저 만들고 성공하면 기존(컨텍스트를 잃은) 지도를 정리합니다.
+    // 새 지도 생성이 실패해도 state.ml.map이 제거된 지도를 가리키지 않게 합니다.
+    const m = await createExportMap(live);
+    state._expMap = m;
+    configureExportMap(m);
+    try { if (old) old.remove(); } catch { /* noop */ }
+    if (old && old._tepilotDiv) old._tepilotDiv.remove();
+    return true;
+  } catch (e) {
+    console.warn('내보내기용 지도를 다시 만들지 못했습니다:', e);
+    return false;
   }
 }
 async function exportWebCodecs(frames, fps) {
@@ -2259,82 +2411,174 @@ async function exportWebCodecs(frames, fps) {
   try {
     ({ Muxer, ArrayBufferTarget } =
       await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm'));
-  } catch { return false; }
-  const W = cv.width, H = cv.height;
-  const bitrate = Math.round(W * H * fps * 0.28);
-  let config = null;
-  for (const codec of ['avc1.64002a', 'avc1.640028', 'avc1.4d4028', 'avc1.42001f']) {
-    const cfg = { codec, width: W, height: H, bitrate, framerate: fps,
-                  avc: { format: 'avc' } };
-    try {
-      const support = await VideoEncoder.isConfigSupported(cfg);
-      if (support.supported) { config = cfg; break; }
-    } catch { /* 다음 코덱 시도 */ }
+  } catch (e) {
+    state._wcError = new Error('mp4-muxer를 불러오지 못했습니다: ' + (e.message || e));
+    return false;
   }
-  if (!config) return false;
-  const muxer = new Muxer({
-    target: new ArrayBufferTarget(),
-    video: { codec: 'avc', width: W, height: H },
-    fastStart: 'in-memory'
+  // 1920×1080은 모두 짝수(1080 = 8×135)라 H.264 4:2:0 제약을 만족합니다.
+  const W = EXPORT_W - (EXPORT_W % 2), H = EXPORT_H - (EXPORT_H % 2);
+  if (!(W > 0 && H > 0)) { state._wcError = new Error('내보내기 해상도가 올바르지 않습니다'); return false; }
+  if (cv.width !== W || cv.height !== H) {
+    cv.width = W; cv.height = H; resizeMap(); rebuildTimeline();
+  }
+  const bitrate = Math.round(W * H * fps * 0.2);
+  // 1080p30 H.264 코덱 후보. 호환성이 가장 넓은 Baseline/Main(Level 4.0)을 먼저 시도하고
+  // 일부 기기의 하드웨어/소프트웨어 인코더 문제를 피하기 위해 prefer-software 재시도도 둡니다.
+  const codecs = ['avc1.420028', 'avc1.42e028', 'avc1.4d4028', 'avc1.640028',
+                  'avc1.42002a', 'avc1.4d402a', 'avc1.64002a'];
+  const plans = [];
+  // 소프트웨어 WebGL(SwiftShader 등) 환경에서는 기본 하드웨어 가속 경로의 H.264
+  // 인코더가 GPU 프로세스를 리셋시키며 지도 컨텍스트까지 잃는 경우가 있어
+  // 소프트웨어 인코더(prefer-software)를 먼저 시도합니다. 실제 기기에서는 기본 경로 우선.
+  const hwOrder = isSoftwareGL() ? ['prefer-software', undefined] : [undefined, 'prefer-software'];
+  for (const codec of codecs) {
+    if (plans.length >= 4) break;
+    for (const hw of hwOrder) {
+      const cfg = { codec, width: W, height: H, bitrate, framerate: fps,
+                    avc: { format: 'avc' } };
+      if (hw) cfg.hardwareAcceleration = hw;
+      try {
+        const support = await VideoEncoder.isConfigSupported(cfg);
+        if (support && support.supported)
+          plans.push({ cfg, label: codec + (hw ? ' (prefer-software)' : '') });
+      } catch { /* 다음 코덱 시도 */ }
+    }
+  }
+  if (!plans.length) {
+    state._wcError = new Error(`${W}×${H} H.264 WebCodecs 인코딩을 지원하지 않습니다`);
+    return false;
+  }
+  const withTimeout = (p, ms, msg) => new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error(msg)), ms);
+    Promise.resolve(p).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
   });
-  let encodeError = null;
-  const encoder = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-    error: e => { encodeError = e; }
-  });
-  encoder.configure(config);
-  for (let i = 0; i < frames; i++) {
-    if (encodeError) throw encodeError;
-    const src = await seekAsync(i / fps);
-    const frame = new VideoFrame(src, {
-      timestamp: Math.round(i * 1e6 / fps),
-      duration: Math.round(1e6 / fps)
+  const runAttempt = async plan => {
+    const muxer = new Muxer({
+      target: new ArrayBufferTarget(),
+      video: { codec: 'avc', width: W, height: H, frameRate: fps },
+      fastStart: 'in-memory'
     });
-    encoder.encode(frame, { keyFrame: i % 60 === 0 });
-    frame.close();
-    if (encoder.encodeQueueSize > 8) {
-      await new Promise(r => setTimeout(r, 10));
+    let encodeError = null, muxError = null, encodedCount = 0, lastOutputTs = performance.now();
+    const encoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (!chunk || !chunk.byteLength) return;
+        try { muxer.addVideoChunk(chunk, meta); encodedCount++; lastOutputTs = performance.now(); }
+        catch (e) { muxError = muxError || e; }
+      },
+      error: e => { encodeError = encodeError || e; }
+    });
+    try {
+      encoder.configure(plan.cfg);
+      for (let i = 0; i < frames; i++) {
+        if (encodeError) throw encodeError;
+        if (muxError) throw muxError;
+        if (exportMapLost()) {
+          setExportUI(true, 0.15 + 85 * 0.85 / frames, '지도를 다시 준비하는 중…');
+          await rebuildExportMap();
+        }
+        let src = await seekAsync(i / fps);
+        if (exportMapLost()) {
+          // 렌더링 도중 컨텍스트를 잃으면 내보내기 지도를 새로 만들어 이 프레임을 다시 그립니다.
+          await rebuildExportMap();
+          src = await seekAsync(i / fps);
+        }
+        if (!src || src.width !== W || src.height !== H) {
+          throw new Error(`프레임 크기(${src ? src.width + '×' + src.height : '없음'})가 인코딩 설정(${W}×${H})과 다릅니다`);
+        }
+        const frame = new VideoFrame(src, {
+          timestamp: Math.round(i * 1e6 / fps),
+          duration: Math.round(1e6 / fps)
+        });
+        try {
+          await withTimeout(encoder.encode(frame, { keyFrame: i % 60 === 0 }), 15000,
+            '인코더가 프레임을 받지 않아 다른 설정으로 다시 시도합니다');
+        } finally {
+          frame.close();
+        }
+        // 인코더 큐가 밀리거나 멈추면(출력이 오랫동안 없으면) 실패 처리해 다음 설정으로 넘어갑니다.
+        while (encoder.encodeQueueSize > 4) {
+          if (encodeError) throw encodeError;
+          if (muxError) throw muxError;
+          if (performance.now() - lastOutputTs > 15000)
+            throw new Error('인코더 응답이 멈춰 다른 설정으로 다시 시도합니다');
+          await new Promise(r => setTimeout(r, 8));
+        }
+        if (i % 10 === 0 || i === frames - 1) {
+          setExportUI(true, 0.15 + 0.85 * (i + 1) / frames,
+            `MP4 만드는 중 (${W}×${H} · ${fps}fps)`);
+          await new Promise(r => setTimeout(r, 0));
+        }
+      }
+      await withTimeout(encoder.flush(), 120000, '인코더 마무리(flush) 시간 초과');
+      if (encodeError) throw encodeError;
+      if (muxError) throw muxError;
+    } finally {
+      try { if (encoder.state !== 'closed') encoder.close(); } catch { /* noop */ }
     }
-    if (i % 10 === 0) {
-      setExportUI(true, 0.15 + 0.85 * i / frames,
-        `MP4 만드는 중… ${Math.round(i / frames * 100)}%`);
-      await new Promise(r => setTimeout(r, 0));
+    // 0장이거나 절반 미만이면 손상된 영상이므로 성공으로 처리하지 않습니다.
+    if (encodedCount < Math.ceil(frames * 0.5)) {
+      throw new Error(`인코더가 ${frames}프레임 중 ${encodedCount}프레임만 기록해 영상이 손상되었습니다`);
+    }
+    if (encodedCount < Math.ceil(frames * 0.9)) {
+      throw new Error(`인코더가 ${frames}프레임 중 ${encodedCount}프레임만 기록했습니다`);
+    }
+    muxer.finalize();
+    return { buffer: muxer.target.buffer, encodedCount };
+  };
+  let lastErr = null;
+  for (let pi = 0; pi < plans.length; pi++) {
+    const plan = plans[pi];
+    if (pi > 0) {
+      setExportUI(true, 0.15, `인코더를 바꿔 다시 시도 중 (${pi + 1}/${plans.length})…`);
+      await new Promise(r => setTimeout(r, 30));
+    }
+    try {
+      const out = await runAttempt(plan);
+      const blob = new Blob([out.buffer], { type: 'video/mp4' });
+      if (!blob.size) throw new Error('빈 MP4 파일이 만들어졌습니다');
+      downloadBlob(blob, exportFilename('mp4'));
+      setStatus(`MP4 파일을 저장했습니다 (${W}×${H} · ${fps}fps, ${out.encodedCount}프레임, ${(blob.size / 1048576).toFixed(1)}MB).`, 'ok');
+      return true;
+    } catch (e) {
+      lastErr = e;
+      console.warn(`WebCodecs 인코딩 실패 (${plan.label}):`, e);
     }
   }
-  await encoder.flush();
-  encoder.close();
-  muxer.finalize();
-  const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
-  downloadBlob(blob, exportFilename('mp4'));
-  setStatus(`MP4 파일을 저장했습니다 (${(blob.size / 1048576).toFixed(1)}MB).`, 'ok');
-  return true;
+  state._wcError = lastErr || new Error('WebCodecs 인코딩에 실패했습니다');
+  return false;
 }
 async function exportMediaRecorder(duration) {
-  const candidates = ['video/mp4;codecs=avc1', 'video/mp4',
+  const candidates = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4',
                       'video/webm;codecs=vp9', 'video/webm'];
-  const mime = candidates.find(m => window.MediaRecorder?.isTypeSupported(m));
+  const mime = candidates.find(m => window.MediaRecorder?.isTypeSupported?.(m));
   if (!mime) throw new Error('이 브라우저는 영상 녹화를 지원하지 않습니다. Chrome/Edge를 이용해 주세요.');
   const isMp4 = mime.startsWith('video/mp4');
+  const W = cv.width, H = cv.height;
   if (!isMp4) {
     setStatus('이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장합니다. ' +
               'MP4가 필요하면 Chrome/Edge에서 열어 주세요.', 'err');
   }
+  await seekAsync(0);
+  await new Promise(r => setTimeout(r, 120)); // 첫 프레임이 캡처될 시간
   const stream = compositeFrame().captureStream(30);
   const rec = new MediaRecorder(stream, {
-    mimeType: mime, videoBitsPerSecond: Math.round(cv.width * cv.height * 30 * 0.28)
+    mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.2)
   });
   const chunks = [];
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const stopped = new Promise(r => rec.onstop = r);
-  await seekAsync(0);
   rec.start(200);
   const t0 = performance.now();
   await new Promise(resolve => {
-    const step = async () => {
+    const step = () => {
       const t = (performance.now() - t0) / 1000;
       setExportUI(true, 0.15 + 0.85 * Math.min(1, t / duration),
-        `녹화 중… ${Math.round(Math.min(1, t / duration) * 100)}% (실시간으로 재생됩니다)`);
-      if (t >= duration) { await seekAsync(duration); resolve(); return; }
+        `실시간 녹화 중 (${W}×${H} · 30fps)`);
+      if (t >= duration) {
+        seek(duration); compositeFrame();
+        setTimeout(resolve, 320); // 마지막 프레임 유지
+        return;
+      }
       seek(t);
       compositeFrame();
       requestAnimationFrame(step);
@@ -2344,8 +2588,10 @@ async function exportMediaRecorder(duration) {
   rec.stop();
   await stopped;
   const blob = new Blob(chunks, { type: mime.split(';')[0] });
+  if (blob.size < 4096) throw new Error('녹화된 영상이 비어 있거나 너무 짧습니다');
   downloadBlob(blob, exportFilename(isMp4 ? 'mp4' : 'webm'));
-  setStatus(`${isMp4 ? 'MP4' : 'WebM'} 파일을 저장했습니다 (${(blob.size / 1048576).toFixed(1)}MB).`, 'ok');
+  const note = state._wcError ? ' · WebCodecs 대신 실시간 녹화' : '';
+  setStatus(`${isMp4 ? 'MP4' : 'WebM'} 파일을 저장했습니다 (${W}×${H} · 30fps${note}, ${(blob.size / 1048576).toFixed(1)}MB).`, 'ok');
 }
 $('exportBtn').addEventListener('click', exportVideo);
 
@@ -2468,6 +2714,7 @@ function embedOnMessage(ev) {
   if (!embedOriginAllowed(ev.origin)) return;
   const d = ev.data;
   if (!d || typeof d !== 'object' || typeof d.type !== 'string' || !d.type.startsWith('tepilot:')) return;
+  if (state.exporting) return; // 저장 중에는 패널 조작/리사이즈 메시지를 무시합니다
   switch (d.type) {
     case 'tepilot:loadTrips': {
       const trips = embedTripsFromMessage(d.trips);
