@@ -940,7 +940,11 @@ const PURE = (() => {
           layer.layout['text-field'] = KOREAN_TEXT.slice();
         }
         if (layer.layout['text-size'] != null) {
-          layer.layout['text-size'] = scaleTextSize(layer.layout['text-size'], 1.25);
+          // 도로 번호 실드는 줄이고, 구·동 등 지명 라벨은 더 키웁니다.
+          const f = /shield/.test(layer.id) ? 0.72
+            : /^label_(other|village)$/.test(layer.id) ? 1.65
+            : /^label_/.test(layer.id) ? 1.45 : 1.25;
+          layer.layout['text-size'] = scaleTextSize(layer.layout['text-size'], f);
         }
       }
     }
