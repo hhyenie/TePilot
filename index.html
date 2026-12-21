@@ -707,12 +707,12 @@ const PURE = (() => {
   // 격자 사이를 보간합니다. 모서리·정차·U턴에서도 튀지 않고 스크럽해도 결정적입니다.
   function stateAt(journey, tl, t) {
     const st = rawStateAt(journey, tl, t);
-    const step = 1 / 30, rate = 5.0, tau = 0.09;
+    const step = 1 / 30, rate = 5.0, tau = 0.04;
     const k1 = Math.ceil(t / step - 1e-9), k0 = Math.max(0, k1 - 1);
     if (k1 === 0) return st;
     let h = rawStateAt(journey, tl, 0).car.heading, h0 = h;
     for (let k = 1; k <= k1; k++) {
-      const target = rawStateAt(journey, tl, Math.min(k * step + 0.14, tl.duration)).car.heading;
+      const target = rawStateAt(journey, tl, Math.min(k * step + 0.04, tl.duration)).car.heading;
       let diff = (target - h) % (Math.PI * 2);
       if (diff > Math.PI) diff -= Math.PI * 2;
       if (diff < -Math.PI) diff += Math.PI * 2;
@@ -1651,11 +1651,13 @@ const drawPin = (p, text) => {
 // 차: 방향별 스프라이트 (인접 프레임 크로스페이드로 부드럽게)
 const carS = toScreen(st.car);
 const carLen = Math.max(54, W * 0.065) * (opts.carScale ?? 1);
-// 인트로 줌인 중에는 차가 화면에서 미끄러져 보이지 않게 늦게 페이드인합니다.
-const carAlpha = st.phase === 'intro'
-  ? Math.max(0, Math.min(1, (st.frac - 0.68) / 0.32))
-  : st.phase === 'outro' ? Math.max(0, 1 - st.frac / 0.45)
-  : st.phase === 'hold' ? 0 : 1;
+// 인트로 줌인 중에는 카메라 이동 때문에 차가 미끄러져 보이므로
+// 차와 거리 배지를 숨기고, 주행이 시작될 때 짧게 페이드인합니다.
+const appearAlpha = st.phase === 'intro' ? 0
+  : Math.max(0, Math.min(1, (state.t - tl.introEnd) / 0.15));
+const carAlpha = appearAlpha * (st.phase === 'outro'
+  ? Math.max(0, 1 - st.frac / 0.45)
+  : st.phase === 'hold' ? 0 : 1);
 ctx.save();
 ctx.globalAlpha = carAlpha;
 const shadow = ctx.createRadialGradient(
@@ -1667,13 +1669,8 @@ ctx.beginPath();
 ctx.ellipse(carS.x, carS.y + carLen * 0.20, carLen * 0.42, carLen * 0.17, 0, 0, Math.PI * 2);
 ctx.fill();
 if (carImgReady) {
-  // 기울어진 지도에서는 지도 방위각과 화면 이동 방향이 다릅니다.
-  // 앞쪽 지점을 화면 좌표로 투영해 실제 화면 방향으로 차를 돌립니다.
-  const ahead = { lat: st.car.lat + Math.cos(st.car.heading) * 0.003,
-                  lng: st.car.lng + Math.sin(st.car.heading) * 0.003
-                       / Math.max(0.2, Math.cos(st.car.lat * Math.PI / 180)) };
-  const aheadS = toScreen(ahead);
-  const deg = Math.atan2(aheadS.x - carS.x, -(aheadS.y - carS.y)) * 180 / Math.PI;
+  // 스프라이트는 방위각별 3D 렌더링이라 지도 방위각으로 프레임을 고릅니다.
+  const deg = st.car.heading * 180 / Math.PI;
   const pos = (((deg / 10) % 36) + 36) % 36;
   const idx0 = Math.floor(pos) % 36, idx1 = (idx0 + 1) % 36, frac = pos - Math.floor(pos);
   const frame = carImg.naturalWidth / 6;
@@ -1684,7 +1681,7 @@ if (carImgReady) {
                   frame, frame, carS.x - size / 2, carS.y - size / 2, size, size);
   };
   drawFrame(idx0, 1);
-  if (frac > 0.02) drawFrame(idx1, frac * 0.45);
+  if (frac > 0.02) drawFrame(idx1, frac);
   ctx.globalAlpha = 1;
 } else {
   ctx.translate(carS.x, carS.y);
@@ -1729,7 +1726,7 @@ if (st.phase !== 'hold') {
   bx = Math.max(12 * unit, Math.min(W - w - 12 * unit, bx));
   by = Math.max(12 * unit, Math.min(H - h - 12 * unit, by));
   ctx.save();
-  ctx.globalAlpha = 1 - outroFrac;
+  ctx.globalAlpha = (1 - outroFrac) * appearAlpha;
   ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8 * unit; ctx.shadowOffsetY = 2 * unit;
   roundRectPath(ctx, bx, by, w, h, 12 * unit);
   ctx.fillStyle = '#e0231c'; ctx.fill();
