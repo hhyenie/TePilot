@@ -634,9 +634,9 @@ function fitZoom2D(bounds) {
   return clampZoom2D(base + (Number(state.fitAdj) || 0));
 }
 function autoZoom2D(km) {
-  // 7단계 세분화 거리 구간별 자동 줌 세팅
-  const za = km <= 3 ? 0.8 : km <= 10 ? 0.5 : km <= 25 ? 0.2 : km <= 50 ? 0 : km <= 100 ? -0.2 : km <= 200 ? -0.4 : -0.6;
-  const fa = km <= 3 ? 0.3 : km <= 10 ? 0.2 : km <= 25 ? 0.1 : km <= 50 ? 0 : km <= 100 ? -0.1 : km <= 200 ? -0.2 : -0.3;
+  // 7단계 세분화 거리 구간별 자동 줌 세팅 (장거리 더 축소)
+  const za = km <= 3 ? 0.8 : km <= 10 ? 0.5 : km <= 25 ? 0.2 : km <= 50 ? 0 : km <= 100 ? -0.7 : km <= 200 ? -1.2 : -1.8;
+  const fa = km <= 3 ? 0.3 : km <= 10 ? 0.2 : km <= 25 ? 0.1 : km <= 50 ? 0 : km <= 100 ? -0.2 : km <= 200 ? -0.4 : -0.6;
   state.zoomAdj = za; state.fitAdj = fa;
   if ($('za2')) $('za2').value = String(Math.round(za * 10));
   if ($('fa2')) $('fa2').value = String(Math.round(fa * 10));
