@@ -1024,6 +1024,7 @@ const state = {
 const mlReady = () => state.ml.active && state.ml.ready && state.ml.map;
 // 카메라 계산 기준 크기: MapLibre는 컨테이너 CSS px, 래스터는 캔버스 백킹 px
 function viewSize() {
+  if (state.exporting && mlReady()) return { W: cv.width, H: cv.height };
   if (mlReady()) {
     const el = $('map');
     return { W: Math.max(50, el.clientWidth), H: Math.max(50, el.clientHeight) };
