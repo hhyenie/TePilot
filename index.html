@@ -805,7 +805,7 @@ const PURE = (() => {
   // 단계별 pitch: 처음 와이드는 평면(상단 뷰), 줌인하며 3D로 기울어지고 주행 중 깊게 유지합니다.
   function pitchAt(st, tl, tiltOn) {
     if (!tiltOn) return 0;
-    const FOLLOW = 52, WIDE = 0, FINAL = 42;
+    const FOLLOW = 52, WIDE = 0, FINAL = 24;
     if (st.phase === 'intro') {
       const wideFrac = tl.wideHold / tl.introEnd;
       if (st.frac < wideFrac) return WIDE;
@@ -918,7 +918,7 @@ const PURE = (() => {
       layer.layout = layer.layout || {};
       layer.paint = layer.paint || {};
       if (layer.id === 'background') layer.paint['background-color'] = '#eef0e4';
-      if (layer.id === 'water') layer.paint['fill-color'] = '#9fc3ea';
+      if (layer.id === 'water') layer.paint['fill-color'] = '#57b0e6';
       if (/^poi(_|-)/.test(layer.id)) layer.layout.visibility = 'none';
       if (/building/.test(layer.id)) {
         if (layer.type === 'fill-extrusion') layer.paint['fill-extrusion-opacity'] = 0.55;
