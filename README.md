@@ -6,6 +6,9 @@
 
 ## 사용법
 
+페이지를 열면 기본 경로(시작/끝 500m를 잘라낸 경로)가 바로 재생할 수 있게 불러와져 있습니다.
+아래 방법으로 파일을 불러오면 그 경로로 교체됩니다.
+
 1. Google 스프레드시트에서 **파일 → 다운로드 → Microsoft Excel(.xlsx)** 로 내려받습니다.
    (CSV로 내려받아도 됩니다. 탭이 여러 개면 모두 합쳐서 읽습니다.)
 2. 이 페이지를 열고 내려받은 파일을 끌어다 놓거나 클릭해서 선택합니다.
@@ -35,7 +38,7 @@
 ## 설정
 
 - 재생 시간 6/10/15/20/30초 (운행이 많으면 자동으로 길게 제안합니다)
-- 화면 비율 가로 16:9 (1440×810), 정사각 1:1, 세로 9:16
+- 화면 비율 가로 16:9 (1440×810 / 1920×1080), 정사각 1:1, 세로 9:16
 - 출발/도착 라벨과 총 거리 직접 입력 (비우면 시트 값 사용)
 - 지도 기울이기(3D 느낌) 켜기/끄기
 
@@ -57,11 +60,12 @@
 - WebCodecs가 없는 브라우저: MediaRecorder로 실시간 녹화합니다.
   MP4 녹화를 지원하지 않는 브라우저(Safari 등 일부)에서는 WebM으로 저장되며 안내가 표시됩니다.
 - 엑셀 파싱(SheetJS)과 MP4 muxer는 필요할 때만 CDN(jsDelivr)에서 불러옵니다.
-  지도 타일은 OpenStreetMap 표준 타일을 사용합니다.
+  지도 타일은 Esri World Street Map에 World Hillshade 음영을 얹어 사용합니다.
 
 ## 출처
 
-- 지도 데이터/타일 © OpenStreetMap contributors
+- 지도 데이터/타일 © Esri, HERE, Garmin, © OpenStreetMap contributors
+- 음영기복 © Esri
 - 차량 이미지: Tesla Model Y 3D 모델 by
   [tonielpro520](https://sketchfab.com/tonielpro520) (CC Attribution) 을
   방향별 스프라이트로 렌더링해 페이지에 포함했습니다.
