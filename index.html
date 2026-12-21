@@ -923,6 +923,7 @@ const PURE = (() => {
       if (layer.id === 'background') layer.paint['background-color'] = '#eef0e4';
       if (layer.id === 'water') layer.paint['fill-color'] = '#57b0e6';
       if (/^poi(_|-)/.test(layer.id)) layer.layout.visibility = 'none';
+      if (/shield/.test(layer.id)) layer.layout.visibility = 'none';
       if (/building/.test(layer.id)) {
         if (layer.type === 'fill-extrusion') layer.paint['fill-extrusion-opacity'] = 0.55;
         else if (layer.type === 'fill') layer.paint['fill-opacity'] = 0.55;
