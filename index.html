@@ -707,7 +707,7 @@ const PURE = (() => {
   // 격자 사이를 보간합니다. 모서리·정차·U턴에서도 튀지 않고 스크럽해도 결정적입니다.
   function stateAt(journey, tl, t) {
     const st = rawStateAt(journey, tl, t);
-    const step = 1 / 30, rate = 3.6, tau = 0.16;
+    const step = 1 / 30, rate = 5.0, tau = 0.09;
     const k1 = Math.ceil(t / step - 1e-9), k0 = Math.max(0, k1 - 1);
     if (k1 === 0) return st;
     let h = rawStateAt(journey, tl, 0).car.heading, h0 = h;
@@ -1657,7 +1657,7 @@ if (carImgReady) {
                   frame, frame, carS.x - size / 2, carS.y - size / 2, size, size);
   };
   drawFrame(idx0, 1);
-  if (frac > 0.02) drawFrame(idx1, frac);
+  if (frac > 0.02) drawFrame(idx1, frac * 0.45);
   ctx.globalAlpha = 1;
 } else {
   ctx.translate(carS.x, carS.y);
