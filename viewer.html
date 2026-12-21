@@ -128,6 +128,10 @@
   @keyframes ldDrive{from{transform:translateX(6px) rotate(90deg)}to{transform:translateX(128px) rotate(90deg)}}
   .ldTxt{font-size:13px;font-weight:700;color:#e2e8f0;letter-spacing:-.01em;white-space:nowrap}
   @media (prefers-reduced-motion: reduce){.ldCar{animation-duration:3.2s}}
+  #verBadge{position:fixed;top:10px;left:10px;z-index:950;pointer-events:none;
+    background:rgba(15,23,42,.72);color:#e2e8f0;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.3px}
 
   @media (max-height:560px){
     #routeRow2,.stats2,.route2{display:none}
@@ -138,6 +142,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
+    <div id="verBadge">v001</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
