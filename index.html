@@ -795,13 +795,14 @@ const PURE = (() => {
     // 재생 시간 동안 보여줘야 하는 거리(초당 km)가 클수록 축소합니다.
     const driveSec = Math.max(2, (durationSec || 10) * 0.66);
     const kmPerSec = Math.max(0.2, totalKm / driveSec);
-    return Math.max(8.5, Math.min(12.3,
-      13.0 - Math.log2(kmPerSec) * 0.86));
+    return Math.max(8.3, Math.min(12.6,
+      13.4 - Math.log2(kmPerSec) * 1.0));
   }
   function mlViews(journey, W, H, tiltOn, durationSec) {
     const b = journey.bounds;
     const followZoom = mlFollowZoom(journey.totalKm, durationSec);
-    const fit0 = fitView(b, W, H, 0.04);
+    const fitPad = journey.totalKm <= 10 ? 0.10 : journey.totalKm <= 50 ? 0.075 : journey.totalKm <= 150 ? 0.06 : 0.05;
+    const fit0 = fitView(b, W, H, fitPad);
     // 틸트하면 세로가 눌려 보이므로 여유를 조금 더 줍니다.
     const fit = { center: fit0.center,
                   zoom: Math.min(fit0.zoom - 1 - (tiltOn ? 0.05 : 0), followZoom + 0.8) };
