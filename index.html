@@ -712,7 +712,7 @@ const PURE = (() => {
     if (k1 === 0) return st;
     let h = rawStateAt(journey, tl, 0).car.heading, h0 = h;
     for (let k = 1; k <= k1; k++) {
-      const target = rawStateAt(journey, tl, Math.min(k * step, tl.duration)).car.heading;
+      const target = rawStateAt(journey, tl, Math.min(k * step + 0.14, tl.duration)).car.heading;
       let diff = (target - h) % (Math.PI * 2);
       if (diff > Math.PI) diff -= Math.PI * 2;
       if (diff < -Math.PI) diff += Math.PI * 2;
