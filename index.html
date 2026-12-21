@@ -788,10 +788,10 @@ const PURE = (() => {
   function mlViews(journey, W, H, tiltOn) {
     const b = journey.bounds;
     const followZoom = mlFollowZoom(journey.totalKm);
-    const fit0 = fitView(b, W, H, 0.09);
+    const fit0 = fitView(b, W, H, 0.04);
     // 틸트하면 세로가 눌려 보이므로 여유를 조금 더 줍니다.
     const fit = { center: fit0.center,
-                  zoom: Math.min(fit0.zoom - 1 - (tiltOn ? 0.12 : 0), followZoom + 0.8) };
+                  zoom: Math.min(fit0.zoom - 1 - (tiltOn ? 0.05 : 0), followZoom + 0.8) };
     const inKorea = b.minLat > 33 && b.maxLat < 39.5 && b.minLng > 124.5 && b.maxLng < 130.5;
     const longRoute = journey.totalKm > 120;
     // 긴 경로는 인트로에서 대한민국 전체(제주 제외 본토)가 프레임에
@@ -1852,6 +1852,22 @@ function routeLayerDefs() {
       paint: { 'line-color': '#e0231c', 'line-width': width } }
   ];
 }
+// 내보내기 컨테이너가 커진 만큼 경로선 굵기를 키워 미리보기와 같은
+// 상대 굵기를 유지합니다. 줌 스톱도 같은 오프셋만큼 이동합니다.
+function applyRouteLineWidths(factor, zoomOffset) {
+  const map = state.ml.map;
+  if (!map) return;
+  for (const def of routeLayerDefs()) {
+    if (!map.getLayer(def.id)) continue;
+    const expr = def.paint['line-width'];
+    if (!Array.isArray(expr)) continue;
+    const scaled = expr.map((v, i) => {
+      if (i < 4 || typeof v !== 'number') return v;
+      return i % 2 === 0 ? v + zoomOffset : v * factor;
+    });
+    try { map.setPaintProperty(def.id, 'line-width', scaled); } catch { /* noop */ }
+  }
+}
 function ensureRouteLayers() {
   const map = state.ml.map;
   if (!map) return;
@@ -1907,6 +1923,7 @@ async function enterExportMapSize() {
   el.style.transform = `scale(${scale})`;
   try { map.setPixelRatio(1); } catch { /* 구버전 */ }
   map.resize();
+  applyRouteLineWidths(1 / scale, state.exportZoomOffset);
   rebuildTimeline();
   draw();
   await waitMapIdle(2000);
@@ -1928,7 +1945,10 @@ function exitExportMapSize() {
   else el.removeAttribute('style');
   exportMapRestore = null;
   state.exportZoomOffset = 0;
-  if (mlReady()) { resizeMap(); rebuildTimeline(); draw(); }
+  if (mlReady()) {
+    applyRouteLineWidths(1, 0);
+    resizeMap(); rebuildTimeline(); draw();
+  }
 }
 async function initMapLibre() {
   try {
