@@ -186,7 +186,7 @@
       <label for="carSize" style="margin-top:14px">차 크기 <span id="carSizeVal">100%</span></label>
       <input type="range" id="carSize" min="50" max="160" step="5" value="100">
       <label for="zoomAdj" style="margin-top:14px">주행 줌 <span id="zoomAdjVal">기본</span></label>
-      <input type="range" id="zoomAdj" min="-15" max="15" step="1" value="0">
+      <input type="range" id="zoomAdj" min="-30" max="60" step="1" value="0">
       <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.75"><span>먼 거리</span><span>짧은 거리</span></div>
       <label for="fitAdj" style="margin-top:14px">전체 경로 줌 <span id="fitAdjVal">기본</span></label>
       <input type="range" id="fitAdj" min="-15" max="15" step="1" value="0">
@@ -1207,11 +1207,11 @@ function rebuildTimeline() {
   if (mlReady()) {
     state.views = PURE.mlViews(state.journey, W, H, tiltOn, duration);
     // 프레임(1920) 기준 줌: 예전 내보내기와 같은 프레이밍입니다.
-    state.views.followZoom += frameScale().offset + (state.zoomAdj || 0);
-    state.views.fit.zoom += state.fitAdj || 0;
+    state.views.followZoom = Math.min(18, state.views.followZoom + frameScale().offset + (state.zoomAdj || 0));
+    state.views.fit.zoom = Math.min(18, state.views.fit.zoom + (state.fitAdj || 0));
   } else {
     const fit = PURE.fitViewTilt(b, W, H, 0.15, tiltOn);
-    const followZoom = PURE.followZoomFor(state.journey.totalKm);
+    const followZoom = Math.min(18, PURE.followZoomFor(state.journey.totalKm) + (state.zoomAdj || 0));
     fit.zoom = Math.min(fit.zoom, followZoom + 0.8);
     const inKorea = b.minLat > 33 && b.maxLat < 39.5 && b.minLng > 124.5 && b.maxLng < 130.5;
     const longRoute = state.journey.totalKm > 120;
@@ -2131,7 +2131,7 @@ $('zoomAdj').addEventListener('input', e => {
 $('carSize').addEventListener('input', e => {
   state.carScale = +e.target.value / 100;
   $('carSizeVal').textContent = e.target.value + '%';
-  draw();
+  draw(); embedPostState(true);
 });
 let resizeTimer = 0;
 window.addEventListener('resize', () => {
@@ -2634,6 +2634,7 @@ function embedStateMsg() {
     duration: state.timeline ? state.timeline.duration : 0,
     zoomAdj: state.zoomAdj ?? 0,
     fitAdj: state.fitAdj ?? 0,
+    carSize: Math.round((state.carScale ?? 1) * 100),
     tilt: $('tilt').checked,
     terrain: $('terrain').checked,
     mapStyle: state.ml.styleName,
@@ -2650,7 +2651,7 @@ function embedPostState(force) {
   embedPost(embedStateMsg());
 }
 function embedSetZoomAdj(v) {
-  v = Math.max(-1.5, Math.min(1.5, +v));
+  v = Math.max(-3, Math.min(6, +v));
   state.zoomAdj = v;
   $('zoomAdj').value = String(Math.round(v * 10));
   $('zoomAdjVal').textContent = v === 0 ? '기본' : (v > 0 ? '+' : '') + v.toFixed(1);
@@ -2757,6 +2758,12 @@ function embedOnMessage(ev) {
     case 'tepilot:setOpts': {
       if (typeof d.tilt === 'boolean') $('tilt').checked = d.tilt;
       if (typeof d.terrain === 'boolean') { $('terrain').checked = d.terrain; applyTerrain(); }
+      if (d.carSize != null && isFinite(+d.carSize)) {
+        const cs = Math.max(50, Math.min(160, Math.round(+d.carSize / 5) * 5));
+        $('carSize').value = String(cs);
+        state.carScale = cs / 100;
+        $('carSizeVal').textContent = cs + '%';
+      }
       if (typeof d.mapStyle === 'string' && ['liberty', 'bright', 'positron'].includes(d.mapStyle) && d.mapStyle !== state.ml.styleName) {
         $('mapStyle').value = d.mapStyle;
         switchMapStyle(d.mapStyle);

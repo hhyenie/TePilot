@@ -61,9 +61,9 @@
 - Chrome / Edge: WebCodecs(H.264) + mp4-muxer로 프레임 단위 렌더링해 MP4를 만듭니다.
   실시간 재생 없이 빠르게 저장되며, 해상도는 1920×1080 · 30fps 고정입니다.
   평면모드(viewer.html)와 입체모드(index.html) 모두 MP4 저장을 지원합니다.
-- 평면모드(viewer.html)에서는 출발·중간·도착 라벨과 주행 줌/전체 경로 줌 슬라이더를
-  제공하고, 차량은 입체모드와 같은 Model Y 상단 이미지(`car_top.webp`)를 주행 방향에
-  맞춰 회전시켜 표시합니다. 평면모드 저장은 출발지 줌인 → 회전 차량 주행 → 도착 라벨
+- 평면모드(viewer.html)에서는 출발·중간·도착 라벨과 주행 줌(-3.0~+6.0)/전체 경로 줌,
+  2D·3D 공용 차 크기(50~160%) 슬라이더를 제공하고, 차량은 90° 수직 탑뷰 Model Y 이미지
+  (`car_top.webp`, 북쪽이 위)를 경로를 따라 회전시켜 표시합니다. 평면모드 저장은 출발지 줌인 → 회전 차량 주행 → 도착 라벨
   → 줌아웃 → 총거리 배지 순서의 10.6초(318프레임) 영상으로 만듭니다.
 - WebCodecs가 없는 브라우저: MediaRecorder로 실시간 녹화합니다.
   MP4 녹화를 지원하지 않는 브라우저(Safari 등 일부)에서는 WebM으로 저장되며 안내가 표시됩니다.
@@ -85,9 +85,9 @@
 - 3D 지형 DEM: © [Mapterhorn](https://mapterhorn.com/attribution)
 - 대체 지도(폴백): Esri World Street Map + World Hillshade
   © Esri, HERE, Garmin, © OpenStreetMap contributors
-- 차량 이미지: Tesla Model Y 3D 모델 by
-  [tonielpro520](https://sketchfab.com/tonielpro520) (CC Attribution) 을
-  방향별 스프라이트로 렌더링해 페이지에 포함했습니다. 평면모드에서는 그중 북쪽(0번)
-  프레임만 추출한 `car_top.webp`를 사용합니다.
+- 차량 이미지: 입체모드 차량은 Tesla Model Y 3D 모델 by
+  [tonielpro520](https://sketchfab.com/tonielpro520) (CC Attribution) 을 방향별 스프라이트로
+  렌더링해 페이지에 포함했습니다. 평면모드·로딩 화면·MP4 저장에 쓰는 `car_top.webp`는
+  90° 수직 탑뷰 회색 Model Y SVG(북쪽이 위, 투명 배경 256×256)를 렌더링한 이미지입니다.
 - 엑셀 파싱: [SheetJS](https://sheetjs.com) (Apache-2.0),
   MP4 muxer: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT)

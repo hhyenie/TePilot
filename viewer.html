@@ -37,7 +37,7 @@
     white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.22);pointer-events:none}
   .car-ic2{background:none!important;border:0!important}
   .car-ic2 .car-wrap{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
-  .car-ic2 img{width:44px;height:44px;object-fit:contain;display:block;
+  .car-ic2 img{width:44px;height:44px;object-fit:contain;display:block;flex:0 0 auto;max-width:none!important;
     transform-origin:50% 50%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 
   /* ---------- 안내 배너 ---------- */
@@ -95,10 +95,13 @@
     background:var(--panel2);color:#cbd5e1}
   .seg button.on{background:var(--accent);color:#fff}
   .lbl{font-size:11.5px;color:var(--muted);white-space:nowrap}
-  .zRow{display:flex;align-items:center;gap:8px;margin:3px 0}
-  .zRow label{font-size:11.5px;color:var(--muted);white-space:nowrap;min-width:96px}
-  .zRow label b{color:#e2e8f0;margin-left:3px}
-  .zRow input{flex:1}
+  .zGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;margin:3px 0}
+  .zRow{display:flex;align-items:center;gap:6px;margin:3px 0;min-width:0}
+  .zGrid .zRow{margin:0}
+  .zRow label{font-size:11px;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+  .zRow label b{color:#e2e8f0;margin-left:3px;font-variant-numeric:tabular-nums;display:inline-block;min-width:26px;text-align:right}
+  .zRow input{flex:1 1 0;min-width:0;width:0}
+  @media (max-width:360px){.zGrid{gap:4px 8px}.zRow{gap:4px}.zRow label{font-size:10.5px}}
   .toggles{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#cbd5e1;margin:4px 0 2px}
   .toggles label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
   .toggles input{accent-color:var(--accent2)}
@@ -141,12 +144,19 @@
       <iframe id="threeFrame" title="입체 모드" allow="fullscreen"></iframe>
       <div id="threeLoading">입체 모드 불러오는 중…</div>
     </div>
-    <div id="loadOverlay" aria-hidden="true">
+    <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldCard">
         <div class="ldRoad"><div class="ldCar"><img src="car_top.webp" alt=""></div></div>
-        <div class="ldTxt" id="loadTxt">입체 지도 불러오는 중…</div>
+        <div class="ldTxt" id="loadTxt">주행 기록 불러오는 중…</div>
       </div>
     </div>
+    <script>
+      /* 초기 로딩 오버레이 안전장치: 메인 스크립트가 뜨지 못해도 15초 뒤에는 반드시 걷힌다 */
+      window.__tepilotBootGuard = setTimeout(function () {
+        var o = document.getElementById('loadOverlay');
+        if (o) { o.classList.remove('on'); o.setAttribute('aria-hidden', 'true'); }
+      }, 15000);
+    </script>
 
     <div id="banner" hidden>
       <div id="bannerMsg"></div>
@@ -184,13 +194,19 @@
           <progress id="exProg2" max="1" value="0"></progress>
           <span id="exTxt2"></span>
         </div>
-        <div class="zRow">
-          <label for="za2">주행 줌<b id="zv2">기본</b></label>
-          <input id="za2" type="range" min="-15" max="15" step="1" value="0">
+        <div class="zGrid">
+          <div class="zRow">
+            <label for="za2">주행 줌<b id="zv2">기본</b></label>
+            <input id="za2" type="range" min="-30" max="60" step="1" value="0">
+          </div>
+          <div class="zRow">
+            <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
+            <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
+          </div>
         </div>
         <div class="zRow">
-          <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
-          <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
+          <label for="cs2">차 크기<b id="cv2">100%</b></label>
+          <input id="cs2" type="range" min="50" max="160" step="5" value="100">
         </div>
         <div class="metaRow">
           <div class="title2" id="tt2"></div>
@@ -221,13 +237,19 @@
           </div>
           <span class="clock" id="t3label" style="margin-left:auto;color:var(--muted);font-size:11px">0.0 / 10.0초</span>
         </div>
-        <div class="zRow">
-          <label for="za3">주행 줌<b id="zv3">기본</b></label>
-          <input id="za3" type="range" min="-15" max="15" step="1" value="0">
+        <div class="zGrid">
+          <div class="zRow">
+            <label for="za3">주행 줌<b id="zv3">기본</b></label>
+            <input id="za3" type="range" min="-30" max="60" step="1" value="0">
+          </div>
+          <div class="zRow">
+            <label for="fa3">전체 경로 줌<b id="fv3">기본</b></label>
+            <input id="fa3" type="range" min="-15" max="15" step="1" value="0">
+          </div>
         </div>
         <div class="zRow">
-          <label for="fa3">전체 경로 줌<b id="fv3">기본</b></label>
-          <input id="fa3" type="range" min="-15" max="15" step="1" value="0">
+          <label for="cs3">차 크기<b id="cv3">100%</b></label>
+          <input id="cs3" type="range" min="50" max="160" step="5" value="100">
         </div>
         <div class="toggles">
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
@@ -254,7 +276,9 @@
 const $ = id => document.getElementById(id);
 const DUR_CYCLE = [10, 20, 40, 60, 5];
 const DUR3D = [6, 10, 15, 20, 30];
-const ZOOM_MIN = -1.5, ZOOM_MAX = 1.5;
+const ZOOM_MIN = -3.0, ZOOM_MAX = 6.0;
+const FIT_MIN = -1.5, FIT_MAX = 1.5;
+const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44, CAR_MP4_PX = 240;
 
 const state = {
   trips: [], selectedIds: null, title: '', api: '', k: '',
@@ -263,7 +287,7 @@ const state = {
   mode: '2d', frame: null, frameReady: false, frameTimer: 0,
   threeState: null, dragging3d: { rg: false, za: false, fa: false },
   dur3: null, exporting: false, exporting2d: false, loading: false, pendingZoom3: null, pendingScrub3: null,
-  returning: false, zoomAdj: 0, fitAdj: 0, carAng: null, carImgEl: null, labels2d: [],
+  returning: false, zoomAdj: 0, fitAdj: 0, carSize: 100, carAng: null, hSm: null, labels2d: [],
   loadOverlayTimer: 0, loadOverlayHideT: 0, loadOverlayShowT: 0
 };
 
@@ -355,6 +379,42 @@ function partialCoords(pts, cum, distKm) {
   }
   return out;
 }
+/* 입체모드 PURE.chaikin / PURE.smoothPath 이식: 성긴 폴리라인을 촘촘히 나눈 뒤 모서리를 부드럽게 깎습니다(연결점 보존). */
+function chaikinPts(pts, iterations = 3) {
+  let cur = pts;
+  for (let it = 0; it < iterations; it++) {
+    if (cur.length < 3) break;
+    const out = [cur[0]];
+    for (let i = 0; i + 1 < cur.length; i++) {
+      const a = cur[i], b = cur[i + 1];
+      out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+      out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    out.push(cur[cur.length - 1]);
+    cur = out;
+  }
+  return cur;
+}
+function smoothPath2(pts) {
+  if (!pts || pts.length < 3) return pts ? pts.slice() : [];
+  const clean = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    if (haversineKm(clean[clean.length - 1], pts[i]) > 0.004) clean.push(pts[i]);
+  }
+  if (clean[clean.length - 1] !== pts[pts.length - 1]) clean.push(pts[pts.length - 1]);
+  if (clean.length < 3) return clean;
+  const total = cumulativeKm(clean)[clean.length - 1];
+  const spacing = Math.max(0.05, Math.min(0.6, total / 260));
+  const dense = [clean[0]];
+  for (let i = 0; i + 1 < clean.length; i++) {
+    const a = clean[i], b = clean[i + 1];
+    const n = Math.max(1, Math.ceil(haversineKm(a, b) / spacing));
+    for (let j = 1; j <= n; j++) {
+      dense.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+    }
+  }
+  return chaikinPts(dense, 3);
+}
 const fmtKm = km => km >= 100 ? Math.round(km).toLocaleString('ko-KR')
                              : (Math.round(km * 10) / 10).toLocaleString('ko-KR');
 const fmtAdj = v => { v = Number(v) || 0; return v === 0 ? '기본' : (v > 0 ? '+' : '') + v.toFixed(1); };
@@ -411,6 +471,7 @@ function normalizeTrips(raw) {
                      .filter(p => isFinite(p[0]) && isFinite(p[1]));
     }
     if (pts.length < 2) continue;
+    pts = smoothPath2(pts);   // 입체모드와 같은 Chaikin 부드러운 경로
     const cum = cumulativeKm(pts);
     const computedKm = cum[cum.length - 1];
     const k = Number(t.k);
@@ -536,7 +597,7 @@ function applyData(trips, title) {
 /* ================= 평면모드 (Leaflet 2D) ================= */
 function initMap() {
   if (state.map) return;
-  const map = L.map('leafletMap', { zoomControl: false, preferCanvas: true, attributionControl: true, zoomSnap: 0 });
+  const map = L.map('leafletMap', { zoomControl: false, preferCanvas: true, attributionControl: true, zoomSnap: 0.1 });
   map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap contributors', crossOrigin: true
@@ -627,7 +688,7 @@ function build2DLayers() {
   if (!map) return;
   state.layers.forEach(l => [l.full, l.driven, l.start, l.end].forEach(x => { if (x) map.removeLayer(x); }));
   state.layers = [];
-  if (state.car) { map.removeLayer(state.car); state.car = null; state.carImgEl = null; }
+  if (state.car) { map.removeLayer(state.car); state.car = null; }
   const sel = selectedTrips();
   sel.forEach(t => {
     const full = L.polyline(t.points, { color: '#60a5fa', weight: 4.5, opacity: 0.7, interactive: false }).addTo(map);
@@ -638,19 +699,17 @@ function build2DLayers() {
   });
   addStopLabels2D(map, sel);
   if (sel.length) {
-    // 입체모드 차량 스프라이트(0번 프레임 = 북쪽)에서 추출한 car_top.webp 1장을
-    // 주행 방향(heading)에 맞춰 회전시켜 표시합니다.
+    // 90° 수직 탑뷰 car_top.webp(북쪽=0°가 앞)를 주행 방향(heading)에 맞춰 회전시켜 표시합니다.
     const carIcon = L.divIcon({
       className: 'car-ic2',
       html: '<div class="car-wrap"><img src="car_top.webp" alt="차량" draggable="false"></div>',
       iconSize: [44, 44], iconAnchor: [22, 22]
     });
     state.car = L.marker(sel[0].points[0], { icon: carIcon, interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
-    state.car.bindTooltip('0.0km', { permanent: true, direction: 'bottom', offset: [0, 18], className: 'car-dist', opacity: 0 });
+    state.car.bindTooltip('0.0km', { permanent: true, direction: 'bottom', offset: [0, Math.round(18 * carScale2())], className: 'car-dist', opacity: 0 });
     state.car.setOpacity(0);
-    const el = state.car.getElement();
-    state.carImgEl = el ? el.querySelector('img') : null;
     state.carAng = null;
+    updateCarSizeDOM();
   }
 }
 function build2DTimeline() {
@@ -667,6 +726,7 @@ function build2DTimeline() {
   });
   state.segs2 = segs;
   state.totalKm2 = kAcc;
+  state.hSm = null;
   autoZoom2D(state.totalKm2);
 }
 function posAt2(u) {
@@ -691,9 +751,26 @@ function bearingBetween(a, b) {
   const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLng);
   return Math.atan2(y, x) * 180 / Math.PI; // 0=북, 시계방향
 }
-function headingAt2(u) {
+/* ---------- 주행 방향(heading): 입체모드 PURE.stateAt 이식 ----------
+   car_top.webp는 북쪽(0°, 위)이 앞입니다.
+   - 목표 방향: 진행 지점 앞뒤 look(km) 지점을 잇는 방향 atan2(동*cos(lat), 북) (rad, 0=북, 시계방향)
+   - 부드럽게: 고정 1/30초 격자, 0.12초 앞보기 목표, 거리 비례 tau/rate 지수 스무딩 + 최대 회전 속도 제한,
+     -π~π 최단 각도 래핑. 격자 사이를 보간하므로 스크럽해도 결정적입니다. */
+function headingOfTripKm(trip, km) {
+  const pts = trip.points, cum = trip.cum;
+  const total = trip.computedKm || (cum && cum.length ? cum[cum.length - 1] : 0);
+  if (!pts || pts.length < 2 || !(total > 0)) return 0;
+  const target = Math.max(0, Math.min(total, km));
+  const look = Math.max(0.03, Math.min(0.25, total * 0.0015));
+  const pa = pointAtDist(pts, cum, Math.max(0, target - look));
+  const pb = pointAtDist(pts, cum, Math.min(total, target + look));
+  const dLat = pb[0] - pa[0];
+  const dLng = (pb[1] - pa[1]) * Math.cos(pa[0] * Math.PI / 180);
+  return (Math.abs(dLat) + Math.abs(dLng)) > 1e-9 ? Math.atan2(dLng, dLat) : 0;
+}
+function rawHeading2At(u) {
   const segs = state.segs2 || [];
-  if (!segs.length) return state.carAng ?? 0;
+  if (!segs.length) return 0;
   u = Math.max(0, Math.min(1, u));
   let idx = segs.length - 1;
   for (let i = 0; i < segs.length; i++) { if (u <= segs[i].to + 1e-12) { idx = i; break; } }
@@ -701,18 +778,46 @@ function headingAt2(u) {
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
   const e = 0.5 - 0.5 * Math.cos(Math.PI * local);
-  const total = t.computedKm || 1;
-  const d0 = total * Math.max(0, e - 0.02), d1 = total * Math.min(1, e + 0.025);
-  const a = pointAtDist(t.points, t.cum, d0), b = pointAtDist(t.points, t.cum, d1);
-  if (Math.abs(d1 - d0) < 1e-9 || (a[0] === b[0] && a[1] === b[1])) return state.carAng ?? 0;
-  return bearingBetween(a, b);
+  return headingOfTripKm(t, (t.computedKm || 0) * e);
 }
-function smoothAngle(prev, target, maxStep = 35) {
-  if (prev == null) return target;
-  let d = (target - prev) % 360;
-  if (d > 180) d -= 360;
-  if (d < -180) d += 360;
-  return prev + Math.max(-maxStep, Math.min(maxStep, d));
+function createHeadingSmoother(durSec, totalKm, rawHeadingAt) {
+  const step = 1 / 30;
+  const dur = Math.max(0.1, Number(durSec) || 0.1);
+  const distScale = Math.max(0, Math.log2(Math.max(1, (Number(totalKm) || 0) / 10)));
+  const rate = Math.max(1.6, 4.0 - distScale * 0.55);   // rad/s 최대 회전 속도
+  const tau = Math.min(0.35, 0.08 + distScale * 0.07);  // s 지수 스무딩 시정수
+  const wrap = d => {
+    d = d % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  };
+  const arr = [rawHeadingAt(0)];
+  const ensure = k1 => {
+    while (arr.length <= k1) {
+      const k = arr.length;
+      const target = rawHeadingAt(Math.min(k * step + 0.12, dur));
+      const diff = wrap(target - arr[k - 1]);
+      const move = diff * (1 - Math.exp(-step / tau));
+      arr.push(arr[k - 1] + Math.max(-rate * step, Math.min(rate * step, move)));
+    }
+  };
+  return {
+    at(t) {
+      const tt = Math.max(0, Math.min(dur, Number(t) || 0));
+      const k1 = Math.ceil(tt / step - 1e-9);
+      if (k1 === 0) return arr[0];
+      ensure(k1);
+      const h0 = arr[k1 - 1], h1 = arr[k1];
+      const frac = Math.max(0, Math.min(1, (tt - (k1 - 1) * step) / step));
+      return h0 + wrap(h1 - h0) * frac;
+    }
+  };
+}
+function heading2DAt(u) {
+  const dur = Math.max(0.1, state.dur);
+  if (!state.hSm) state.hSm = createHeadingSmoother(dur, state.totalKm2 || 0, t => rawHeading2At(t / dur));
+  return state.hSm.at(u * dur);
 }
 function draw2D(u) {
   const segs = state.segs2 || [];
@@ -736,9 +841,16 @@ function draw2D(u) {
     state.car.setTooltipContent(st.km.toFixed(1) + 'km');
     if (!state.car.isTooltipOpen()) state.car.openTooltip();
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(1);
-    const ang = smoothAngle(state.carAng, headingAt2(u), 35);
-    state.carAng = ang;
-    if (state.carImgEl) state.carImgEl.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+    const deg = heading2DAt(u) * 180 / Math.PI;
+    state.carAng = deg;
+    // Leaflet은 지도 load 전에 추가한 마커의 DOM을 늦게 붙이므로 캐시 대신 매번 현재 img를 찾습니다.
+    const img = state.car.getElement()?.querySelector('img');
+    if (img) {
+      const px = carImgPx();
+      if (img.style.width !== px) { img.style.width = px; img.style.height = px; }
+      img.style.transformOrigin = '50% 50%';
+      img.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+    }
     // 재생 중에만 차량을 추적합니다. 재생이 끝나 전체 경로로 복귀 중이거나
     // 도착점(u>=1)에 도달한 뒤에는 절대 setView로 도착점을 끌어당기지 않습니다.
     if (state.track && !state.returning && (state.playing || (u > 0 && u < 1)) && !state.zooming) {
@@ -762,7 +874,8 @@ function initView2D() {
   state.layers.forEach(l => l.driven.setLatLngs([]));
   if (state.car) {
     state.car.setOpacity(0);
-    if (state.carImgEl) state.carImgEl.style.transform = '';
+    const img = state.car.getElement()?.querySelector('img');
+    if (img) img.style.transform = '';
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(0);
   }
   $('pb2').textContent = '▶';
@@ -945,13 +1058,25 @@ function rec2InitLayers() {
   rec2.pe = mk(lp[lp.length - 1], '#dc2626').setStyle({ opacity: 0, fillOpacity: 0 });
   rec2.tr = trips.map(() => L.polyline([], { color: '#ef4444', weight: 15, opacity: .95 }).addTo(map));
 }
+function rec2EAt(t) {
+  return 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, (t - 1.2) / 5.4)));
+}
+function rec2RawHeading(t) {
+  // MP4 주행 구간(1.2~6.6s) 진행 위치의 목표 방향(rad, 0=북, 시계방향)
+  const e = rec2EAt(t);
+  const s = rec2SegPos(e), trip = rec2.trips[s.i], pts = trip.points, m = pts.length - 1;
+  const k = Math.min(m, Math.floor(s.u * m)), f = s.u * m - k;
+  const km = k < m ? trip.cum[k] + (trip.cum[k + 1] - trip.cum[k]) * f : trip.cum[m];
+  return headingOfTripKm(trip, km);
+}
 function rec2ResetAnim() {
   rec2.on = true;
   Object.assign(rec2, { dt: 1 / 30, pt: 0, nt: 0, drv: 0, arr: 0, ls: 0, la: 0, labels: [],
     tot: 0, tm: 0, carOpacity: 0, carLL: null, carText: '0.0km', si: -1 });
   rec2.tr.forEach(l => l.setLatLngs([]));
   if (rec2.pe) rec2.pe.setStyle({ opacity: 0, fillOpacity: 0 });
-  rec2.ang = rec2Brg(0);
+  rec2.hSm = createHeadingSmoother(EX2.DUR, rec2.totalKm, rec2RawHeading);
+  rec2.ang = rec2.hSm.at(0);
 }
 function rec2Go(c, z) {
   const u = rec2.map.getZoom() !== z;
@@ -976,8 +1101,8 @@ function rec2Draw(e) {
       ln.setLatLngs(sub);
       const q = sub[sub.length - 1];
       rec2.carLL = q;
-      if (i !== rec2.si) { rec2.si = i; rec2.ang = rec2Brg(e); }
-      else rec2.ang = rec2Hd(rec2.ang, rec2Brg(e), rec2.dt);
+      rec2.si = i;
+      rec2.ang = rec2.hSm ? rec2.hSm.at(rec2.nt) : rec2RawHeading(rec2.nt);
       const distIn = k < m ? t.cum[k] + (t.cum[k + 1] - t.cum[k]) * f : t.cum[m];
       const ratio = t.computedKm > 0 ? Math.max(0, Math.min(1, distIn / t.computedKm)) : 1;
       let before = 0;
@@ -1095,16 +1220,17 @@ function rec2Ov() {
   if (rec2.drv && rec2.carLL) {
     const op = rec2.arr ? rec2.carOpacity : 1;
     if (op > .02) {
-      const p = P(rec2.carLL), x = p[0], y = p[1], size = 240;
+      const cs = carScale2();
+      const p = P(rec2.carLL), x = p[0], y = p[1], size = CAR_MP4_PX * cs;
       if (rec2.img) {
-        c.save(); c.globalAlpha = op; c.translate(x, y); c.rotate((rec2.ang + 90) * Math.PI / 180);
+        c.save(); c.globalAlpha = op; c.translate(x, y); c.rotate(rec2.ang);  // rad, 0=북, 시계방향
         c.shadowColor = '#00000073'; c.shadowBlur = 15; c.shadowOffsetY = 7;
         c.drawImage(rec2.img, -size / 2, -size / 2, size, size); c.restore();
       }
       const dt = String(rec2.carText || '').trim();
       if (dt) {
         c.save(); c.globalAlpha = op;
-        rPill2(dt, x, y + 78, 42, 27, 12, '#ef4444');
+        rPill2(dt, x, y + 78 * cs, 42, 27, 12, '#ef4444');
         c.restore();
       }
     }
@@ -1409,7 +1535,7 @@ function sendTripsTo3D() {
     duration: state.dur3 || undefined
   });
   // 패널 토글 상태를 함께 맞춥니다.
-  postTo3D({ type: 'tepilot:setOpts', tilt: $('tilt3').checked, terrain: $('terr3').checked });
+  postTo3D({ type: 'tepilot:setOpts', tilt: $('tilt3').checked, terrain: $('terr3').checked, carSize: state.carSize });
 }
 function update3DPanel(st) {
   state.threeState = st;
@@ -1438,6 +1564,10 @@ function update3DPanel(st) {
   }
   $('tilt3').checked = !!st.tilt;
   $('terr3').checked = !!st.terrain;
+  if (st.carSize != null) {
+    const v = Math.max(CAR_SIZE_MIN, Math.min(CAR_SIZE_MAX, Math.round(+st.carSize / 5) * 5));
+    if (v !== state.carSize) applyCarSize(v, { from3D: true });
+  }
 }
 function updateExportProgress(d) {
   const wrap = $('exWrap');
@@ -1478,7 +1608,8 @@ function sendZoom3() {
   if (zoom3Raf) return;
   zoom3Raf = requestAnimationFrame(() => {
     zoom3Raf = 0;
-    const za = Number($('za3').value) / 10, fa = Number($('fa3').value) / 10;
+    const za = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number($('za3').value) / 10));
+    const fa = Math.max(FIT_MIN, Math.min(FIT_MAX, Number($('fa3').value) / 10));
     state.pendingZoom3 = { za, fa, until: performance.now() + 3000 };
     $('zv3').textContent = fmtAdj(za);
     $('fv3').textContent = fmtAdj(fa);
@@ -1506,9 +1637,56 @@ function hideLoadOverlay(fast) {
   clearTimeout(state.loadOverlayHideT);
   clearTimeout(state.loadOverlayShowT);
   clearTimeout(state.loadOverlayTimer);
+  try { clearTimeout(window.__tepilotBootGuard); } catch { /* noop */ }
   el.classList.toggle('fast', !!fast);
   el.classList.remove('on');
   el.setAttribute('aria-hidden', 'true');
+}
+function hideInitialOverlayWhen2DReady() {
+  // 초기 평면모드: 경로·라벨이 그려지고 첫 화면 타일이 올라온 뒤(늦어도 1.2초 뒤) 페이드아웃
+  let done = false;
+  const hide = () => { if (done) return; done = true; hideLoadOverlay(false); };
+  const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(hide));
+  let tl = null;
+  try { state.map && state.map.eachLayer(l => { if (!tl && l instanceof L.TileLayer) tl = l; }); }
+  catch { /* noop */ }
+  if (!tl) { afterPaint(); return; }
+  const onLoad = () => { tl.off('load', onLoad); afterPaint(); };
+  tl.on('load', onLoad);
+  setTimeout(() => { tl.off('load', onLoad); afterPaint(); }, 1200);
+}
+/* ---------- 차 크기(50~160%, 2D·3D 공용) ---------- */
+function carScale2() {
+  return Math.max(CAR_SIZE_MIN, Math.min(CAR_SIZE_MAX, Number(state.carSize) || 100)) / 100;
+}
+function carImgPx() {
+  return (Math.round(CAR_BASE_PX * carScale2() * 10) / 10) + 'px';
+}
+function updateCarSizeDOM() {
+  if (state.car) {
+    const img = state.car.getElement()?.querySelector('img');
+    if (img) {
+      const px = carImgPx();
+      img.style.width = px; img.style.height = px;
+    }
+    const tp = state.car.getTooltip();
+    if (tp) {
+      tp.options.offset = L.point(0, Math.round(18 * carScale2()));
+      try { tp.update(); } catch { /* noop */ }
+    }
+  }
+  const v = String(state.carSize);
+  if ($('cs2')) $('cs2').value = v;
+  if ($('cs3')) $('cs3').value = v;
+  if ($('cv2')) $('cv2').textContent = state.carSize + '%';
+  if ($('cv3')) $('cv3').textContent = state.carSize + '%';
+}
+function applyCarSize(v, opts = {}) {
+  const n = Math.max(CAR_SIZE_MIN, Math.min(CAR_SIZE_MAX, Math.round((Number(v) || 100) / 5) * 5));
+  const changed = n !== state.carSize;
+  state.carSize = n;
+  updateCarSizeDOM();
+  if (changed && !opts.from3D) postTo3D({ type: 'tepilot:setOpts', carSize: n });
 }
 function setMode(mode, opts = {}) {
   mode = mode === '3d' ? '3d' : '2d';
@@ -1616,6 +1794,7 @@ function bindUI() {
   $('sp2').addEventListener('click', () => {
     const i = DUR_CYCLE.indexOf(state.dur);
     state.dur = DUR_CYCLE[(i + 1) % DUR_CYCLE.length];
+    state.hSm = null;   // 재생 시간이 바뀌면 방향 스무딩 격자 다시 계산
     $('sp2').textContent = state.dur + '초';
   });
   $('tr2').addEventListener('click', () => {
@@ -1651,17 +1830,20 @@ function bindUI() {
   $('terr3').addEventListener('change', () => postTo3D({ type: 'tepilot:setOpts', terrain: $('terr3').checked }));
   const za2 = $('za2'), fa2 = $('fa2');
   za2.addEventListener('input', () => {
-    state.zoomAdj = Math.max(-1.5, Math.min(1.5, Number(za2.value) / 10));
+    state.zoomAdj = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number(za2.value) / 10));
     $('zv2').textContent = fmtAdj(state.zoomAdj);
-    if (state.track && state.car && state.playing && state.p < 1) {
+    if (state.car && (state.playing || (state.p > 0 && state.p < 1))) {
       state.map.setView(state.car.getLatLng(), followZoom2D(), { animate: false });
     }
   });
   fa2.addEventListener('input', () => {
-    state.fitAdj = Math.max(-1.5, Math.min(1.5, Number(fa2.value) / 10));
+    state.fitAdj = Math.max(FIT_MIN, Math.min(FIT_MAX, Number(fa2.value) / 10));
     $('fv2').textContent = fmtAdj(state.fitAdj);
     if (!state.playing) applyFit2D(false);
   });
+  const cs2 = $('cs2'), cs3 = $('cs3');
+  cs2.addEventListener('input', () => applyCarSize(+cs2.value));
+  cs3.addEventListener('input', () => applyCarSize(+cs3.value));
   $('ex2').addEventListener('click', exportViewer2D);
   $('ex3').addEventListener('click', () => {
     if (state.exporting) return;
@@ -1726,8 +1908,11 @@ function bindUI() {
   bindUI();
   const q = new URLSearchParams(location.search);
   const initialMode = (q.get('mode') || '2d').toLowerCase() === '3d' ? '3d' : '2d';
+  // 초기 로딩 오버레이는 HTML의 class="on"으로 이미 떠 있다. 무한 로딩에 갇히지 않게 안전 타임아웃 유지
+  state.loadOverlayTimer = setTimeout(() => hideLoadOverlay(false), 15000);
   loadData().then(() => {
     if (initialMode === '3d') setMode('3d', { force: true });
+    else hideInitialOverlayWhen2DReady();
   });
   // 디버깅·검증용 참조 (비밀값 없음)
   window.__tepilotViewer = { state, setMode, loadData, decodePolyline, encodePolyline, buildSampleTrips, exportViewer2D, rec2 };
