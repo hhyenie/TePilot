@@ -783,7 +783,7 @@ const PURE = (() => {
   // MapLibre 줌은 512px 타일 기준이라 래스터(256px) fitView 줌보다 1 작습니다.
   function mlFollowZoom(totalKm) {
     return Math.max(8.5, Math.min(12.5,
-      14.8 - Math.log2(Math.max(1, totalKm)) * 0.62));
+      14.2 - Math.log2(Math.max(1, totalKm)) * 0.62));
   }
   function mlViews(journey, W, H, tiltOn) {
     const b = journey.bounds;
