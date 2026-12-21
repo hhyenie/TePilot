@@ -717,7 +717,11 @@ const PURE = (() => {
   // 격자 사이를 보간합니다. 모서리·정차·U턴에서도 튀지 않고 스크럽해도 결정적입니다.
   function stateAt(journey, tl, t) {
     const st = rawStateAt(journey, tl, t);
-    const step = 1 / 30, rate = 4.0, tau = 0.12;
+    const step = 1 / 30;
+    // 거리가 길어 줌이 축소될수록 방향 흔들림을 더 강하게 눌러줍니다.
+    const distScale = Math.max(0, Math.log2(Math.max(1, journey.totalKm / 10)));
+    const rate = Math.max(1.6, 4.0 - distScale * 0.55);
+    const tau = Math.min(0.35, 0.08 + distScale * 0.07);
     const k1 = Math.ceil(t / step - 1e-9), k0 = Math.max(0, k1 - 1);
     if (k1 === 0) return st;
     let h = rawStateAt(journey, tl, 0).car.heading, h0 = h;
