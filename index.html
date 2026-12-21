@@ -1650,7 +1650,7 @@ const drawPin = (p, text) => {
 
 // 차: 방향별 스프라이트 (인접 프레임 크로스페이드로 부드럽게)
 const carS = toScreen(st.car);
-const carLen = Math.max(54, W * 0.065) * (opts.carScale ?? 1);
+const carLen = Math.max(54, W * 0.082) * (opts.carScale ?? 1);
 // 인트로 줌인 중에는 카메라 이동 때문에 차가 미끄러져 보이므로
 // 차와 거리 배지를 숨기고, 주행이 시작될 때 짧게 페이드인합니다.
 const appearAlpha = st.phase === 'intro' ? 0
