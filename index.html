@@ -350,7 +350,7 @@ const PURE = (() => {
     };
     const p = posAt(target);
     // 방향은 앞뒤 지점을 잇는 방향으로 (모서리에서 갑자기 꺾이지 않게)
-    const look = Math.max(0.04, total * 0.006);
+    const look = Math.max(0.03, Math.min(0.25, total * 0.0015));
     const pa = posAt(Math.max(0, target - look));
     const pb = posAt(Math.min(total, target + look));
     const dLat = pb.lat - pa.lat;
@@ -707,7 +707,7 @@ const PURE = (() => {
   // 격자 사이를 보간합니다. 모서리·정차·U턴에서도 튀지 않고 스크럽해도 결정적입니다.
   function stateAt(journey, tl, t) {
     const st = rawStateAt(journey, tl, t);
-    const step = 1 / 30, rate = 2.6, tau = 0.30;
+    const step = 1 / 30, rate = 3.6, tau = 0.16;
     const k1 = Math.ceil(t / step - 1e-9), k0 = Math.max(0, k1 - 1);
     if (k1 === 0) return st;
     let h = rawStateAt(journey, tl, 0).car.heading, h0 = h;
