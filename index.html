@@ -1863,7 +1863,7 @@ function applyRouteLineWidths(factor, zoomOffset) {
     if (!Array.isArray(expr)) continue;
     const scaled = expr.map((v, i) => {
       if (i < 4 || typeof v !== 'number') return v;
-      return i % 2 === 0 ? v + zoomOffset : v * factor;
+      return i % 2 === 1 ? v + zoomOffset : v * factor;
     });
     try { map.setPaintProperty(def.id, 'line-width', scaled); } catch { /* noop */ }
   }
