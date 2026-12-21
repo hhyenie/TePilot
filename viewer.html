@@ -615,9 +615,9 @@ function initMap() {
 }
 function clampZoom2D(z) { return Math.max(3, Math.min(18, z)); }
 function followZoom2D() {
-  // 입체모드 PURE.followZoomFor와 같은 거리 구간별 기준 줌 + 주행 줌 오프셋
+  // 평면모드(256px 타일)에서 도로와 차량이 또렷하게 보이도록 상향 조정한 거리별 기준 줌 + 오프셋
   const km = Math.max(1, state.totalKm2 || 0);
-  const base = Math.max(9, Math.min(12.9, 14.6 - Math.log2(km) * 0.62));
+  const base = Math.max(10.5, Math.min(15.2, 16.4 - Math.log2(km) * 0.72));
   return clampZoom2D(base + (Number(state.zoomAdj) || 0));
 }
 function fitZoom2D(bounds) {
@@ -625,9 +625,9 @@ function fitZoom2D(bounds) {
   return clampZoom2D(base + (Number(state.fitAdj) || 0));
 }
 function autoZoom2D(km) {
-  // 입체모드와 동일한 거리 구간별 자동 세팅
-  const za = km <= 10 ? 0.5 : km <= 50 ? 0 : km <= 150 ? -0.8 : -1.5;
-  const fa = km <= 10 ? 0.2 : km <= 50 ? 0 : km <= 150 ? -0.2 : -0.3;
+  // 장거리 과축소를 줄인 거리 구간별 자동 세팅
+  const za = km <= 10 ? 0.5 : km <= 50 ? 0 : km <= 150 ? -0.3 : -0.5;
+  const fa = km <= 10 ? 0.2 : km <= 50 ? 0 : km <= 150 ? -0.1 : -0.2;
   state.zoomAdj = za; state.fitAdj = fa;
   if ($('za2')) $('za2').value = String(Math.round(za * 10));
   if ($('fa2')) $('fa2').value = String(Math.round(fa * 10));
