@@ -1910,10 +1910,12 @@ function resizeMap() {
 // 백킹 스토어가 정확히 내보내기 해상도(예: 1920x1080)가 되어,
 // 작은 미리보기 캔버스를 확대 합성할 때 생기는 흐림이 없습니다.
 let exportMapRestore = null;
+  $('stageWrap').style.visibility = '';
 async function enterExportMapSize() {
   if (!mlReady() || exportMapRestore) return;
   const map = state.ml.map, el = $('map'), wrap = $('stageWrap');
   exportMapRestore = el.getAttribute('style') || '';
+  wrap.style.visibility = 'hidden';
   const scale = Math.max(0.05, wrap.clientWidth / cv.width);
   state.exportZoomOffset = Math.log2(1 / scale);
   el.style.position = 'absolute';
@@ -1945,6 +1947,7 @@ function exitExportMapSize() {
   if (exportMapRestore) el.setAttribute('style', exportMapRestore);
   else el.removeAttribute('style');
   exportMapRestore = null;
+  $('stageWrap').style.visibility = '';
   state.exportZoomOffset = 0;
   if (mlReady()) {
     applyRouteLineWidths(1, 0);
