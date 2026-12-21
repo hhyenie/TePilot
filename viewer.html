@@ -284,7 +284,7 @@ const state = {
   trips: [], selectedIds: null, title: '', api: '', k: '',
   map: null, layers: [], car: null, segs2: null, totalKm2: 0,
   p: 0, playing: false, dur: 10, lastTs: 0, raf2: 0, track: true, zooming: false,
-  mode: '2d', frame: null, frameReady: false, frameTimer: 0,
+  mode: '2d', frame: null, frameReady: false, frameTimer: 0, send3DTs: 0,
   threeState: null, dragging3d: { rg: false, za: false, fa: false },
   dur3: null, exporting: false, exporting2d: false, loading: false, pendingZoom3: null, pendingScrub3: null,
   returning: false, zoomAdj: 0, fitAdj: 0, carSize: 100, carAng: null, hSm: null, labels2d: [],
@@ -1523,6 +1523,7 @@ function ensureFrame() {
 }
 function sendTripsTo3D() {
   if (!state.frameReady || !state.trips.length) return;
+  state.send3DTs = performance.now();
   const sel = state.trips.length > 1 ? selectedTrips() : state.trips;
   postTo3D({
     type: 'tepilot:loadTrips',
@@ -1883,9 +1884,12 @@ function bindUI() {
         clearTimeout(state.frameTimer);
         $('threeLoading').hidden = true;
         $('threeFrame').style.opacity = '1';
+      }
+      // 첫 ready와, iframe이 다시 로드된 경우의 ready 모두 현재 주행·설정을 다시 보냅니다.
+      // (load 이벤트의 중복 ready는 1.5초 간격으로 걸러냅니다)
+      if (!state.send3DTs || performance.now() - state.send3DTs > 1500) {
         sendTripsTo3D();
         if (state.dur3 != null) postTo3D({ type: 'tepilot:setDuration', sec: state.dur3 });
-        // 첫 상태가 오기 전까지 패널 기본값 유지
       }
       if (state.mode === '3d') hideLoadOverlay(false);
     } else if (d.type === 'tepilot:state') {
