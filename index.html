@@ -1836,7 +1836,7 @@ function routeLayerDefs() {
   return [
     { id: 'tepilot-route-full', type: 'line', source: 'tepilot-route-full',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#e0231c', 'line-opacity': 0.14, 'line-width': width } },
+      paint: { 'line-color': '#e0231c', 'line-opacity': 0, 'line-width': width } },
     { id: 'tepilot-route-conn', type: 'line', source: 'tepilot-route-conn',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': 'rgba(90,95,105,0.85)',
@@ -1844,7 +1844,7 @@ function routeLayerDefs() {
                'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 11, 4.5] } },
     { id: 'tepilot-route-casing', type: 'line', source: 'tepilot-route-driven',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': 'rgba(80,12,8,0.35)',
+      paint: { 'line-color': 'rgba(80,12,8,0)',
                'line-width': ['interpolate', ['linear'], ['zoom'],
                               6, 2.4, 9, 4, 11, 5.4, 13, 6.8] } },
     { id: 'tepilot-route-driven', type: 'line', source: 'tepilot-route-driven',
