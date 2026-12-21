@@ -786,7 +786,7 @@ const PURE = (() => {
     const driveSec = Math.max(2, (durationSec || 10) * 0.66);
     const kmPerSec = Math.max(0.2, totalKm / driveSec);
     return Math.max(8.5, Math.min(12.3,
-      12.5 - Math.log2(kmPerSec) * 0.65));
+      13.0 - Math.log2(kmPerSec) * 0.86));
   }
   function mlViews(journey, W, H, tiltOn, durationSec) {
     const b = journey.bounds;
