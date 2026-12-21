@@ -184,6 +184,7 @@
     <p class="hint" id="mapNotice"></p>
     <div class="controls">
       <button id="playBtn" class="primary" type="button">▶ 재생</button>
+      <button id="fsBtn" type="button">⛶ 전체화면</button>
       <button id="restartBtn" type="button">↺ 처음부터</button>
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="재생 위치">
       <span class="time" id="timeLabel">0.0 / 10.0초</span>
@@ -2147,6 +2148,7 @@ function setPlaying(on) {
     cancelAnimationFrame(state.raf);
   }
 }
+$('fsBtn').addEventListener('click', () => { const w=$('stageWrap'); if(document.fullscreenElement) document.exitFullscreen(); else w.requestFullscreen?.(); });
 $('playBtn').addEventListener('click', async () => {
   if (!state.journey) { setStatus('먼저 운행 기록을 불러오거나 샘플을 눌러 주세요.', 'err'); return; }
   if (state.playing) { setPlaying(false); return; }
