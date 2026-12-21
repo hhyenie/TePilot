@@ -142,7 +142,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v001</div>
+    <div id="verBadge">v002</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -618,7 +618,9 @@ function initMap() {
       if ($('zv2')) $('zv2').textContent = fmtAdj(adj);
     }
     if (state.playing || state.p > 0) draw2D(state.p);
+    layoutStopLabels2D();
   });
+  map.on('moveend', () => { layoutStopLabels2D(); });
   map.on('dragstart', () => {
     if (state.track) { state.track = false; updateTrackBtn(); }
   });
@@ -682,6 +684,46 @@ function stopName2(t, which) {
   if (which === 'from') return t.aa || shortPlace(t.a) || '출발';
   return t.ba || shortPlace(t.b) || '도착';
 }
+function layoutStopLabels2D() {
+  const map = state.map, labels = state.labels2d || [];
+  if (!map || !labels.length) return;
+  const placed = [];
+  const gap = 4;
+  const hits = (a, b) => !(a.r + gap <= b.l || a.l >= b.r + gap || a.b + gap <= b.t || a.t >= b.b + gap);
+  for (const m of labels) {
+    const el = m.getElement();
+    const pill = el ? el.querySelector('.poi-pill') : null;
+    if (!pill) continue;
+    const pt = map.latLngToContainerPoint(m.getLatLng());
+    const w = pill.offsetWidth || 84, h = pill.offsetHeight || 22;
+    // 기준점 주변 8방향 후보 위치(위 우선 → 아래 → 좌/우 → 대각선)
+    const cands = [
+      [0, -12], [0, h + 14],
+      [w / 2 + 12, h / 2], [-(w / 2 + 12), h / 2],
+      [w / 2 + 6, -12], [-(w / 2 + 6), -12],
+      [w / 2 + 6, h + 14], [-(w / 2 + 6), h + 14],
+      [0, -(h + 20)], [0, h * 2 + 22],
+      [0, -(h * 2 + 28)], [0, h * 3 + 30]
+    ];
+    let chosen = cands[0], chosenBox = null;
+    for (const [dx, dy] of cands) {
+      const box = { l: pt.x + dx - w / 2, r: pt.x + dx + w / 2, t: pt.y + dy - h, b: pt.y + dy };
+      if (!placed.some(p => hits(box, p))) { chosen = [dx, dy]; chosenBox = box; break; }
+    }
+    if (!chosenBox) {
+      // 모든 후보가 겹치면 위로 한 칸씩 더 밀어올림
+      let dx = 0, dy = -12;
+      for (let step = 0; step < 8; step++) {
+        const box = { l: pt.x + dx - w / 2, r: pt.x + dx + w / 2, t: pt.y + dy - h, b: pt.y + dy };
+        if (!placed.some(p => hits(box, p))) { chosen = [dx, dy]; chosenBox = box; break; }
+        dy -= (h + 6);
+      }
+      if (!chosenBox) chosenBox = { l: pt.x + dx - w / 2, r: pt.x + dx + w / 2, t: pt.y + dy - h, b: pt.y + dy };
+    }
+    placed.push(chosenBox);
+    pill.style.transform = 'translate(calc(-50% + ' + Math.round(chosen[0]) + 'px), calc(-100% + ' + Math.round(chosen[1]) + 'px))';
+  }
+}
 function addStopLabels2D(map, sel) {
   (state.labels2d || []).forEach(m => { try { map.removeLayer(m); } catch { /* noop */ } });
   state.labels2d = [];
@@ -703,6 +745,7 @@ function addStopLabels2D(map, sel) {
   }
   const lp = sel[n - 1].points;
   add(lp[lp.length - 1], '도착 · ' + stopName2(sel[n - 1], 'to'));
+  requestAnimationFrame(() => layoutStopLabels2D());
 }
 function build2DLayers() {
   const map = state.map;
