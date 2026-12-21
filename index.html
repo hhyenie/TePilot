@@ -1752,12 +1752,12 @@ if (finalView) {
   const p = Math.max(0, Math.min(1, (outroFrac - 0.55) / 0.45));
   const e = 1 - (1 - p) ** 3;
   const text = `${PURE.badgeText(J.totalKm, true)} km`;
-  const fs = 46 * unit;
-  ctx.font = `800 ${fs}px sans-serif`;
-  const w = ctx.measureText(text).width + 52 * unit, h = fs + 26 * unit;
-  const bx = W - w + (1 - e) * w, by = H - h;
+  const fs = 52 * unit;
+  ctx.font = `700 ${fs}px sans-serif`;
+  const w = ctx.measureText(text).width + 84 * unit, h = fs + 30 * unit;
+  const bx = W - w + 38 * unit + (1 - e) * w, by = H - h - 18 * unit;
   ctx.save();
-  roundRectPath(ctx, bx, by, w, h, 5 * unit);
+  roundRectPath(ctx, bx, by, w, h, h / 2);
   ctx.fillStyle = '#e0231c'; ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
