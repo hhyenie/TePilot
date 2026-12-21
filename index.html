@@ -1146,6 +1146,14 @@ function refreshJourney() {
     return;
   }
   state.journey = PURE.buildJourney(trips);
+  // 거리 구간별 줌 슬라이더 자동세팅
+  const km0 = state.journey.totalKm;
+  state.zoomAdj = km0 <= 10 ? 0.5 : km0 <= 50 ? 0 : km0 <= 150 ? -0.8 : -1.5;
+  state.fitAdj = km0 <= 10 ? 0.2 : km0 <= 50 ? 0 : km0 <= 150 ? -0.2 : -0.3;
+  $('zoomAdj').value = String(Math.round(state.zoomAdj * 10));
+  $('fitAdj').value = String(Math.round(state.fitAdj * 10));
+  $('zoomAdjVal').textContent = state.zoomAdj === 0 ? '기본' : (state.zoomAdj > 0 ? '+' : '') + state.zoomAdj.toFixed(1);
+  $('fitAdjVal').textContent = state.fitAdj === 0 ? '기본' : (state.fitAdj > 0 ? '+' : '') + state.fitAdj.toFixed(1);
   const override = parseFloat($('distOverride').value);
   if (isFinite(override) && override > 0 && state.journey.totalKm > 0) {
     const k = override / state.journey.totalKm;
