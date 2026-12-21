@@ -1646,7 +1646,12 @@ function hideLoadOverlay(fast) {
 function hideInitialOverlayWhen2DReady() {
   // 초기 평면모드: 경로·라벨이 그려지고 첫 화면 타일이 올라온 뒤(늦어도 1.2초 뒤) 페이드아웃
   let done = false;
-  const hide = () => { if (done) return; done = true; hideLoadOverlay(false); };
+  const hide = () => {
+    if (done) return;
+    done = true;
+    if (state.mode === '3d') return;   // 입체모드로 전환됐으면 tepilot:ready(또는 15초 타이머)가 걷습니다
+    hideLoadOverlay(false);
+  };
   const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(hide));
   let tl = null;
   try { state.map && state.map.eachLayer(l => { if (!tl && l instanceof L.TileLayer) tl = l; }); }
