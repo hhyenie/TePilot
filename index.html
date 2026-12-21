@@ -1018,7 +1018,7 @@ const state = {
   journey: null, timeline: null, views: null,
   title: '', dateRangeLabel: '',
   t: 0, playing: false, raf: 0, lastTs: 0, carScale: 1,
-  exporting: false,
+  exporting: false, exportZoomOffset: 0,
   ml: { active: false, ready: false, map: null, styleName: 'liberty', failed: false }
 };
 const mlReady = () => state.ml.active && state.ml.ready && state.ml.map;
@@ -1159,6 +1159,9 @@ function rebuildTimeline() {
   const { W, H } = viewSize();
   if (mlReady()) {
     state.views = PURE.mlViews(state.journey, W, H, tiltOn);
+    // 내보내기용으로 컨테이너를 키운 경우, 추적 줌도 같은 배율만큼
+    // 올려 미리보기와 같은 프레이밍을 유지합니다.
+    state.views.followZoom += state.exportZoomOffset || 0;
   } else {
     const fit = PURE.fitViewTilt(b, W, H, 0.15, tiltOn);
     const followZoom = PURE.followZoomFor(state.journey.totalKm);
@@ -1885,6 +1888,48 @@ function resizeMap() {
   } catch { /* 구버전 */ }
   map.resize();
 }
+// 내보내기 중에는 지도 컨테이너를 내보내기 해상도와 같은 CSS 크기로
+// 키우고 화면에는 축소해 보여줍니다. pixelRatio=1이라 지도 캔버스
+// 백킹 스토어가 정확히 내보내기 해상도(예: 1920x1080)가 되어,
+// 작은 미리보기 캔버스를 확대 합성할 때 생기는 흐림이 없습니다.
+let exportMapRestore = null;
+async function enterExportMapSize() {
+  if (!mlReady() || exportMapRestore) return;
+  const map = state.ml.map, el = $('map'), wrap = $('stageWrap');
+  exportMapRestore = el.getAttribute('style') || '';
+  const scale = Math.max(0.05, wrap.clientWidth / cv.width);
+  state.exportZoomOffset = Math.log2(1 / scale);
+  el.style.position = 'absolute';
+  el.style.left = '0'; el.style.top = '0';
+  el.style.width = cv.width + 'px';
+  el.style.height = cv.height + 'px';
+  el.style.transformOrigin = '0 0';
+  el.style.transform = `scale(${scale})`;
+  try { map.setPixelRatio(1); } catch { /* 구버전 */ }
+  map.resize();
+  rebuildTimeline();
+  draw();
+  await waitMapIdle(2000);
+  const mc = map.getCanvas();
+  if (mc.width !== cv.width || mc.height !== cv.height) {
+    // 그래도 백킹 크기가 다르면 비율을 직접 맞춰 한 번 더 시도합니다.
+    try { map.setPixelRatio(cv.width / Math.max(50, el.clientWidth)); } catch { /* noop */ }
+    map.resize();
+    draw();
+    await waitMapIdle(2000);
+  }
+  const mc2 = map.getCanvas();
+  setExportUI(true, 0, `지도 ${mc2.width}×${mc2.height} 해상도로 렌더링 중…`);
+}
+function exitExportMapSize() {
+  if (!exportMapRestore && exportMapRestore !== '') return;
+  const el = $('map');
+  if (exportMapRestore) el.setAttribute('style', exportMapRestore);
+  else el.removeAttribute('style');
+  exportMapRestore = null;
+  state.exportZoomOffset = 0;
+  if (mlReady()) { resizeMap(); rebuildTimeline(); draw(); }
+}
 async function initMapLibre() {
   try {
     const probe = document.createElement('canvas');
@@ -2042,7 +2087,7 @@ let resizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (!mlReady()) return;
+    if (!mlReady() || state.exporting) return;
     resizeMap(); rebuildTimeline(); draw();
   }, 200);
 });
@@ -2122,6 +2167,7 @@ async function exportVideo() {
   const frames = Math.round(duration * fps);
   try {
     setExportUI(true, 0, '지도 타일 미리 불러오는 중…');
+    await enterExportMapSize();
     await preloadActive(f => setExportUI(true, f * 0.15));
     // 1순위: WebCodecs + mp4-muxer (프레임 단위 렌더링, 실시간보다 빠름)
     if (window.VideoEncoder && window.VideoFrame) {
@@ -2133,6 +2179,7 @@ async function exportVideo() {
   } catch (e) {
     setStatus('영상 저장에 실패했습니다: ' + e.message, 'err');
   } finally {
+    exitExportMapSize();
     state.exporting = false;
     setExportUI(false, null,
       'MP4 저장은 Chrome / Edge에서 가장 잘 동작합니다. 저장 전에 지도 타일을 미리 불러옵니다.');
