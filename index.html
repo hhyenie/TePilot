@@ -177,6 +177,8 @@
       </label>
       <label for="carSize" style="margin-top:14px">차 크기 <span id="carSizeVal">100%</span></label>
       <input type="range" id="carSize" min="50" max="160" step="5" value="100">
+      <label for="zoomAdj" style="margin-top:14px">주행 줌 <span id="zoomAdjVal">기본</span></label>
+      <input type="range" id="zoomAdj" min="-15" max="15" step="1" value="0">
     </section>
   </div>
 
@@ -2084,6 +2086,11 @@ async function seekAsync(t) {
 }
 $('mapStyle').addEventListener('change', () => switchMapStyle($('mapStyle').value));
 $('terrain').addEventListener('change', () => { applyTerrain(); draw(); });
+$('zoomAdj').addEventListener('input', e => {
+  state.zoomAdj = +e.target.value / 10;
+  $('zoomAdjVal').textContent = state.zoomAdj === 0 ? '기본' : (state.zoomAdj > 0 ? '+' : '') + state.zoomAdj.toFixed(1);
+  rebuildTimeline(); draw();
+});
 $('carSize').addEventListener('input', e => {
   state.carScale = +e.target.value / 100;
   $('carSizeVal').textContent = e.target.value + '%';
