@@ -1881,7 +1881,7 @@ function resizeMap() {
   const el = $('map');
   try {
     // 지도 캔버스 백킹 스토어를 오버레이 캔버스와 같은 해상도로 맞춥니다.
-    map.setPixelRatio(Math.min(4, Math.max(cv.width / Math.max(50, el.clientWidth), window.devicePixelRatio || 1)));
+    map.setPixelRatio(Math.min(6, Math.max(cv.width / Math.max(50, el.clientWidth), window.devicePixelRatio || 1)));
   } catch { /* 구버전 */ }
   map.resize();
 }
@@ -1901,7 +1901,7 @@ async function initMapLibre() {
       interactive: false,
       attributionControl: false,
       preserveDrawingBuffer: true,
-      pixelRatio: Math.min(4, Math.max(cv.width / Math.max(50, el.clientWidth), window.devicePixelRatio || 1)),
+      pixelRatio: Math.min(6, Math.max(cv.width / Math.max(50, el.clientWidth), window.devicePixelRatio || 1)),
       maxPitch: 65,
       fadeDuration: 0
     });
