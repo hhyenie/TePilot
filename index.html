@@ -64,7 +64,12 @@
   details{margin-top:12px}
   summary{cursor:pointer;font-size:13.5px;color:var(--accent)}
   .stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
-  canvas{width:100%;height:auto;display:block;border-radius:10px;background:#e8ebe4}
+  #stageWrap{position:relative;width:100%;aspect-ratio:1920/1080;border-radius:10px;
+    overflow:hidden;background:#e8ebe4}
+  #map{position:absolute;inset:0}
+  #map .maplibregl-canvas{outline:none}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+  #mapNotice{display:none;margin-top:8px}
   .controls{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
   .controls button{flex:0 0 auto;min-width:92px}
   .controls input[type=range]{flex:1;min-width:140px;accent-color:var(--red)}
@@ -140,8 +145,8 @@
           </select></div>
         <div><label for="aspect">화면 비율</label>
           <select id="aspect">
-            <option value="1440x810" selected>가로 16:9 (1440×810)</option>
-            <option value="1920x1080">가로 16:9 (1920×1080)</option>
+            <option value="1440x810">가로 16:9 (1440×810)</option>
+            <option value="1920x1080" selected>가로 16:9 (1920×1080)</option>
             <option value="1080x1080">정사각 1:1 (1080×1080)</option>
             <option value="1080x1920">세로 9:16 (1080×1920)</option>
           </select></div>
@@ -152,15 +157,31 @@
       </div>
       <label for="distOverride">총 거리 직접 입력 (km, 비우면 시트 거리 합계 사용)</label>
       <input type="number" id="distOverride" min="0" step="0.1" placeholder="예: 223">
+      <label for="mapStyle">지도 스타일 (MapLibre GL · OpenFreeMap)</label>
+      <select id="mapStyle">
+        <option value="liberty" selected>기본 (Liberty)</option>
+        <option value="bright">밝게 (Bright)</option>
+        <option value="positron">연하게 (Positron)</option>
+      </select>
       <label style="display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--ink)">
         <input type="checkbox" id="tilt" checked style="width:auto">
-        지도 기울이기 (3D 느낌)
+        지도 기울이기 (3D 틸트)
       </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink)">
+        <input type="checkbox" id="terrain" checked style="width:auto">
+        3D 지형 (산·언덕 높낮이)
+      </label>
+      <label for="carSize" style="margin-top:14px">차 크기 <span id="carSizeVal">100%</span></label>
+      <input type="range" id="carSize" min="50" max="160" step="5" value="100">
     </section>
   </div>
 
   <section class="stage">
-    <canvas id="cv" width="1440" height="810"></canvas>
+    <div id="stageWrap">
+      <div id="map"></div>
+      <canvas id="cv" width="1920" height="1080"></canvas>
+    </div>
+    <p class="hint" id="mapNotice"></p>
     <div class="controls">
       <button id="playBtn" class="primary" type="button">▶ 재생</button>
       <button id="restartBtn" type="button">↺ 처음부터</button>
@@ -174,7 +195,11 @@
 </main>
 
 <footer>
-  지도 데이터/타일 © Esri, HERE, Garmin, © OpenStreetMap contributors · 음영기복 © Esri<br>
+  지도: MapLibre GL JS · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>
+  © <a href="https://www.openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> ·
+  데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors ·
+  지형 DEM © <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a>
+  (MapLibre를 못 불러오면 Esri 타일 지도로 대체됩니다)<br>
   차량 이미지: Tesla Model Y 3D 모델 by tonielpro520 (CC Attribution) 을 방향별로 렌더링했습니다.
 </footer>
 
@@ -183,7 +208,8 @@
 /* ================================================================
    TePilot 경로 애니메이션
    - 운행 기록 파일/경로는 브라우저 안에서만 처리됩니다.
-   - 지도 타일은 Esri World Street Map + World Hillshade (CORS 허용) 를 직접 그립니다.
+   - 지도는 MapLibre GL JS + OpenFreeMap 벡터 타일 + Mapterhorn DEM 3D 지형입니다.
+     불러오지 못하면 Esri 래스터 타일 렌더러로 자동 대체됩니다.
    ================================================================ */
 
 // === PURE START === (DOM 없는 순수 로직 — 테스트에서 추출해 검증)
@@ -701,8 +727,11 @@ const PURE = (() => {
     st.car = { ...st.car, heading: h0 + diff * frac };
     return st;
   }
-  function driveCamera(st, W, H, followZoom, zoomOverride) {
+  function driveCamera(st, W, H, followZoom, zoomOverride, opts = {}) {
     const zoom = zoomOverride ?? followZoom;
+    // MapLibre(512px 타일)는 같은 줌에서 화면 배율이 래스터(256px)의 2배라
+    // 앞보기 오프셋을 worldPx 단위로 환산할 때 pxScale=0.5 를 씁니다.
+    const pxScale = opts.pxScale ?? 1;
     // 진행 방향 앞쪽을 보되, 구간 시작/끝에서는 앞보기 양을 줄여
     // 정차·연결 구간과 끊기지 않게 합니다.
     const factor = st.phase === 'drive'
@@ -710,14 +739,14 @@ const PURE = (() => {
       : 0.35;
     const lookPx = Math.min(W, H) * 0.10 * factor;
     const c = worldPx(st.car.lat, st.car.lng, zoom);
-    c.x += Math.sin(st.car.heading) * lookPx;
-    c.y -= Math.cos(st.car.heading) * lookPx;
+    c.x += Math.sin(st.car.heading) * lookPx * pxScale;
+    c.y -= Math.cos(st.car.heading) * lookPx * pxScale;
     const size = 256 * 2 ** zoom;
     return { center: { lng: c.x / size * 360 - 180,
                        lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * c.y / size))) * 180 / Math.PI },
              zoom };
   }
-  function cameraAt(journey, tl, st, views, W, H) {
+  function cameraAt(journey, tl, st, views, W, H, opts = {}) {
     const { wide, fit, followZoom } = views;
     const lerp = (a, b, f) => a + (b - a) * f;
     const blend = (A, B, e) => ({
@@ -731,27 +760,189 @@ const PURE = (() => {
                         zoom: wide.zoom + 0.12 * easeInOut(Math.min(1, st.frac / wideFrac)) };
       if (st.frac < wideFrac) return wideCam;
       const e = easeSine((st.frac - wideFrac) / (1 - wideFrac));
-      return blend(wideCam, driveCamera(st, W, H, followZoom), e);
+      return blend(wideCam, driveCamera(st, W, H, followZoom, undefined, opts), e);
     }
     if (st.phase === 'outro' || st.phase === 'hold') {
       const e = st.phase === 'hold' ? 1 : easeSine(st.frac);
-      return blend(driveCamera(st, W, H, followZoom), fit, e);
+      return blend(driveCamera(st, W, H, followZoom, undefined, opts), fit, e);
     }
     if (st.phase === 'connector') {
       const conn = journey.connectors[st.segIdx];
       const b = { minLat: Math.min(conn.from.lat, conn.to.lat), maxLat: Math.max(conn.from.lat, conn.to.lat),
                   minLng: Math.min(conn.from.lng, conn.to.lng), maxLng: Math.max(conn.from.lng, conn.to.lng) };
-      const fitZ = fitView(b, W, H, 0.3).zoom;
+      const fitZ = fitView(b, W, H, 0.3).zoom + (opts.zoomOffset ?? 0);
       const drop = Math.max(0, Math.min(1.1, followZoom - fitZ));
       const zoom = followZoom - drop * Math.sin(Math.PI * st.frac);
-      return driveCamera(st, W, H, followZoom, zoom);
+      return driveCamera(st, W, H, followZoom, zoom, opts);
     }
-    return driveCamera(st, W, H, followZoom);
+    return driveCamera(st, W, H, followZoom, undefined, opts);
+  }
+
+
+  /* ---------- MapLibre 카메라 / 스타일 ---------- */
+  // MapLibre 줌은 512px 타일 기준이라 래스터(256px) fitView 줌보다 1 작습니다.
+  function mlFollowZoom(totalKm) {
+    return Math.max(8.5, Math.min(12.5,
+      13.6 - Math.log2(Math.max(1, totalKm)) * 0.62));
+  }
+  function mlViews(journey, W, H, tiltOn) {
+    const b = journey.bounds;
+    const followZoom = mlFollowZoom(journey.totalKm);
+    const fit0 = fitView(b, W, H, 0.20);
+    // 틸트하면 세로가 눌려 보이므로 여유를 조금 더 줍니다.
+    const fit = { center: fit0.center,
+                  zoom: Math.min(fit0.zoom - 1 - (tiltOn ? 0.3 : 0), followZoom + 0.8) };
+    const inKorea = b.minLat > 33 && b.maxLat < 39.5 && b.minLng > 124.5 && b.maxLng < 130.5;
+    const longRoute = journey.totalKm > 120;
+    const wideCenter = (longRoute && inKorea)
+      ? { lat: 36.4 * 0.6 + fit.center.lat * 0.4, lng: 127.85 * 0.6 + fit.center.lng * 0.4 }
+      : fit.center;
+    const wideZoom = longRoute
+      ? Math.max(5.9, Math.min(7.0, fit.zoom - 1.3))
+      : Math.max(5.8, Math.min(followZoom - 0.7, fit.zoom - 1.35));
+    return { fit, followZoom, wide: { zoom: wideZoom, center: wideCenter } };
+  }
+  // 단계별 pitch: 와이드/최종은 완만하게, 주행 중에는 깊게 기울입니다.
+  function pitchAt(st, tl, tiltOn) {
+    if (!tiltOn) return 0;
+    const FOLLOW = 52, WIDE = 38, FINAL = 42;
+    if (st.phase === 'intro') {
+      const wideFrac = tl.wideHold / tl.introEnd;
+      if (st.frac < wideFrac) return WIDE;
+      return WIDE + (FOLLOW - WIDE) * easeSine((st.frac - wideFrac) / (1 - wideFrac));
+    }
+    if (st.phase === 'outro') return FOLLOW + (FINAL - FOLLOW) * easeSine(st.frac);
+    if (st.phase === 'hold') return FINAL;
+    return FOLLOW;
+  }
+  // 오버레이 좌표 변환: map.project()는 컨테이너 CSS px, 오버레이 캔버스는
+  // 백킹 스토어 px 입니다. 이 배율 하나로만 변환합니다.
+  function overlayScale(containerW, containerH, canvasW, canvasH) {
+    return { sx: canvasW / Math.max(1, containerW),
+             sy: canvasH / Math.max(1, containerH) };
+  }
+  function projectToOverlay(pt, scale) {
+    return { x: pt.x * scale.sx, y: pt.y * scale.sy };
+  }
+  // 진행된 구간 좌표 (GeoJSON [lng,lat] 배열)
+  function drivenCoords(seg, frac) {
+    const pts = seg.points, cum = seg.cum, target = seg.computedKm * frac;
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      if (cum[i] > target) {
+        if (i > 0) {
+          const prev = pts[i - 1], span = cum[i] - cum[i - 1] || 1e-9;
+          const f = (target - cum[i - 1]) / span;
+          out.push([prev.lng + (pts[i].lng - prev.lng) * f,
+                    prev.lat + (pts[i].lat - prev.lat) * f]);
+        }
+        break;
+      }
+      out.push([pts[i].lng, pts[i].lat]);
+    }
+    if (out.length === 1) out.push(out[0].slice());
+    return out;
+  }
+  function routeGeoJSON(journey, st) {
+    const drivenFrac = i => i < st.arrived || (i === st.segIdx && st.segFrac >= 1) ? 1
+                           : i === st.segIdx ? st.segFrac : 0;
+    const decimate = coords => {
+      if (coords.length <= 1600) return coords;
+      const stride = Math.ceil(coords.length / 1600);
+      const out = coords.filter((_, i) => i % stride === 0);
+      if (out[out.length - 1] !== coords[coords.length - 1]) {
+        out.push(coords[coords.length - 1]);
+      }
+      return out;
+    };
+    const full = [], driven = [], conn = [];
+    journey.segs.forEach((seg, i) => {
+      full.push(decimate(seg.points.map(p => [p.lng, p.lat])));
+      const f = drivenFrac(i);
+      if (f > 0) driven.push(decimate(drivenCoords(seg, f)));
+    });
+    journey.connectors.forEach(c => {
+      if (c) conn.push([[c.from.lng, c.from.lat], [c.to.lng, c.to.lat]]);
+    });
+    const fc = lines => ({ type: 'FeatureCollection', features: lines.length
+      ? [{ type: 'Feature', properties: {},
+           geometry: { type: 'MultiLineString', coordinates: lines } }] : [] });
+    return { full: fc(full), driven: fc(driven), connectors: fc(conn) };
+  }
+  function scaleTextSize(expr, factor) {
+    if (typeof expr === 'number') return expr * factor;
+    if (Array.isArray(expr) && expr[0] === 'interpolate') {
+      return expr.map((v, i) => (i >= 4 && i % 2 === 0 && typeof v === 'number')
+        ? v * factor : v);
+    }
+    if (Array.isArray(expr) && expr[0] === 'step') {
+      return expr.map((v, i) => (i >= 2 && i % 2 === 0 && typeof v === 'number')
+        ? v * factor : v);
+    }
+    return expr;
+  }
+  const KOREAN_TEXT = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'],
+                       ['get', 'name'], ['get', 'name:latin']];
+  // OpenFreeMap 스타일을 한국어 우선 + 지형 포함으로 바꿉니다 (원본은 건드리지 않음).
+  function transformStyle(style, opts = {}) {
+    const st = JSON.parse(JSON.stringify(style));
+    st.sources = st.sources || {};
+    st.sources['tepilot-dem'] = {
+      type: 'raster-dem',
+      tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
+      encoding: 'terrarium', tileSize: 512, maxzoom: 12,
+      attribution: '© Mapterhorn'
+    };
+    if (opts.terrain !== false) {
+      st.terrain = { source: 'tepilot-dem', exaggeration: 1.15 };
+    }
+    st.sky = {
+      'sky-color': '#b9d6ee', 'horizon-color': '#eef3e8',
+      'fog-color': '#e6eddf', 'sky-horizon-blend': 0.55,
+      'horizon-fog-blend': 0.65, 'fog-ground-blend': 0.75,
+      'atmosphere-blend': 0.65
+    };
+    let firstSymbol = st.layers.findIndex(l => l.type === 'symbol');
+    if (firstSymbol < 0) firstSymbol = st.layers.length;
+    st.layers.splice(firstSymbol, 0, {
+      id: 'tepilot-hillshade', type: 'hillshade', source: 'tepilot-dem',
+      layout: { visibility: opts.terrain === false ? 'none' : 'visible' },
+      paint: {
+        'hillshade-shadow-color': 'rgba(72,88,62,0.38)',
+        'hillshade-highlight-color': 'rgba(255,255,255,0.28)',
+        'hillshade-accent-color': 'rgba(96,108,84,0.22)',
+        'hillshade-exaggeration': 0.4
+      }
+    });
+    for (const layer of st.layers) {
+      layer.layout = layer.layout || {};
+      layer.paint = layer.paint || {};
+      if (layer.id === 'background') layer.paint['background-color'] = '#eef0e4';
+      if (layer.id === 'water') layer.paint['fill-color'] = '#9fc3ea';
+      if (/^poi(_|-)/.test(layer.id)) layer.layout.visibility = 'none';
+      if (/building/.test(layer.id)) {
+        if (layer.type === 'fill-extrusion') layer.paint['fill-extrusion-opacity'] = 0.55;
+        else if (layer.type === 'fill') layer.paint['fill-opacity'] = 0.55;
+      }
+      if (/casing/.test(layer.id) && layer.type === 'line') {
+        layer.paint['line-opacity'] = 0.5;
+      }
+      if (layer.type === 'symbol') {
+        const tf = layer.layout['text-field'];
+        if (tf && JSON.stringify(tf).includes('name:nonlatin')) {
+          layer.layout['text-field'] = KOREAN_TEXT.slice();
+        }
+        if (layer.layout['text-size'] != null) {
+          layer.layout['text-size'] = scaleTextSize(layer.layout['text-size'], 1.25);
+        }
+      }
+    }
+    return st;
   }
 
   /* ---------- 기본 경로 (페이지 열면 바로 재생 가능) ----------
      개인정보 보호를 위해 시작/끝 500m를 잘라낸 경로만 포함합니다. */
-  const DEFAULT_ROUTE = "shidFaw~eWVCl@EZC`@G`AIt@Eh@Ej@Gf@`@Dp@AvA?v@?l@?~B?rC^~BbApBzAhChA|AfAhBhA|Ar@t@dAbAlAbAjAjAh@h@p@n@lAbA|Ak@vAeAhAo@F`AFfBDzBe@Rc@Yg@_@u@g@a@WsAmAgAeAb@gAlAoAz@k@tAg@n@Q\\VHz@Il@_Ah@kAx@{Az@oAKmAiA_CuBiAgAo@o@a@a@[[i@k@s@oAc@}@_A{Aa@s@o@}@iAkBo@aDBuC?eD@cD?}BF_CDg@@g@HiA~A_@tBIzBChCAhBIrAG|BAlAId@?bAK\\_BP}C`@c@ZYz@s@nAmAfA_Al@k@p@m@hAeAbByArAg@`@KbBs@~A_A`Cy@xAe@lBs@zAi@hBk@nBMjCNnBL~BE~DgAjCcA~CkAlDsAnCcAhDqAdE{AnCeAtCgAnE_BtDuArDuAhE{AbC[dCThCd@zAb@dAVx@Pl@JjAZvA`@r@Rj@N^JlAXrBh@bBTlCAjCO|AIfBIfDy@~A_BnA}AvBgCjBeB`BiAlCeBbBgAtBqAfBo@fCYlCOjCOnBKdCQ~BOnB}@~CyBdBmArBy@tDq@bCWxC[dD[bBQnAUbA]n@U~@_@vDwAnEeBrDsAfFoBzD{AnCcAvDyAfBs@~@]^MpBw@|Am@dA]^Kl@Sl@W`@Oh@SpAm@tAq@hAg@d@Ot@Wl@Uf@Oh@Sf@QZKj@St@YrAm@hAu@x@m@`@[VSTSl@e@p@i@tAeAz@k@bAs@l@cASeB}@wCc@uAYaA]kASk@W_Ak@mBe@gBg@_Bc@}A[cA[iAc@aBZs@bAg@~Am@rAk@v@w@Vm@?A";
+  const DEFAULT_ROUTE = "azwzEsoifWNm@XqCKsCFsL`@uBv@kCbAcDfR_e@`C}AvBuAlBwApCsCvAyAr@s@zL_HlB{BhA_B|@_AhHcF|Aq@pISvIQtCKfHSnCGhJ[lCIr@OC_CU}DU}CUyCyA_Sm@mH{CmWc@qKo@c[{EciAO_IFuB@e@LuAxAkM`CoYc@wH{@aFeAsFEwVZoYzCwU`HsKyAwDoI_SoAeD}@oCh@eD`DmApDCjEh@pHjB|RtMlFlFpSlOnXbFj_@rDzHv@rYrCnIlAnGjBpHlDjGfDpDtBtDrBlFtCbEzBbExBlFrCdEpCvEpE`EnFfE`DfFvAfYpDvSyOlH{F`GiDhGuChHiD~FuCzFuC~HiFbFiErE}ExEiGfEwGjDoF`EqGbDgFhDwFdFkIbEgHfM}ZzDaNhDiK`GwNxEmJzEeIrGuI|FgHdGsHlIiL~EaJxDsJbEsN|B_JvBkIjCiKvBmItBiIhC{JdDeKdE{JvF}JnFkHxHgIjIsHbEgDhD}CpFgGvD_FfDgFdF_JtDgIxEmGb]gGrJoCbHkDfY{YrHkJ~VuSbIiDjZiFz~@kIxIu@|ZiA`Jp@|G`AbHdAjJT`l@kNxHqA~V{AjJHlGX~Ib@j~@iKtXwOlZ}LbIcCb[yFh^qFlI}CbGyCzSeP|VgZjRmSvFcE`F}CzFiCzIuCtGsAnGw@bHs@jFg@z\\gDpKgAnGo@fGk@rHw@jG{@pHiB`HoChFyC`FyDnGqGhOmQlGoHbXoXbGgElGmD|G}CrJeDtG}AjGmAdHqAbHqAlFeAzGsAdGiAbHsAlKcC|TiJrf@{f@fDoGfD}GhP}VbJwIvWeOzY_Op]ya@xEgLxCqHlOa[~Yi_@v[mZ`J_JtSy[bHqLvEsHzH{J|G{GbXeQvKiE|H{BdI_B`KcA~H_@tHWrK]nHYnIYvK}@fHkAvIaCtZiP~GiGpQsVrEuIve@a_A~w@yv@zLuCrJy@hIEhwAhp@dJvEvw@xXz\\tEjKE`c@mApM]jISbIW`L[x[y@nJHnH`A|IfC|ItEzGxFtH|I|GfIx`@hZtAp@vAn@zAn@xAj@|Aj@nC~@lJzC~GxBdJvChGpBrGrBpJtCrGvA`Iz@~HHtIe@vGiA|IsC~F}BbHoC~IaDpHeBlG}@pUw@vGGvEEfFG`IKxFE`GGbHGlF]xH{@nH{AnH{BxFuBrHwBbGgA~Hu@bLy@jH{@hd@iSlAiAjAkAhAkAhAmApC_DzGwGbHgFdJ_FbHkC~HoBzGuAbIm@~GKzJLvGd@fIhAtJxBlGpBzUhK~VfPrU`P~GxEj]lOfKfBlHh@|Id@lLlArXvHjKfGlHpDlHfClJtBnH~@dJ\\`LOhL[|IYfK[`Ic@zHeApKeCt[}Hj_@gJfKqCzGiCzTgNjScTrJ{K`r@_k@`JuFnFeDbLcH~FsDhHoEdWeQnt@ym@dIkF`HuDtYgMnIqD|ZsM|JiE~GwCjZmMhYsQ~UiZxFmLrMs\\|EyLxD{HrEeHpGwHxFwFrG{FbJqHlVcS|t@cm@rIaHbG}ElV_Sxp@{g@fKmE~\\aItJy@bISdIDxJFzJBrHi@du@eZv_@s[xGwFnHiGfGgFhd@qb@hF{LzLo]hYmVxLkI~JyG~c@eMdOaBha@aK~LgFf\\cPjaAmKrKcElHuCrHkCl^wEj]vCz]~J~K`D|[hJzt@fJzJiArKsChImD~JiGh]{TbJcGtY{PlK_FpHkD`IsDp^sPh^wJp_@dAzIn@bW@f^LxJObJGpHG`[oD~K_EpGkDb[}QfZiQpHoEdWeOnI}DdXgIj[sIzXyPhGeGfYa\\pGoHdF_GlGgHrGqHvVmUxIuEpHiC|H{A~Iy@vIi@nJuA~I_CbHoCjGaDfJ}DvGmBpYmDvKo@vHc@zHe@vKcApHmA`HcBlJkDjG{CfGyDxHcFrGcEpIsFfIkFrGgEtGiErJmGvGgEtGiEfIiFvYoOdIiFrHcGfFwExFgG~O_UzNiSzOgUOiIwDif@RoJfAeI~BmJpCqKxB}IrGwa@lFalAByIk@w]OkLb@kK~BcJpGyLfSud@`CuKhCsI~D{GbHyFjG{CzHqDrHcEtFqErFmFzHqHdSsR~F{FrE_GrDgJzAuKHcJIyIMuMYgK}AmJ_EmKoDeI}CkIoBkN@wJTyJXoLXgJVeKbA_LzByGfCuGqIov@sGoHkHgHgXuIoR}Y{CoKmKqV}DmHsDwDuTqC}GCyGkBqEqDmDuGmBoGqB_H{CqKZc[`Lo]jI_b@SyM_@}IfFuz@aEe]kDwJqCu`@vByK|C_H~DsGrF}ItNqU`FkIhCuGzA_I\\kKM{ISuJQqJQ}HSsJOaJH{HrBiZLuLq@aIcBmH_EyIiDuFaDkF_EwGcDkF{CoFqDaIoBuF}AuFuAwGy@mFq@_H_@iGMmFA}FNuHz@gYQaKaBkWqB{YiA}IgCyHqP{OgWgNeFuFkDqF{CkFuEwOvC}ArKdE~CfBjH`AbAoEf@wFHmGWaJSoGv@{Th`@wi@hCeDd@u@fFeMhQsTjFaChGqCfS_K`PuObIqZdA}FtAsDdM_LpRoGbSkAzExFpDdDtEfAlGg@fF{@zGgAtFkCpCyEnFkWbDmFpDoChE_ExC{F|B{EzByElCyFjCyDfDmCdGoBlEy@`RkDlF_AlEy@bEu@~E}@~De@vEQnHXzEv@lErA|EzBxDhChD~ClErF|CrD~ClCxb@pHbRp@pBL|@JbBb@|S~OdVmIzE}BfDyC~CkF~GoU`EyCtJcP`BaEhJ{FnZ~AdDsD~MwQ`C}DbBmEbAmEnBwFrPoKtFaAxEyA|CeCpCoEpCeEbCgC~CsCzCgC`DiChEkDrBcBpAs@r@yA~@aCfBgFxBsGtBmFnDyEnG_D~Fc@~GnAbGfDlE~BrEx@hHM~Ee@~Fk@nFWtEm@bEqAfOtAjDlDdDrCbEnAvGQpDw@hDu@nEaApDm@lDk@jE_@zBYtAGhAm@n@uAzAcCzBkDrHeIhEm@fDc@xDYtDItDI|CK`EKrDK|CIpDIpCIjBEpA@n@Zt@t@|@tCv@`CbAbC~@lCv@tCb@jAxAxAzJzDl]dObDtD`CdDlInNhFvRfCfS|DpDxB~C`IpU`Bb_@SzBb@h@lBArNV|CdBbDfAzBX|KcBrNhA`Dp@rQ_IhCeBhCG~BhJF~LbBhBhBUlGoHbCeBzJiBxCkMvIsF~CiAzJbH|C~@~A`@xA`@~Bl@fCZpBTjCXfBPZz@JbCFdBn@xApArDz@pCrBr@jAhCz@~Cr@nBzAlQGlEMzHvSx@^p@dArGSb@";
   function defaultTrip() {
     const points = decodeRoute(DEFAULT_ROUTE);
     const cum = cumulativeKm(points);
@@ -780,7 +971,9 @@ const PURE = (() => {
            parseDateValue, dateKey, timeLabel, parseDelimited, rowsToTrips,
            shortenPlace, buildJourney, worldPx, fitView, fitViewTilt, followZoomFor,
            makePerspective, smoothAngleStep, badgeText, stopLabelState,
-           buildTimeline, stateAt, cameraAt, sampleTrip, SAMPLE_WAYPOINTS,
+           buildTimeline, stateAt, cameraAt, mlFollowZoom, mlViews, pitchAt,
+           overlayScale, projectToOverlay, drivenCoords, routeGeoJSON,
+           scaleTextSize, transformStyle, sampleTrip, SAMPLE_WAYPOINTS,
            DEFAULT_ROUTE, defaultTrip };
 })();
 // === PURE END ===
@@ -792,9 +985,19 @@ const state = {
   trips: [],            // 불러온 전체 운행
   journey: null, timeline: null, views: null,
   title: '', dateRangeLabel: '',
-  t: 0, playing: false, raf: 0, lastTs: 0,
-  exporting: false
+  t: 0, playing: false, raf: 0, lastTs: 0, carScale: 1,
+  exporting: false,
+  ml: { active: false, ready: false, map: null, styleName: 'liberty', failed: false }
 };
+const mlReady = () => state.ml.active && state.ml.ready && state.ml.map;
+// 카메라 계산 기준 크기: MapLibre는 컨테이너 CSS px, 래스터는 캔버스 백킹 px
+function viewSize() {
+  if (mlReady()) {
+    const el = $('map');
+    return { W: Math.max(50, el.clientWidth), H: Math.max(50, el.clientHeight) };
+  }
+  return { W: cv.width, H: cv.height };
+}
 function setStatus(msg, kind = '') {
   const el = $('status');
   el.textContent = msg;
@@ -921,19 +1124,24 @@ function rebuildTimeline() {
   state.timeline = PURE.buildTimeline(state.journey, duration);
   const b = state.journey.bounds;
   const tiltOn = $('tilt').checked;
-  const fit = PURE.fitViewTilt(b, cv.width, cv.height, 0.15, tiltOn);
-  const followZoom = PURE.followZoomFor(state.journey.totalKm);
-  fit.zoom = Math.min(fit.zoom, followZoom + 0.8);
-  const inKorea = b.minLat > 33 && b.maxLat < 39.5 && b.minLng > 124.5 && b.maxLng < 130.5;
-  const longRoute = state.journey.totalKm > 120;
-  // 긴 경로는 한국 전체 와이드 샷에서, 짧은 경로는 경로 주변에서 시작합니다.
-  const wideCenter = (longRoute && inKorea)
-    ? { lat: 36.4 * 0.6 + fit.center.lat * 0.4, lng: 127.85 * 0.6 + fit.center.lng * 0.4 }
-    : fit.center;
-  const wideZoom = longRoute
-    ? Math.max(6.9, Math.min(8.0, fit.zoom - 1.3))
-    : Math.max(6.8, Math.min(followZoom - 0.7, fit.zoom - 1.35));
-  state.views = { fit, followZoom, wide: { zoom: wideZoom, center: wideCenter } };
+  const { W, H } = viewSize();
+  if (mlReady()) {
+    state.views = PURE.mlViews(state.journey, W, H, tiltOn);
+  } else {
+    const fit = PURE.fitViewTilt(b, W, H, 0.15, tiltOn);
+    const followZoom = PURE.followZoomFor(state.journey.totalKm);
+    fit.zoom = Math.min(fit.zoom, followZoom + 0.8);
+    const inKorea = b.minLat > 33 && b.maxLat < 39.5 && b.minLng > 124.5 && b.maxLng < 130.5;
+    const longRoute = state.journey.totalKm > 120;
+    // 긴 경로는 한국 전체 와이드 샷에서, 짧은 경로는 경로 주변에서 시작합니다.
+    const wideCenter = (longRoute && inKorea)
+      ? { lat: 36.4 * 0.6 + fit.center.lat * 0.4, lng: 127.85 * 0.6 + fit.center.lng * 0.4 }
+      : fit.center;
+    const wideZoom = longRoute
+      ? Math.max(6.9, Math.min(8.0, fit.zoom - 1.3))
+      : Math.max(6.8, Math.min(followZoom - 0.7, fit.zoom - 1.35));
+    state.views = { fit, followZoom, wide: { zoom: wideZoom, center: wideCenter } };
+  }
   $('timeLabel').textContent = `0.0 / ${duration.toFixed(1)}초`;
 }
 
@@ -1069,7 +1277,8 @@ $('duration').addEventListener('change', () => {
 $('aspect').addEventListener('change', () => {
   const [w, h] = $('aspect').value.split('x').map(Number);
   cv.width = w; cv.height = h;
-  rebuildTimeline(); draw();
+  $('stageWrap').style.aspectRatio = `${w}/${h}`;
+  requestAnimationFrame(() => { resizeMap(); rebuildTimeline(); draw(); });
 });
 ['fromLabel', 'toLabel'].forEach(id => $(id).addEventListener('input', draw));
 $('distOverride').addEventListener('change', refreshJourney);
@@ -1127,7 +1336,7 @@ function tilesForCamera(cam, W, H, tiltOn, tzOverride) {
   return list;
 }
 async function preloadTiles(onProgress) {
-  if (!state.journey) return;
+  if (!state.journey || mlReady()) return;
   const tiltOn = $('tilt').checked;
   const keys = new Map();
   const steps = 80;
@@ -1169,8 +1378,11 @@ carImg.src = CAR_SHEET_SRC;
 $('tilt').addEventListener('change', () => { rebuildTimeline(); draw(); });
 
 function drawPlaceholder(msg) {
-  ctx.fillStyle = '#e8ebe4';
-  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!mlReady()) {
+    ctx.fillStyle = '#e8ebe4';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+  }
   ctx.fillStyle = '#6b7280';
   ctx.font = `600 ${Math.round(cv.width * 0.022)}px sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1192,6 +1404,10 @@ function draw() {
     drawPlaceholder('운행 기록을 불러오거나 샘플 경로를 눌러 보세요');
     return;
   }
+  if (mlReady()) drawML();
+  else drawRaster();
+}
+function drawRaster() {
   const W = cv.width, H = cv.height, J = state.journey, tl = state.timeline;
   const st = PURE.stateAt(J, tl, state.t);
   const cam = PURE.cameraAt(J, tl, st, state.views, W, H);
@@ -1323,197 +1539,206 @@ function draw() {
     ctx.drawImage(sceneCv, 0, 0, W, H);
   }
 
-  /* ----- 오버레이: 핀 / 라벨 / 차 / 배지 (항상 똑바로) ----- */
-  const placed = [];
-  const collides = box => placed.some(p =>
-    box.x < p.x + p.w && box.x + box.w > p.x && box.y < p.y + p.h && box.y + box.h > p.y);
-  const drawLabelAt = (text, x, y, opts) => {
-    const fs = (opts.big ? 30 : 23) * unit * (opts.fontScale || 1) * (opts.scale || 1);
-    ctx.font = `700 ${fs}px "Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
-    const w = ctx.measureText(text).width + 26 * unit * (opts.scale || 1);
-    const h = fs + 18 * unit * (opts.scale || 1);
-    const cx = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, x));
-    const cy = Math.max(h / 2 + 8, Math.min(H - h / 2 - 8, y));
-    const box = { x: cx - w / 2, y: cy - h / 2, w, h };
-    if (!opts.force && collides(box)) return false;
-    placed.push(box);
-    ctx.save();
-    ctx.globalAlpha = opts.alpha ?? 1;
-    ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 8 * unit; ctx.shadowOffsetY = 2 * unit;
-    roundRectPath(ctx, box.x, box.y, w, h, h / 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.fillStyle = '#33383f';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, cx, cy + 1);
-    ctx.restore();
-    return true;
-  };
-  // 후보 위치를 돌며 배치, 그래도 겹치면 글자를 줄이고, 마지막에만 생략
-  const placeLabel = (text, anchor, opts = {}) => {
-    const offs = [[0, -50], [0, 56], [-88, -36], [88, -36],
-                  [-88, 46], [88, 46], [0, -92], [0, 96]];
-    for (const fontScale of [1, 0.85, 0.72]) {
-      for (const [ox, oy] of offs) {
-        if (drawLabelAt(text, anchor.x + ox * unit, anchor.y + oy * unit,
-                        { ...opts, fontScale })) return true;
-      }
-    }
-    if (opts.force) {
-      return drawLabelAt(text, anchor.x, anchor.y - 50 * unit,
-                         { ...opts, fontScale: 0.72, force: true });
-    }
-    return false;
-  };
-  const drawPin = (p, text) => {
-    const s = toScreen(p);
-    const r = 16 * unit * Math.max(0.65, Math.min(1.2, s.scale));
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath(); ctx.ellipse(s.x, s.y + r * 0.9, r * 0.8, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
-    const grad = ctx.createRadialGradient(
-      s.x - r * 0.4, s.y - r * 0.45, r * 0.15, s.x, s.y, r * 1.05);
-    grad.addColorStop(0, '#ff7a6e');
-    grad.addColorStop(0.35, '#d92c22');
-    grad.addColorStop(1, '#a3120d');
-    ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = grad; ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath();
-    ctx.ellipse(s.x - r * 0.38, s.y - r * 0.48, r * 0.28, r * 0.16, -0.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = `800 ${17 * unit * Math.max(0.65, Math.min(1.2, s.scale))}px sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, s.x, s.y + r * 0.18);
-    ctx.restore();
-    return s;
-  };
+  drawOverlay(toScreen, W, H, st,
+              '© Esri, HERE, Garmin, © OpenStreetMap contributors',
+              { carScale: state.carScale });
+}
 
-  // 차: 방향별 스프라이트 (인접 프레임 크로스페이드로 부드럽게)
-  const carS = toScreen(st.car);
-  const carLen = Math.max(72, Math.min(140, Math.min(W, H) * 0.155)) * 1.35;
+/* ----- 오버레이: 핀 / 라벨 / 차 / 배지 (항상 똑바로) -----
+   toScreen({lat,lng}) -> 캔버스 백킹 px 좌표. 래스터/MapLibre 공용. */
+function drawOverlay(toScreen, W, H, st, attrText, opts = {}) {
+  const J = state.journey, tl = state.timeline;
+  const unit = Math.min(W, H) / 810;
+const placed = [];
+const collides = box => placed.some(p =>
+  box.x < p.x + p.w && box.x + box.w > p.x && box.y < p.y + p.h && box.y + box.h > p.y);
+const drawLabelAt = (text, x, y, opts) => {
+  const fs = (opts.big ? 30 : 23) * unit * (opts.fontScale || 1) * (opts.scale || 1);
+  ctx.font = `700 ${fs}px "Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  const w = ctx.measureText(text).width + 26 * unit * (opts.scale || 1);
+  const h = fs + 18 * unit * (opts.scale || 1);
+  const cx = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, x));
+  const cy = Math.max(h / 2 + 8, Math.min(H - h / 2 - 8, y));
+  const box = { x: cx - w / 2, y: cy - h / 2, w, h };
+  if (!opts.force && collides(box)) return false;
+  placed.push(box);
   ctx.save();
-  const shadow = ctx.createRadialGradient(
-    carS.x, carS.y + carLen * 0.20, 2, carS.x, carS.y + carLen * 0.20, carLen * 0.42);
-  shadow.addColorStop(0, 'rgba(0,0,0,0.34)');
-  shadow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = shadow;
-  ctx.beginPath();
-  ctx.ellipse(carS.x, carS.y + carLen * 0.20, carLen * 0.42, carLen * 0.17, 0, 0, Math.PI * 2);
+  ctx.globalAlpha = opts.alpha ?? 1;
+  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 8 * unit; ctx.shadowOffsetY = 2 * unit;
+  roundRectPath(ctx, box.x, box.y, w, h, h / 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.fill();
-  if (carImgReady) {
-    const deg = st.car.heading * 180 / Math.PI;
-    const pos = (((deg / 10) % 36) + 36) % 36;
-    const idx0 = Math.floor(pos) % 36, idx1 = (idx0 + 1) % 36, frac = pos - Math.floor(pos);
-    const frame = carImg.naturalWidth / 6;
-    const size = carLen * 1.42;
-    const drawFrame = (idx, alpha) => {
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(carImg, (idx % 6) * frame, Math.floor(idx / 6) * frame,
-                    frame, frame, carS.x - size / 2, carS.y - size / 2, size, size);
-    };
-    drawFrame(idx0, 1);
-    if (frac > 0.02) drawFrame(idx1, frac);
-    ctx.globalAlpha = 1;
-  } else {
-    ctx.translate(carS.x, carS.y);
-    ctx.rotate(st.car.heading);
-    drawVectorCar(carLen);
-  }
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#33383f';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 1);
   ctx.restore();
-
-
-  const first = J.segs[0], last = J.segs[J.segs.length - 1];
-  const fromText = $('fromLabel').value.trim() || first.fromLabel;
-  const toText = $('toLabel').value.trim() || last.toLabel;
-  const finalView = st.phase === 'outro' || st.phase === 'hold';
-  // 출발 핀/라벨은 처음부터 표시
-  const sp = drawPin(first.start, '출');
-  placeLabel(fromText, sp, { force: true,
-    alpha: st.phase === 'intro' || finalView ? 1 : 0.55 });
-  // 중간 기점/도착: 핀은 항상, 라벨은 도착한 뒤 팝업.
-  // 최종 전체 화면에서는 모든 라벨이 또렷하게 남습니다.
-  J.segs.forEach((seg, i) => {
-    const isLast = i === J.segs.length - 1;
-    const s = drawPin(seg.end, isLast ? '도' : String(i + 1));
-    const ls = PURE.stopLabelState(tl, i, state.t, st);
-    if (ls.visible) {
-      placeLabel(isLast ? toText : seg.stopLabel, s, {
-        big: isLast && (st.phase === 'pause' || finalView),
-        alpha: ls.alpha, scale: ls.scale,
-        force: isLast || finalView || i === st.arrived - 1
-      });
+  return true;
+};
+// 후보 위치를 돌며 배치, 그래도 겹치면 글자를 줄이고, 마지막에만 생략
+const placeLabel = (text, anchor, opts = {}) => {
+  const offs = [[0, -50], [0, 56], [-88, -36], [88, -36],
+                [-88, 46], [88, 46], [0, -92], [0, 96]];
+  for (const fontScale of [1, 0.85, 0.72]) {
+    for (const [ox, oy] of offs) {
+      if (drawLabelAt(text, anchor.x + ox * unit, anchor.y + oy * unit,
+                      { ...opts, fontScale })) return true;
     }
-  });
-
-  // 거리 배지: 주행 중 정수 km, 차 왼쪽 아래 (화면 안으로 클램프)
-  const outroFrac = st.phase === 'outro' ? st.frac : st.phase === 'hold' ? 1 : 0;
-  if (st.phase !== 'hold') {
-    const text = PURE.badgeText(st.distKm) + 'km';
-    const fs = 30 * unit;
-    ctx.font = `800 ${fs}px sans-serif`;
-    const w = ctx.measureText(text).width + 30 * unit, h = fs + 20 * unit;
-    let bx = carS.x - carLen * 0.42 - w, by = carS.y + carLen * 0.24;
-    if (bx < 12 * unit) bx = carS.x + carLen * 0.42;
-    bx = Math.max(12 * unit, Math.min(W - w - 12 * unit, bx));
-    by = Math.max(12 * unit, Math.min(H - h - 12 * unit, by));
-    ctx.save();
-    ctx.globalAlpha = 1 - outroFrac;
-    ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8 * unit; ctx.shadowOffsetY = 2 * unit;
-    roundRectPath(ctx, bx, by, w, h, 12 * unit);
-    ctx.fillStyle = '#e0231c'; ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, bx + w / 2, by + h / 2 + 1);
-    ctx.restore();
   }
-
-  // 제목 알약 (좌상단)
-  const title = state.title + (state.dateRangeLabel ? `  ·  ${state.dateRangeLabel}` : '');
-  if (title) {
-    const fs = 24 * unit;
-    ctx.font = `700 ${fs}px "Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
-    const w = ctx.measureText(title).width + 34 * unit, h = fs + 22 * unit;
-    ctx.save();
-    roundRectPath(ctx, 18 * unit, 18 * unit, w, h, h / 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
-    ctx.fillStyle = '#1c1e21'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(title, 18 * unit + 17 * unit, 18 * unit + h / 2 + 1);
-    ctx.restore();
+  if (opts.force) {
+    return drawLabelAt(text, anchor.x, anchor.y - 50 * unit,
+                       { ...opts, fontScale: 0.72, force: true });
   }
-
-  // 최종 거리 배지: 우하단 안쪽, 부드럽게 등장
-  if (finalView) {
-    const e = outroFrac ** 3 * (outroFrac * (outroFrac * 6 - 15) + 10);
-    const text = `총 ${PURE.badgeText(J.totalKm, true)}km`;
-    const fs = 40 * unit;
-    ctx.font = `800 ${fs}px sans-serif`;
-    const w = ctx.measureText(text).width + 44 * unit, h = fs + 30 * unit;
-    const bx = W - w - 26 * unit, by = H - h - 26 * unit + (1 - e) * 16 * unit;
-    ctx.save();
-    ctx.globalAlpha = e;
-    ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10 * unit; ctx.shadowOffsetY = 3 * unit;
-    roundRectPath(ctx, bx, by, w, h, 16 * unit);
-    ctx.fillStyle = '#e0231c'; ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, bx + w / 2, by + h / 2 + 1);
-    ctx.restore();
-  }
-
-  // 출처 표기
+  return false;
+};
+const drawPin = (p, text) => {
+  const s = toScreen(p);
+  const r = 16 * unit * Math.max(0.65, Math.min(1.2, s.scale));
   ctx.save();
-  ctx.font = `${15 * unit}px sans-serif`;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-  const attr = '© Esri, HERE, Garmin, © OpenStreetMap contributors';
-  const aw = ctx.measureText(attr).width;
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.fillRect(0, H - 24 * unit, aw + 14 * unit, 24 * unit);
-  ctx.fillStyle = '#555';
-  ctx.fillText(attr, 7 * unit, H - 5 * unit);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(s.x, s.y + r * 0.9, r * 0.8, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  const grad = ctx.createRadialGradient(
+    s.x - r * 0.4, s.y - r * 0.45, r * 0.15, s.x, s.y, r * 1.05);
+  grad.addColorStop(0, '#ff7a6e');
+  grad.addColorStop(0.35, '#d92c22');
+  grad.addColorStop(1, '#a3120d');
+  ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  ctx.ellipse(s.x - r * 0.38, s.y - r * 0.48, r * 0.28, r * 0.16, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = `800 ${17 * unit * Math.max(0.65, Math.min(1.2, s.scale))}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, s.x, s.y + r * 0.18);
   ctx.restore();
+  return s;
+};
+
+// 차: 방향별 스프라이트 (인접 프레임 크로스페이드로 부드럽게)
+const carS = toScreen(st.car);
+const carLen = Math.max(54, W * 0.065) * (opts.carScale ?? 1);
+ctx.save();
+const shadow = ctx.createRadialGradient(
+  carS.x, carS.y + carLen * 0.20, 2, carS.x, carS.y + carLen * 0.20, carLen * 0.42);
+shadow.addColorStop(0, 'rgba(0,0,0,0.34)');
+shadow.addColorStop(1, 'rgba(0,0,0,0)');
+ctx.fillStyle = shadow;
+ctx.beginPath();
+ctx.ellipse(carS.x, carS.y + carLen * 0.20, carLen * 0.42, carLen * 0.17, 0, 0, Math.PI * 2);
+ctx.fill();
+if (carImgReady) {
+  const deg = st.car.heading * 180 / Math.PI;
+  const pos = (((deg / 10) % 36) + 36) % 36;
+  const idx0 = Math.floor(pos) % 36, idx1 = (idx0 + 1) % 36, frac = pos - Math.floor(pos);
+  const frame = carImg.naturalWidth / 6;
+  const size = carLen * 1.42;
+  const drawFrame = (idx, alpha) => {
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(carImg, (idx % 6) * frame, Math.floor(idx / 6) * frame,
+                  frame, frame, carS.x - size / 2, carS.y - size / 2, size, size);
+  };
+  drawFrame(idx0, 1);
+  if (frac > 0.02) drawFrame(idx1, frac);
+  ctx.globalAlpha = 1;
+} else {
+  ctx.translate(carS.x, carS.y);
+  ctx.rotate(st.car.heading);
+  drawVectorCar(carLen);
+}
+ctx.restore();
+
+
+const first = J.segs[0], last = J.segs[J.segs.length - 1];
+const fromText = $('fromLabel').value.trim() || first.fromLabel;
+const toText = $('toLabel').value.trim() || last.toLabel;
+const finalView = st.phase === 'outro' || st.phase === 'hold';
+// 출발 핀/라벨은 처음부터 표시
+const sp = drawPin(first.start, '출');
+placeLabel(fromText, sp, { force: true,
+  alpha: st.phase === 'intro' || finalView ? 1 : 0.55 });
+// 중간 기점/도착: 핀은 항상, 라벨은 도착한 뒤 팝업.
+// 최종 전체 화면에서는 모든 라벨이 또렷하게 남습니다.
+J.segs.forEach((seg, i) => {
+  const isLast = i === J.segs.length - 1;
+  const s = drawPin(seg.end, isLast ? '도' : String(i + 1));
+  const ls = PURE.stopLabelState(tl, i, state.t, st);
+  if (ls.visible) {
+    placeLabel(isLast ? toText : seg.stopLabel, s, {
+      big: isLast && (st.phase === 'pause' || finalView),
+      alpha: ls.alpha, scale: ls.scale,
+      force: isLast || finalView || i === st.arrived - 1
+    });
+  }
+});
+
+// 거리 배지: 주행 중 정수 km, 차 왼쪽 아래 (화면 안으로 클램프)
+const outroFrac = st.phase === 'outro' ? st.frac : st.phase === 'hold' ? 1 : 0;
+if (st.phase !== 'hold') {
+  const text = PURE.badgeText(st.distKm) + 'km';
+  const fs = 30 * unit;
+  ctx.font = `800 ${fs}px sans-serif`;
+  const w = ctx.measureText(text).width + 30 * unit, h = fs + 20 * unit;
+  let bx = carS.x - carLen * 0.42 - w, by = carS.y + carLen * 0.24;
+  if (bx < 12 * unit) bx = carS.x + carLen * 0.42;
+  bx = Math.max(12 * unit, Math.min(W - w - 12 * unit, bx));
+  by = Math.max(12 * unit, Math.min(H - h - 12 * unit, by));
+  ctx.save();
+  ctx.globalAlpha = 1 - outroFrac;
+  ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8 * unit; ctx.shadowOffsetY = 2 * unit;
+  roundRectPath(ctx, bx, by, w, h, 12 * unit);
+  ctx.fillStyle = '#e0231c'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + w / 2, by + h / 2 + 1);
+  ctx.restore();
+}
+
+// 제목 알약 (좌상단)
+const title = state.title + (state.dateRangeLabel ? `  ·  ${state.dateRangeLabel}` : '');
+if (title) {
+  const fs = 24 * unit;
+  ctx.font = `700 ${fs}px "Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  const w = ctx.measureText(title).width + 34 * unit, h = fs + 22 * unit;
+  ctx.save();
+  roundRectPath(ctx, 18 * unit, 18 * unit, w, h, h / 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+  ctx.fillStyle = '#1c1e21'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(title, 18 * unit + 17 * unit, 18 * unit + h / 2 + 1);
+  ctx.restore();
+}
+
+// 최종 거리 배지: 우하단 안쪽, 부드럽게 등장
+if (finalView) {
+  const e = outroFrac ** 3 * (outroFrac * (outroFrac * 6 - 15) + 10);
+  const text = `총 ${PURE.badgeText(J.totalKm, true)}km`;
+  const fs = 40 * unit;
+  ctx.font = `800 ${fs}px sans-serif`;
+  const w = ctx.measureText(text).width + 44 * unit, h = fs + 30 * unit;
+  const bx = W - w - 26 * unit, by = H - h - 26 * unit + (1 - e) * 16 * unit;
+  ctx.save();
+  ctx.globalAlpha = e;
+  ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10 * unit; ctx.shadowOffsetY = 3 * unit;
+  roundRectPath(ctx, bx, by, w, h, 16 * unit);
+  ctx.fillStyle = '#e0231c'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + w / 2, by + h / 2 + 1);
+  ctx.restore();
+}
+
+// 출처 표기
+ctx.save();
+ctx.font = `${15 * unit}px sans-serif`;
+ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+const attr = attrText;
+const aw = ctx.measureText(attr).width;
+ctx.fillStyle = 'rgba(255,255,255,0.75)';
+ctx.fillRect(0, H - 24 * unit, aw + 14 * unit, 24 * unit);
+ctx.fillStyle = '#555';
+ctx.fillText(attr, 7 * unit, H - 5 * unit);
+ctx.restore();
 }
 // 스프라이트 로드 실패 시 벡터 차 (앞이 위)
 function drawVectorCar(len) {
@@ -1529,6 +1754,257 @@ function drawVectorCar(len) {
   ctx.fillRect(-w * 0.42, len * 0.45, w * 0.3, len * 0.03);
   ctx.fillRect(w * 0.12, len * 0.45, w * 0.3, len * 0.03);
 }
+
+
+/* ================= MapLibre GL + OpenFreeMap =================
+   벡터 타일 지도 + Mapterhorn DEM 3D 지형. API 키 없음.
+   실패하면 위의 Esri 래스터 렌더러로 자동 대체됩니다. */
+const ML_CDN = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/';
+const ML_ATTR = 'OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors · 지형 © Mapterhorn';
+function mapNotice(msg) {
+  const el = $('mapNotice');
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+}
+function loadMapLibreLib() {
+  if (window.maplibregl) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = ML_CDN + 'maplibre-gl.css';
+    document.head.appendChild(css);
+    const sc = document.createElement('script');
+    sc.src = ML_CDN + 'maplibre-gl.js';
+    sc.onload = resolve;
+    sc.onerror = () => reject(new Error('MapLibre GL을 불러오지 못했습니다'));
+    document.head.appendChild(sc);
+    setTimeout(() => reject(new Error('MapLibre GL 로드 시간 초과')), 15000);
+  });
+}
+async function fetchStyle(name) {
+  const res = await fetch(`https://tiles.openfreemap.org/styles/${name}`);
+  if (!res.ok) throw new Error('지도 스타일 HTTP ' + res.status);
+  const style = await res.json();
+  return PURE.transformStyle(style, { terrain: $('terrain').checked });
+}
+function routeLayerDefs() {
+  const width = ['interpolate', ['linear'], ['zoom'],
+                 6, 3, 9, 5.5, 11, 7.5, 13, 9.5];
+  return [
+    { id: 'tepilot-route-full', type: 'line', source: 'tepilot-route-full',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#e0231c', 'line-opacity': 0.14, 'line-width': width } },
+    { id: 'tepilot-route-conn', type: 'line', source: 'tepilot-route-conn',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': 'rgba(90,95,105,0.85)',
+               'line-dasharray': [1.6, 1.3],
+               'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 11, 4.5] } },
+    { id: 'tepilot-route-casing', type: 'line', source: 'tepilot-route-driven',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': 'rgba(80,12,8,0.35)',
+               'line-width': ['interpolate', ['linear'], ['zoom'],
+                              6, 4.6, 9, 7.6, 11, 9.8, 13, 12] } },
+    { id: 'tepilot-route-driven', type: 'line', source: 'tepilot-route-driven',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#e0231c', 'line-width': width } }
+  ];
+}
+function ensureRouteLayers() {
+  const map = state.ml.map;
+  if (!map) return;
+  for (const id of ['tepilot-route-full', 'tepilot-route-conn', 'tepilot-route-driven']) {
+    if (!map.getSource(id)) {
+      map.addSource(id, { type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] } });
+    }
+  }
+  const layers = map.getStyle()?.layers || [];
+  const firstSymbol = layers.find(l => l.type === 'symbol')?.id;
+  for (const def of routeLayerDefs()) {
+    if (!map.getLayer(def.id)) map.addLayer(def, firstSymbol);
+  }
+}
+function applyTerrain() {
+  const map = state.ml.map;
+  if (!map || !map.getSource('tepilot-dem')) return;
+  const on = $('terrain').checked;
+  try {
+    map.setTerrain(on ? { source: 'tepilot-dem', exaggeration: 1.15 } : null);
+  } catch { /* 지형 미지원 환경 */ }
+  if (map.getLayer('tepilot-hillshade')) {
+    map.setLayoutProperty('tepilot-hillshade', 'visibility', on ? 'visible' : 'none');
+  }
+}
+function resizeMap() {
+  const map = state.ml.map;
+  if (!map) return;
+  const el = $('map');
+  try {
+    // 지도 캔버스 백킹 스토어를 오버레이 캔버스와 같은 해상도로 맞춥니다.
+    map.setPixelRatio(cv.width / Math.max(50, el.clientWidth));
+  } catch { /* 구버전 */ }
+  map.resize();
+}
+async function initMapLibre() {
+  try {
+    const probe = document.createElement('canvas');
+    if (!probe.getContext('webgl2') && !probe.getContext('webgl')) {
+      throw new Error('WebGL을 지원하지 않는 브라우저입니다');
+    }
+    await loadMapLibreLib();
+    const style = await fetchStyle(state.ml.styleName);
+    const el = $('map');
+    const map = new maplibregl.Map({
+      container: el,
+      style,
+      center: [127.0, 37.55], zoom: 10, pitch: 45, bearing: 0,
+      interactive: false,
+      attributionControl: false,
+      preserveDrawingBuffer: true,
+      pixelRatio: cv.width / Math.max(50, el.clientWidth),
+      maxPitch: 65,
+      fadeDuration: 0
+    });
+    state.ml.map = map;
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('지도 로드 시간 초과')), 20000);
+      map.once('load', () => { clearTimeout(timer); resolve(); });
+      map.once('error', e => {
+        if (!state.ml.ready) { clearTimeout(timer); reject(e.error || new Error('지도 오류')); }
+      });
+    });
+    ensureRouteLayers();
+    applyTerrain();
+    state.ml.active = true;
+    state.ml.ready = true;
+    mapNotice('');
+    resizeMap();
+    rebuildTimeline();
+    draw();
+  } catch (e) {
+    state.ml.active = false;
+    state.ml.ready = false;
+    state.ml.failed = true;
+    if (state.ml.map) { try { state.ml.map.remove(); } catch { /* noop */ } state.ml.map = null; }
+    mapNotice('3D 지도(MapLibre)를 불러오지 못해 기본 지도로 표시합니다. (' + e.message + ')');
+    rebuildTimeline();
+    draw();
+  }
+}
+async function switchMapStyle(name) {
+  state.ml.styleName = name;
+  if (!state.ml.map) return;
+  try {
+    const style = await fetchStyle(name);
+    state.ml.map.setStyle(style, { diff: false });
+    state.ml.map.once('style.load', () => {
+      ensureRouteLayers();
+      applyTerrain();
+      state.ml.ready = true;
+      draw();
+    });
+  } catch (e) {
+    mapNotice('지도 스타일을 바꾸지 못했습니다. (' + e.message + ')');
+    draw();
+  }
+}
+// 현재 시각의 카메라/경로를 지도에 반영하고 오버레이를 그립니다.
+function drawML() {
+  const map = state.ml.map, J = state.journey, tl = state.timeline;
+  const { W: vW, H: vH } = viewSize();
+  const st = PURE.stateAt(J, tl, state.t);
+  const cam = PURE.cameraAt(J, tl, st, state.views, vW, vH,
+                            { pxScale: 0.5, zoomOffset: -1 });
+  const pitch = PURE.pitchAt(st, tl, $('tilt').checked);
+  // 주행 중 차가 화면 아래쪽(~58%)에 오도록 위쪽 패딩을 줍니다.
+  const followWeight = st.phase === 'intro'
+    ? Math.max(0, Math.min(1, (st.frac - tl.wideHold / tl.introEnd) /
+                             (1 - tl.wideHold / tl.introEnd)))
+    : st.phase === 'outro' ? 1 - st.frac
+    : st.phase === 'hold' ? 0 : 1;
+  map.jumpTo({
+    center: [cam.center.lng, cam.center.lat],
+    zoom: cam.zoom, pitch, bearing: 0,
+    padding: { top: vH * 0.16 * followWeight, bottom: 0, left: 0, right: 0 }
+  });
+  const gj = PURE.routeGeoJSON(J, st);
+  map.getSource('tepilot-route-full')?.setData(gj.full);
+  map.getSource('tepilot-route-conn')?.setData(gj.connectors);
+  map.getSource('tepilot-route-driven')?.setData(gj.driven);
+  const scale = PURE.overlayScale(vW, vH, cv.width, cv.height);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const toScreen = p => {
+    const q = map.project([p.lng, p.lat]);
+    const o = PURE.projectToOverlay(q, scale);
+    return { x: o.x, y: o.y, scale: 1 };
+  };
+  drawOverlay(toScreen, cv.width, cv.height, st, ML_ATTR,
+              { carScale: state.carScale });
+}
+// 지도 렌더/타일 로딩이 끝나기를 기다립니다 (시간 초과 시 그냥 진행).
+function waitMapIdle(timeoutMs = 1500) {
+  const map = state.ml.map;
+  if (!map) return Promise.resolve();
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    map.once('idle', finish);
+    map.once('render', () => {
+      // 타일이 다 있으면 idle을 기다리지 않고 바로 진행합니다.
+      try { if (map.areTilesLoaded()) finish(); } catch { /* noop */ }
+    });
+    map.triggerRepaint();
+    setTimeout(finish, timeoutMs);
+  });
+}
+async function preloadMap(onProgress) {
+  if (!state.journey || !mlReady()) return;
+  const steps = 40, keepT = state.t;
+  for (let i = 0; i <= steps; i++) {
+    state.t = state.timeline.duration * i / steps;
+    drawML();
+    await waitMapIdle(900);
+    onProgress?.(i / steps);
+  }
+  state.t = keepT;
+  drawML();
+  await waitMapIdle(900);
+}
+async function preloadActive(onProgress) {
+  if (mlReady()) await preloadMap(onProgress);
+  else await preloadTiles(onProgress);
+}
+// 내보내기용 합성 캔버스 (지도 + 오버레이)
+const exportCv = document.createElement('canvas');
+function compositeFrame() {
+  if (!mlReady()) return cv;
+  if (exportCv.width !== cv.width || exportCv.height !== cv.height) {
+    exportCv.width = cv.width; exportCv.height = cv.height;
+  }
+  const g = exportCv.getContext('2d');
+  g.drawImage(state.ml.map.getCanvas(), 0, 0, cv.width, cv.height);
+  g.drawImage(cv, 0, 0);
+  return exportCv;
+}
+async function seekAsync(t) {
+  seek(t);
+  if (mlReady()) await waitMapIdle(1500);
+  return compositeFrame();
+}
+$('mapStyle').addEventListener('change', () => switchMapStyle($('mapStyle').value));
+$('terrain').addEventListener('change', () => { applyTerrain(); draw(); });
+$('carSize').addEventListener('input', e => {
+  state.carScale = +e.target.value / 100;
+  $('carSizeVal').textContent = e.target.value + '%';
+  draw();
+});
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!mlReady()) return;
+    resizeMap(); rebuildTimeline(); draw();
+  }, 200);
+});
 
 /* ================= 재생 ================= */
 function seek(t) {
@@ -1564,7 +2040,7 @@ $('playBtn').addEventListener('click', async () => {
   if (state.t >= state.timeline.duration - 0.01) seek(0);
   $('playBtn').disabled = true;
   $('playBtn').textContent = '지도 불러오는 중…';
-  await preloadTiles();
+  await preloadActive();
   $('playBtn').disabled = false;
   setPlaying(true);
 });
@@ -1592,7 +2068,8 @@ function setExportUI(on, frac, msg) {
   const prog = $('prog');
   prog.style.display = on ? 'block' : 'none';
   if (frac != null) prog.value = frac;
-  for (const id of ['playBtn', 'restartBtn', 'exportBtn', 'scrub', 'duration', 'aspect'])
+  for (const id of ['playBtn', 'restartBtn', 'exportBtn', 'scrub', 'duration', 'aspect',
+                    'mapStyle', 'terrain', 'tilt', 'carSize'])
     $(id).disabled = on;
   if (msg) $('exportHint').textContent = msg;
 }
@@ -1604,7 +2081,7 @@ async function exportVideo() {
   const frames = Math.round(duration * fps);
   try {
     setExportUI(true, 0, '지도 타일 미리 불러오는 중…');
-    await preloadTiles(f => setExportUI(true, f * 0.15));
+    await preloadActive(f => setExportUI(true, f * 0.15));
     // 1순위: WebCodecs + mp4-muxer (프레임 단위 렌더링, 실시간보다 빠름)
     if (window.VideoEncoder && window.VideoFrame) {
       const ok = await exportWebCodecs(frames, fps);
@@ -1652,8 +2129,8 @@ async function exportWebCodecs(frames, fps) {
   encoder.configure(config);
   for (let i = 0; i < frames; i++) {
     if (encodeError) throw encodeError;
-    seek(i / fps);
-    const frame = new VideoFrame(cv, {
+    const src = await seekAsync(i / fps);
+    const frame = new VideoFrame(src, {
       timestamp: Math.round(i * 1e6 / fps),
       duration: Math.round(1e6 / fps)
     });
@@ -1686,23 +2163,24 @@ async function exportMediaRecorder(duration) {
     setStatus('이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장합니다. ' +
               'MP4가 필요하면 Chrome/Edge에서 열어 주세요.', 'err');
   }
-  const stream = cv.captureStream(30);
+  const stream = compositeFrame().captureStream(30);
   const rec = new MediaRecorder(stream, {
     mimeType: mime, videoBitsPerSecond: Math.round(cv.width * cv.height * 30 * 0.28)
   });
   const chunks = [];
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   const stopped = new Promise(r => rec.onstop = r);
-  seek(0);
+  await seekAsync(0);
   rec.start(200);
   const t0 = performance.now();
   await new Promise(resolve => {
-    const step = () => {
+    const step = async () => {
       const t = (performance.now() - t0) / 1000;
       setExportUI(true, 0.15 + 0.85 * Math.min(1, t / duration),
         `녹화 중… ${Math.round(Math.min(1, t / duration) * 100)}% (실시간으로 재생됩니다)`);
-      if (t >= duration) { seek(duration); resolve(); return; }
+      if (t >= duration) { await seekAsync(duration); resolve(); return; }
       seek(t);
+      compositeFrame();
       requestAnimationFrame(step);
     };
     step();
@@ -1737,6 +2215,7 @@ $('exportBtn').addEventListener('click', exportVideo);
     adoptTrips([PURE.defaultTrip()],
                '기본 경로입니다. 파일을 불러오거나 붙여넣으면 교체됩니다.');
   }
+  initMapLibre();
 })();
 </script>
 </body>

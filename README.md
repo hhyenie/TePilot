@@ -6,7 +6,8 @@
 
 ## 사용법
 
-페이지를 열면 기본 경로(시작/끝 500m를 잘라낸 경로)가 바로 재생할 수 있게 불러와져 있습니다.
+페이지를 열면 기본 경로(약 200km, 개인정보 보호를 위해 시작/끝 500m를 잘라낸 경로)가
+바로 재생할 수 있게 불러와져 있습니다.
 아래 방법으로 파일을 불러오면 그 경로로 교체됩니다.
 
 1. Google 스프레드시트에서 **파일 → 다운로드 → Microsoft Excel(.xlsx)** 로 내려받습니다.
@@ -38,9 +39,11 @@
 ## 설정
 
 - 재생 시간 6/10/15/20/30초 (운행이 많으면 자동으로 길게 제안합니다)
-- 화면 비율 가로 16:9 (1440×810 / 1920×1080), 정사각 1:1, 세로 9:16
+- 화면 비율 가로 16:9 (기본 1920×1080, 1440×810도 가능), 정사각 1:1, 세로 9:16
+  MP4도 선택한 해상도 그대로(기본 1920×1080) 저장됩니다.
 - 출발/도착 라벨과 총 거리 직접 입력 (비우면 시트 값 사용)
-- 지도 기울이기(3D 느낌) 켜기/끄기
+- 지도 스타일: 기본(Liberty) / 밝게(Bright) / 연하게(Positron)
+- 지도 기울이기(3D 틸트) 켜기/끄기, 3D 지형(산·언덕 높낮이) 켜기/끄기, 차 크기 조절
 
 거리 카운터는 시트의 `거리(km)` 합계를 기준으로 셉니다.
 시트 거리가 없는 운행은 좌표로 계산한 거리를 씁니다.
@@ -60,12 +63,23 @@
 - WebCodecs가 없는 브라우저: MediaRecorder로 실시간 녹화합니다.
   MP4 녹화를 지원하지 않는 브라우저(Safari 등 일부)에서는 WebM으로 저장되며 안내가 표시됩니다.
 - 엑셀 파싱(SheetJS)과 MP4 muxer는 필요할 때만 CDN(jsDelivr)에서 불러옵니다.
-  지도 타일은 Esri World Street Map에 World Hillshade 음영을 얹어 사용합니다.
+- 지도는 **MapLibre GL JS**(무료 오픈소스) + **OpenFreeMap** 벡터 타일(API 키 없음)을 쓰고,
+  3D 지형은 Mapterhorn DEM을 사용합니다. 지도 글자는 한국어 이름이 있으면 한국어로 표시하고
+  크기를 키워 두었습니다. 다만 바탕 데이터가 OpenStreetMap 기반이라 한국 소규모 건물·상호
+  이름 수는 네이버/카카오 지도보다 적을 수 있습니다.
+- MapLibre나 지도 타일을 불러오지 못하면 Esri 래스터 타일 지도로 자동 대체됩니다.
+- MP4 저장 전에는 카메라가 지나는 구간을 미리 훑어 타일/지형을 캐시에 올립니다.
+  긴 경로·1920×1080에서는 저장에 시간이 걸릴 수 있습니다.
 
 ## 출처
 
-- 지도 데이터/타일 © Esri, HERE, Garmin, © OpenStreetMap contributors
-- 음영기복 © Esri
+- 지도 엔진: [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause)
+- 지도 타일/스타일: [OpenFreeMap](https://openfreemap.org) ©
+  [OpenMapTiles](https://www.openmaptiles.org) · 데이터 ©
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
+- 3D 지형 DEM: © [Mapterhorn](https://mapterhorn.com/attribution)
+- 대체 지도(폴백): Esri World Street Map + World Hillshade
+  © Esri, HERE, Garmin, © OpenStreetMap contributors
 - 차량 이미지: Tesla Model Y 3D 모델 by
   [tonielpro520](https://sketchfab.com/tonielpro520) (CC Attribution) 을
   방향별 스프라이트로 렌더링해 페이지에 포함했습니다.
