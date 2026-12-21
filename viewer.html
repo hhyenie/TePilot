@@ -146,7 +146,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldCard">
-        <div class="ldRoad"><div class="ldCar"><img src="car_top.webp" alt=""></div></div>
+        <div class="ldRoad"><div class="ldCar"><img src="car_top.webp?v=3" alt=""></div></div>
         <div class="ldTxt" id="loadTxt">주행 기록 불러오는 중…</div>
       </div>
     </div>
@@ -699,10 +699,10 @@ function build2DLayers() {
   });
   addStopLabels2D(map, sel);
   if (sel.length) {
-    // 90° 수직 탑뷰 car_top.webp(북쪽=0°가 앞)를 주행 방향(heading)에 맞춰 회전시켜 표시합니다.
+    // 90° 수직 탑뷰 car_top.webp?v=3(북쪽=0°가 앞)를 주행 방향(heading)에 맞춰 회전시켜 표시합니다.
     const carIcon = L.divIcon({
       className: 'car-ic2',
-      html: '<div class="car-wrap"><img src="car_top.webp" alt="차량" draggable="false"></div>',
+      html: '<div class="car-wrap"><img src="car_top.webp?v=3" alt="차량" draggable="false"></div>',
       iconSize: [44, 44], iconAnchor: [22, 22]
     });
     state.car = L.marker(sel[0].points[0], { icon: carIcon, interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
@@ -752,7 +752,7 @@ function bearingBetween(a, b) {
   return Math.atan2(y, x) * 180 / Math.PI; // 0=북, 시계방향
 }
 /* ---------- 주행 방향(heading): 입체모드 PURE.stateAt 이식 ----------
-   car_top.webp는 북쪽(0°, 위)이 앞입니다.
+   car_top.webp?v=3는 북쪽(0°, 위)이 앞입니다.
    - 목표 방향: 진행 지점 앞뒤 look(km) 지점을 잇는 방향 atan2(동*cos(lat), 북) (rad, 0=북, 시계방향)
    - 부드럽게: 고정 1/30초 격자, 0.12초 앞보기 목표, 거리 비례 tau/rate 지수 스무딩 + 최대 회전 속도 제한,
      -π~π 최단 각도 래핑. 격자 사이를 보간하므로 스크럽해도 결정적입니다. */
@@ -981,12 +981,12 @@ function rPill2(txt, cx, top, fs, px, py, bg, fg, sc) {
   c.restore();
 }
 function rCarImg() {
-  // 입체모드 차량 스프라이트의 0번 프레임(북쪽)에서 추출한 car_top.webp 1장
+  // 입체모드 차량 스프라이트의 0번 프레임(북쪽)에서 추출한 car_top.webp?v=3 1장
   return rec2.img ? Promise.resolve(rec2.img) : new Promise(ok => {
     const i = new Image();
     i.onload = () => ok(rec2.img = i);
     i.onerror = () => ok(null);
-    i.src = 'car_top.webp';
+    i.src = 'car_top.webp?v=3';
   });
 }
 function rec2MakeMap() {
