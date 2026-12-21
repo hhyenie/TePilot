@@ -1714,10 +1714,12 @@ if (carImgReady) {
   const size = carLen * 1.42;
   const drawFrame = (idx, alpha) => {
     ctx.globalAlpha = alpha * carAlpha;
+    ctx.filter = 'brightness(0.72) saturate(0.85)';
     ctx.drawImage(carImg, (idx % 6) * frame, Math.floor(idx / 6) * frame,
                   frame, frame, carS.x - size / 2, carS.y - size / 2, size, size);
   };
   drawFrame(idx0, 1);
+  ctx.filter = 'none';
   if (frac > 0.02) drawFrame(idx1, frac);
   ctx.globalAlpha = 1;
 } else {
