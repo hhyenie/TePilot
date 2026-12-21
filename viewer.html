@@ -630,7 +630,7 @@ function followZoom2D() {
   return clampZoom2D(baseFollowZoom2D() + (Number(state.zoomAdj) || 0));
 }
 function fitZoom2D(bounds) {
-  const base = state.map.getBoundsZoom(bounds, false, L.point(36, 36));
+  const base = state.map.getBoundsZoom(bounds, false, L.point(100, 100));
   return clampZoom2D(base + (Number(state.fitAdj) || 0));
 }
 function autoZoom2D(km) {
