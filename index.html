@@ -781,13 +781,16 @@ const PURE = (() => {
 
   /* ---------- MapLibre 카메라 / 스타일 ---------- */
   // MapLibre 줌은 512px 타일 기준이라 래스터(256px) fitView 줌보다 1 작습니다.
-  function mlFollowZoom(totalKm) {
-    return Math.max(8.5, Math.min(12.5,
-      14.2 - Math.log2(Math.max(1, totalKm)) * 0.62));
+  function mlFollowZoom(totalKm, durationSec) {
+    // 재생 시간 동안 보여줘야 하는 거리(초당 km)가 클수록 축소합니다.
+    const driveSec = Math.max(2, (durationSec || 10) * 0.66);
+    const kmPerSec = Math.max(0.2, totalKm / driveSec);
+    return Math.max(8.5, Math.min(12.3,
+      13.2 - Math.log2(kmPerSec) * 0.65));
   }
-  function mlViews(journey, W, H, tiltOn) {
+  function mlViews(journey, W, H, tiltOn, durationSec) {
     const b = journey.bounds;
-    const followZoom = mlFollowZoom(journey.totalKm);
+    const followZoom = mlFollowZoom(journey.totalKm, durationSec);
     const fit0 = fitView(b, W, H, 0.04);
     // 틸트하면 세로가 눌려 보이므로 여유를 조금 더 줍니다.
     const fit = { center: fit0.center,
@@ -1159,7 +1162,7 @@ function rebuildTimeline() {
   const tiltOn = $('tilt').checked;
   const { W, H } = viewSize();
   if (mlReady()) {
-    state.views = PURE.mlViews(state.journey, W, H, tiltOn);
+    state.views = PURE.mlViews(state.journey, W, H, tiltOn, duration);
     // 내보내기용으로 컨테이너를 키운 경우, 추적 줌도 같은 배율만큼
     // 올려 미리보기와 같은 프레이밍을 유지합니다.
     state.views.followZoom += state.exportZoomOffset || 0;
