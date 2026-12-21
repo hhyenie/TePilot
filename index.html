@@ -1085,6 +1085,7 @@ function adoptTrips(trips, info) {
     panel.hidden = true;
     refreshJourney();
   }
+  refreshJourney();
   setStatus(`운행 ${trips.length}건을 불러왔습니다.` + (info ? ` ${info}` : ''), 'ok');
 }
 function buildPresets(dated) {
