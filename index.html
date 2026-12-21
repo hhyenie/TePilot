@@ -802,10 +802,10 @@ const PURE = (() => {
       : Math.max(5.8, Math.min(followZoom - 0.7, fit.zoom - 1.35));
     return { fit, followZoom, wide: { zoom: wideZoom, center: wideCenter } };
   }
-  // 단계별 pitch: 와이드/최종은 완만하게, 주행 중에는 깊게 기울입니다.
+  // 단계별 pitch: 처음 와이드는 평면(상단 뷰), 줌인하며 3D로 기울어지고 주행 중 깊게 유지합니다.
   function pitchAt(st, tl, tiltOn) {
     if (!tiltOn) return 0;
-    const FOLLOW = 52, WIDE = 38, FINAL = 42;
+    const FOLLOW = 52, WIDE = 0, FINAL = 42;
     if (st.phase === 'intro') {
       const wideFrac = tl.wideHold / tl.introEnd;
       if (st.frac < wideFrac) return WIDE;
@@ -1856,7 +1856,7 @@ async function initMapLibre() {
     const map = new maplibregl.Map({
       container: el,
       style,
-      center: [127.0, 37.55], zoom: 10, pitch: 45, bearing: 0,
+      center: [127.0, 37.55], zoom: 10, pitch: 0, bearing: 0,
       interactive: false,
       attributionControl: false,
       preserveDrawingBuffer: true,
