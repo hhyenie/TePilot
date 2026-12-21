@@ -1672,7 +1672,7 @@ if (carImgReady) {
   // 스프라이트는 방위각별 3D 렌더링이라 지도 방위각으로 프레임을 고릅니다.
   const deg = st.car.heading * 180 / Math.PI;
   const pos = (((deg / 10) % 36) + 36) % 36;
-  const idx0 = Math.floor(pos) % 36, idx1 = (idx0 + 1) % 36, frac = pos - Math.floor(pos);
+  const idx0 = Math.round(pos) % 36, idx1 = idx0, frac = 0;
   const frame = carImg.naturalWidth / 6;
   const size = carLen * 1.42;
   const drawFrame = (idx, alpha) => {
