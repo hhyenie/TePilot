@@ -948,6 +948,25 @@ const PURE = (() => {
         }
       }
     }
+    // 구·동 이름 전용 레이어 (기본 스타일에서는 작거나 충돌로 사라짐)
+    if (st.sources && st.sources.openmaptiles) {
+      st.layers.push({
+        id: 'tepilot-place-suburb', type: 'symbol', source: 'openmaptiles',
+        'source-layer': 'place', minzoom: 9,
+        filter: ['match', ['get', 'class'],
+                 ['suburb', 'neighbourhood', 'quarter', 'borough'], true, false],
+        layout: {
+          'text-field': KOREAN_TEXT.slice(),
+          'text-font': ['Noto Sans Bold'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 9, 13, 11, 17, 13, 21],
+          'text-max-width': 8, 'text-padding': 2
+        },
+        paint: {
+          'text-color': '#263238',
+          'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.4
+        }
+      });
+    }
     return st;
   }
 
