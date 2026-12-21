@@ -81,6 +81,14 @@
   progress{width:100%;height:10px;margin-top:10px;display:none;accent-color:var(--red)}
   footer{max-width:1500px;margin:0 auto;padding:0 22px 30px;color:var(--muted);
     font-size:12.5px;line-height:1.7}
+  /* ===== embed 모드 (?embed=1): 부모 통합 뷰어(iframe) 안에서 스테이지만 전체 화면 ===== */
+  body.embed{background:#000;overflow:hidden}
+  body.embed header, body.embed main > div, body.embed footer,
+  body.embed .controls, body.embed #prog, body.embed #exportHint, body.embed #mapNotice{display:none!important}
+  body.embed main{display:block;max-width:none;margin:0;padding:0}
+  body.embed .stage{padding:0;border:0;border-radius:0;background:#000;height:100vh}
+  body.embed #stageWrap{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+  body.embed #cv{width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -1068,7 +1076,7 @@ const fmtKm = km => km >= 100 ? Math.round(km).toLocaleString('ko-KR')
                              : (Math.round(km * 10) / 10).toLocaleString('ko-KR');
 
 /* ================= 데이터 불러오기 ================= */
-function adoptTrips(trips, info) {
+function adoptTrips(trips, info, opts) {
   if (!trips.length) {
     setStatus('읽을 수 있는 운행 기록이 없습니다. 경로 열에 폴리라인 문자열이 있는지 확인해 주세요.', 'err');
     return;
@@ -1083,8 +1091,9 @@ function adoptTrips(trips, info) {
       `불러온 운행 <b>${trips.length}건</b> · ${PURE.dateKey(first.date)} ~ ${PURE.dateKey(last.date)}` +
       (info ? `<br><span style="color:var(--muted)">${info}</span>` : '');
     buildPresets(dated);
-    // 기본 선택: 가장 최근 날짜 하루
-    setPeriod(PURE.dateKey(last.date), PURE.dateKey(last.date), 'latest');
+    // 기본 선택: 가장 최근 날짜 하루 (embed 브리지에서는 opts.selectAll로 전체 기간)
+    if (opts && opts.selectAll) setPeriod(PURE.dateKey(first.date), PURE.dateKey(last.date), 'all');
+    else setPeriod(PURE.dateKey(last.date), PURE.dateKey(last.date), 'latest');
   } else {
     panel.hidden = true;
     refreshJourney();
@@ -1448,7 +1457,7 @@ const carImg = new Image();
 let carImgReady = false;
 carImg.onload = () => { carImgReady = true; draw(); };
 carImg.src = CAR_SHEET_SRC;
-$('tilt').addEventListener('change', () => { rebuildTimeline(); draw(); });
+$('tilt').addEventListener('change', () => { rebuildTimeline(); draw(); embedPostState(true); });
 
 function drawPlaceholder(msg) {
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -2105,16 +2114,16 @@ async function seekAsync(t) {
   return compositeFrame();
 }
 $('mapStyle').addEventListener('change', () => switchMapStyle($('mapStyle').value));
-$('terrain').addEventListener('change', () => { applyTerrain(); draw(); });
+$('terrain').addEventListener('change', () => { applyTerrain(); draw(); embedPostState(true); });
 $('fitAdj').addEventListener('input', e => {
   state.fitAdj = +e.target.value / 10;
   $('fitAdjVal').textContent = state.fitAdj === 0 ? '기본' : (state.fitAdj > 0 ? '+' : '') + state.fitAdj.toFixed(1);
-  rebuildTimeline(); draw();
+  rebuildTimeline(); draw(); embedPostState(true);
 });
 $('zoomAdj').addEventListener('input', e => {
   state.zoomAdj = +e.target.value / 10;
   $('zoomAdjVal').textContent = state.zoomAdj === 0 ? '기본' : (state.zoomAdj > 0 ? '+' : '') + state.zoomAdj.toFixed(1);
-  rebuildTimeline(); draw();
+  rebuildTimeline(); draw(); embedPostState(true);
 });
 $('carSize').addEventListener('input', e => {
   state.carScale = +e.target.value / 100;
@@ -2125,8 +2134,11 @@ let resizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (!mlReady() || state.exporting) return;
+    if (state.exporting) return;
+    if (EMBED) embedFitCanvas();
+    if (!mlReady() && !EMBED) return;
     resizeMap(); rebuildTimeline(); draw();
+    if (EMBED) embedPostState(true);
   }, 200);
 });
 
@@ -2138,10 +2150,12 @@ function seek(t) {
   $('timeLabel').textContent =
     `${state.t.toFixed(1)} / ${state.timeline.duration.toFixed(1)}초`;
   draw();
+  embedPostState(false);
 }
 function setPlaying(on) {
   state.playing = on;
   $('playBtn').textContent = on ? '⏸ 일시정지' : '▶ 재생';
+  embedPostState(true);
   if (on) {
     state.lastTs = performance.now();
     const step = ts => {
@@ -2197,11 +2211,19 @@ function setExportUI(on, frac, msg) {
                     'mapStyle', 'terrain', 'tilt', 'carSize'])
     $(id).disabled = on;
   if (msg) $('exportHint').textContent = msg;
+  if (EMBED && on) {
+    const now = performance.now();
+    if (now - embedProgStamp >= 80) {
+      embedProgStamp = now;
+      embedPost({ type: 'tepilot:exportProgress', value: frac ?? 0, status: msg || '', done: false });
+    }
+  }
 }
 async function exportVideo() {
   if (!state.journey) { setStatus('먼저 운행 기록을 불러오거나 샘플을 눌러 주세요.', 'err'); return; }
   setPlaying(false);
   state.exporting = true;
+  let exportErr = null;
   const fps = 30, duration = state.timeline.duration;
   const frames = Math.round(duration * fps);
   try {
@@ -2219,6 +2241,7 @@ async function exportVideo() {
     // 2순위: MediaRecorder (실시간 녹화)
     await exportMediaRecorder(duration);
   } catch (e) {
+    exportErr = e;
     setStatus('영상 저장에 실패했습니다: ' + e.message, 'err');
   } finally {
     $('stageWrap').style.visibility = '';
@@ -2226,6 +2249,9 @@ async function exportVideo() {
     setExportUI(false, null,
       'MP4 저장은 Chrome / Edge에서 가장 잘 동작합니다. 저장 전에 지도 타일을 미리 불러옵니다.');
     seek(state.t);
+    if (EMBED) embedPost({ type: 'tepilot:exportProgress', value: exportErr ? 0 : 1,
+      status: exportErr ? ('영상 저장에 실패했습니다: ' + exportErr.message) : 'MP4 저장 완료',
+      done: true, error: exportErr ? exportErr.message : undefined });
   }
 }
 async function exportWebCodecs(frames, fps) {
@@ -2323,10 +2349,185 @@ async function exportMediaRecorder(duration) {
 }
 $('exportBtn').addEventListener('click', exportVideo);
 
+/* ================= 부모 통합 뷰어(iframe embed) 브리지 =================
+   ?embed=1 로 열리면 헤더/설정/하단 컨트롤을 숨기고 스테이지만 화면에
+   채웁니다. 부모 viewer.html 이 postMessage로 조작합니다. 일반 접속에서는
+   아무 동작도 하지 않아 기존 사용법이 그대로 유지됩니다. */
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+let embedStateStamp = 0, embedProgStamp = 0;
+function embedOriginAllowed(origin) {
+  if (origin === location.origin) return true;
+  if (location.protocol === 'file:' && origin === 'null') return true;
+  try {
+    const u = new URL(origin);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return true;
+    if (u.protocol === 'https:' && u.hostname === 'hhyenie.github.io') return true;
+  } catch { /* noop */ }
+  return false;
+}
+function embedPost(msg) {
+  if (!EMBED || !window.parent || window.parent === window) return;
+  try { window.parent.postMessage(msg, '*'); } catch { /* noop */ }
+}
+function embedFitCanvas() {
+  if (!EMBED) return;
+  const w = Math.max(1, window.innerWidth || 360);
+  const h = Math.max(1, window.innerHeight || 640);
+  // 모바일 iframe 비율에 맞춰 약 1280x720(약 92만 화소) 면적의 프레임을 만듭니다.
+  const k = Math.sqrt((1280 * 720) / (w * h));
+  const nw = Math.max(200, Math.round(w * k));
+  const nh = Math.max(200, Math.round(h * k));
+  if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
+}
+function embedStateMsg() {
+  return {
+    type: 'tepilot:state',
+    playing: !!state.playing,
+    t: Number(state.t) || 0,
+    duration: state.timeline ? state.timeline.duration : 0,
+    zoomAdj: state.zoomAdj ?? 0,
+    fitAdj: state.fitAdj ?? 0,
+    tilt: $('tilt').checked,
+    terrain: $('terrain').checked,
+    mapStyle: state.ml.styleName,
+    totalKm: state.journey ? state.journey.totalKm : 0,
+    count: state.journey ? state.journey.segs.length : 0,
+    exporting: !!state.exporting
+  };
+}
+function embedPostState(force) {
+  if (!EMBED) return;
+  const now = performance.now();
+  if (!force && now - embedStateStamp < 120) return;
+  embedStateStamp = now;
+  embedPost(embedStateMsg());
+}
+function embedSetZoomAdj(v) {
+  v = Math.max(-1.5, Math.min(1.5, +v));
+  state.zoomAdj = v;
+  $('zoomAdj').value = String(Math.round(v * 10));
+  $('zoomAdjVal').textContent = v === 0 ? '기본' : (v > 0 ? '+' : '') + v.toFixed(1);
+}
+function embedSetFitAdj(v) {
+  v = Math.max(-1.5, Math.min(1.5, +v));
+  state.fitAdj = v;
+  $('fitAdj').value = String(Math.round(v * 10));
+  $('fitAdjVal').textContent = v === 0 ? '기본' : (v > 0 ? '+' : '') + v.toFixed(1);
+}
+function embedSetDuration(sec) {
+  sec = +sec;
+  if (!isFinite(sec) || !['6', '10', '15', '20', '30'].includes(String(sec))) return;
+  if (!state.journey) return;
+  $('duration').value = String(sec);
+  state.durationTouched = true;
+  rebuildTimeline();
+  seek(Math.min(state.t || 0, state.timeline ? state.timeline.duration : 0));
+  embedPostState(true);
+}
+function embedTripsFromMessage(list) {
+  const out = [];
+  for (const raw of (Array.isArray(list) ? list : [])) {
+    if (!raw) continue;
+    let pts = null;
+    if (Array.isArray(raw.points) && raw.points.length >= 2) {
+      pts = raw.points.map(p => Array.isArray(p) ? { lat: +p[0], lng: +p[1] } : { lat: +p.lat, lng: +p.lng })
+                       .filter(p => isFinite(p.lat) && isFinite(p.lng));
+      if (pts.length < 2) pts = null;
+    }
+    if (!pts) {
+      try { pts = PURE.decodeRoute(String(raw.route || raw.enc || raw.poly || '')); }
+      catch { pts = null; }
+    }
+    if (!pts || pts.length < 2) continue;
+    const cum = PURE.cumulativeKm(pts);
+    const dk = String(raw.dateKey || raw.dt || '');
+    const tm = String(raw.time || raw.st || '');
+    let date = null;
+    const m = dk.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      const t = tm.match(/^(\d{1,2}):(\d{2})/);
+      date = new Date(+m[1], +m[2] - 1, +m[3], t ? +t[1] : 0, t ? +t[2] : 0);
+    }
+    const km = Number(raw.km);
+    out.push({
+      id: raw.id != null && raw.id !== '' ? String(raw.id) : ('m' + out.length),
+      date, dateKey: dk, time: tm,
+      from: String(raw.from ?? raw.a ?? raw.aa ?? ''),
+      to: String(raw.to ?? raw.b ?? raw.ba ?? ''),
+      km: isFinite(km) && km > 0 ? km : null,
+      computedKm: cum[cum.length - 1], points: pts, selected: true
+    });
+  }
+  out.sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
+  return out;
+}
+function embedOnMessage(ev) {
+  if (!EMBED) return;
+  if (ev.source !== window.parent) return;
+  if (!embedOriginAllowed(ev.origin)) return;
+  const d = ev.data;
+  if (!d || typeof d !== 'object' || typeof d.type !== 'string' || !d.type.startsWith('tepilot:')) return;
+  switch (d.type) {
+    case 'tepilot:loadTrips': {
+      const trips = embedTripsFromMessage(d.trips);
+      if (!trips.length) return;
+      adoptTrips(trips, '통합 뷰어에서 전달된 주행 기록입니다.', { selectAll: true });
+      if (Array.isArray(d.selectedIds) && d.selectedIds.length) {
+        const ids = new Set(d.selectedIds.map(String));
+        state.trips.forEach(t => { t.selected = ids.has(t.id); });
+        if (state.trips.some(t => t.selected)) renderTripList();
+      }
+      if (d.duration != null) embedSetDuration(d.duration);
+      embedPostState(true);
+      break;
+    }
+    case 'tepilot:playPause': {
+      $('playBtn').click();
+      break;
+    }
+    case 'tepilot:restart': {
+      if (state.timeline) seek(0);
+      embedPostState(true);
+      break;
+    }
+    case 'tepilot:scrub': {
+      if (!state.timeline) break;
+      const r = +d.ratio;
+      if (!isFinite(r)) break;
+      setPlaying(false);
+      seek(Math.max(0, Math.min(1, r)) * state.timeline.duration);
+      embedPostState(true);
+      break;
+    }
+    case 'tepilot:setDuration': embedSetDuration(d.sec); break;
+    case 'tepilot:setZoom': {
+      if (d.zoomAdj != null) embedSetZoomAdj(d.zoomAdj);
+      if (d.fitAdj != null) embedSetFitAdj(d.fitAdj);
+      rebuildTimeline(); draw(); embedPostState(true);
+      break;
+    }
+    case 'tepilot:setOpts': {
+      if (typeof d.tilt === 'boolean') $('tilt').checked = d.tilt;
+      if (typeof d.terrain === 'boolean') { $('terrain').checked = d.terrain; applyTerrain(); }
+      if (typeof d.mapStyle === 'string' && ['liberty', 'bright', 'positron'].includes(d.mapStyle) && d.mapStyle !== state.ml.styleName) {
+        $('mapStyle').value = d.mapStyle;
+        switchMapStyle(d.mapStyle);
+      }
+      rebuildTimeline(); draw(); embedPostState(true);
+      break;
+    }
+    case 'tepilot:exportMp4': exportVideo(); break;
+    case 'tepilot:resize': embedFitCanvas(); resizeMap(); rebuildTimeline(); draw(); embedPostState(true); break;
+  }
+}
+if (EMBED) window.addEventListener('message', embedOnMessage);
+
 /* ================= 초기화: URL 파라미터 ================= */
 (function init() {
   drawPlaceholder('운행 기록을 불러오거나 샘플 경로를 눌러 보세요');
   const q = new URLSearchParams(location.search);
+  if (EMBED) { document.body.classList.add('embed'); embedFitCanvas(); }
   const route = q.get('route');
   if (route) {
     try {
@@ -2346,6 +2547,14 @@ $('exportBtn').addEventListener('click', exportVideo);
                '기본 경로입니다. 파일을 불러오거나 붙여넣으면 교체됩니다.');
   }
   initMapLibre();
+  if (EMBED) {
+    embedPost({ type: 'tepilot:ready' });
+    embedPostState(true);
+    window.addEventListener('load', () => {
+      embedPost({ type: 'tepilot:ready' });
+      embedPostState(true);
+    });
+  }
 })();
 </script>
 </body>
