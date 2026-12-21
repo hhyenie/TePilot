@@ -1917,11 +1917,11 @@ async function enterExportMapSize() {
   const scale = Math.max(0.05, wrap.clientWidth / cv.width);
   state.exportZoomOffset = Math.log2(1 / scale);
   el.style.position = 'absolute';
-  el.style.left = '0'; el.style.top = '0';
+  el.style.left = '-10000px'; el.style.top = '0';
   el.style.width = cv.width + 'px';
   el.style.height = cv.height + 'px';
   el.style.transformOrigin = '0 0';
-  el.style.transform = `scale(${scale})`;
+  el.style.transform = 'none';
   try { map.setPixelRatio(1); } catch { /* 구버전 */ }
   map.resize();
   applyRouteLineWidths(1 / scale, state.exportZoomOffset);
