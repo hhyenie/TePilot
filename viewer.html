@@ -143,7 +143,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v004</div>
+    <div id="verBadge">v005</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -729,6 +729,7 @@ function layoutStopLabels2D() {
 }
 function updateLabelVisibility2D(u, showAll) {
   const dur = Math.max(0.1, state.dur || 10);
+  const segs = state.segs2 || [];
   // 기착지: 도착 후 holdSec 동안 선명하게 유지한 뒤 fadeSec 동안 위로 떠오르며 확대·페이드아웃
   const holdU = Math.min(0.25, 0.9 / dur);
   const fadeU = Math.min(0.35, 1.3 / dur);
@@ -742,7 +743,11 @@ function updateLabelVisibility2D(u, showAll) {
       pill.style.transform = baseTx;
       continue;
     }
-    const rev = m._revealAt == null ? 0 : m._revealAt;
+    // 실제 거리 비율로 계산된 최신 state.segs2[i].to를 매 프레임 참조 (build2DLayers 호출 순서 버그 차단)
+    let rev = m._revealAt == null ? 0 : m._revealAt;
+    if (m._kind === 'mid' && m._segIdx != null && segs[m._segIdx]) {
+      rev = segs[m._segIdx].to;
+    }
     if (u < rev) {
       pill.style.opacity = '0';
       pill.style.transform = baseTx;
@@ -771,8 +776,7 @@ function addStopLabels2D(map, sel) {
   (state.labels2d || []).forEach(m => { try { map.removeLayer(m); } catch { /* noop */ } });
   state.labels2d = [];
   if (!sel.length) return;
-  const segs = state.segs2 || [];
-  const add = (ll, text, revealAt, kind) => {
+  const add = (ll, text, revealAt, kind, segIdx) => {
     const icon = L.divIcon({
       className: 'poi-ic',
       html: '<div class="poi-pill">' + escHtml2(text) + '</div>',
@@ -781,17 +785,17 @@ function addStopLabels2D(map, sel) {
     const m = L.marker(ll, { icon, interactive: false, keyboard: false, zIndexOffset: 300 }).addTo(map);
     m._revealAt = revealAt;
     m._kind = kind;
+    m._segIdx = segIdx;
     state.labels2d.push(m);
   };
   const n = sel.length;
-  add(sel[0].points[0], '출발 · ' + stopName2(sel[0], 'from'), 0, 'start');
+  add(sel[0].points[0], '출발 · ' + stopName2(sel[0], 'from'), 0, 'start', null);
   for (let i = 0; i < n - 1; i++) {
     const pts = sel[i].points;
-    const rev = segs[i] ? segs[i].to : (i + 1) / n;
-    add(pts[pts.length - 1], (i + 1) + '. ' + stopName2(sel[i], 'to'), rev, 'mid');
+    add(pts[pts.length - 1], (i + 1) + '. ' + stopName2(sel[i], 'to'), 1, 'mid', i);
   }
   const lp = sel[n - 1].points;
-  add(lp[lp.length - 1], '도착 · ' + stopName2(sel[n - 1], 'to'), 0.999, 'end');
+  add(lp[lp.length - 1], '도착 · ' + stopName2(sel[n - 1], 'to'), 0.999, 'end', null);
   requestAnimationFrame(() => { layoutStopLabels2D(); updateLabelVisibility2D(0, true); });
 }
 function build2DLayers() {
