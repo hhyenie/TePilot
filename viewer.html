@@ -143,7 +143,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v005</div>
+    <div id="verBadge">v006</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -754,6 +754,12 @@ function updateLabelVisibility2D(u, showAll) {
       continue;
     }
     if (m._kind === 'mid') {
+      // 최종 도착 시점에는 기착지 라벨을 숨겨 출발·도착만 깔끔하게 남김
+      if (u >= 0.999) {
+        pill.style.opacity = '0';
+        pill.style.transform = baseTx;
+        continue;
+      }
       const elapsed = u - rev;
       if (elapsed <= holdU) {
         pill.style.opacity = '1';
