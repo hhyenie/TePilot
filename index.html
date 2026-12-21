@@ -1746,18 +1746,18 @@ if (title) {
   ctx.restore();
 }
 
-// 최종 거리 배지: 우하단 안쪽, 부드럽게 등장
+// 최종 거리 배지: 예시처럼 줌아웃이 끝나갈 때 오른쪽에서 밀려 들어와
+// 우하단 모서리에 붙습니다. (빨간 직사각형, '223 km' 형식)
 if (finalView) {
-  const e = outroFrac ** 3 * (outroFrac * (outroFrac * 6 - 15) + 10);
-  const text = `총 ${PURE.badgeText(J.totalKm, true)}km`;
-  const fs = 40 * unit;
+  const p = Math.max(0, Math.min(1, (outroFrac - 0.55) / 0.45));
+  const e = 1 - (1 - p) ** 3;
+  const text = `${PURE.badgeText(J.totalKm, true)} km`;
+  const fs = 46 * unit;
   ctx.font = `800 ${fs}px sans-serif`;
-  const w = ctx.measureText(text).width + 44 * unit, h = fs + 30 * unit;
-  const bx = W - w - 26 * unit, by = H - h - 26 * unit + (1 - e) * 16 * unit;
+  const w = ctx.measureText(text).width + 52 * unit, h = fs + 26 * unit;
+  const bx = W - w + (1 - e) * w, by = H - h;
   ctx.save();
-  ctx.globalAlpha = e;
-  ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10 * unit; ctx.shadowOffsetY = 3 * unit;
-  roundRectPath(ctx, bx, by, w, h, 16 * unit);
+  roundRectPath(ctx, bx, by, w, h, 5 * unit);
   ctx.fillStyle = '#e0231c'; ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
