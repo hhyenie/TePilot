@@ -930,6 +930,10 @@ const PURE = (() => {
       if (/casing/.test(layer.id) && layer.type === 'line') {
         layer.paint['line-opacity'] = 0.5;
       }
+      if (layer.type === 'line' && /road|highway|bridge|tunnel/.test(layer.id)
+          && layer.paint['line-width'] != null) {
+        layer.paint['line-width'] = scaleTextSize(layer.paint['line-width'], 0.62);
+      }
       if (layer.type === 'symbol') {
         const tf = layer.layout['text-field'];
         if (tf && JSON.stringify(tf).includes('name:nonlatin')) {
@@ -1791,7 +1795,7 @@ async function fetchStyle(name) {
 }
 function routeLayerDefs() {
   const width = ['interpolate', ['linear'], ['zoom'],
-                 6, 3, 9, 5.5, 11, 7.5, 13, 9.5];
+                 6, 2.2, 9, 4, 11, 5.5, 13, 7];
   return [
     { id: 'tepilot-route-full', type: 'line', source: 'tepilot-route-full',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -1805,7 +1809,7 @@ function routeLayerDefs() {
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': 'rgba(80,12,8,0.35)',
                'line-width': ['interpolate', ['linear'], ['zoom'],
-                              6, 4.6, 9, 7.6, 11, 9.8, 13, 12] } },
+                              6, 3.4, 9, 5.6, 11, 7.4, 13, 9] } },
     { id: 'tepilot-route-driven', type: 'line', source: 'tepilot-route-driven',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#e0231c', 'line-width': width } }
