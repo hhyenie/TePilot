@@ -1181,7 +1181,7 @@ function rebuildTimeline() {
   if (mlReady()) {
     state.views = PURE.mlViews(state.journey, W, H, tiltOn, duration);
     // 프레임(1920) 기준 줌: 예전 내보내기와 같은 프레이밍입니다.
-    state.views.followZoom += frameScale().offset;
+    state.views.followZoom += frameScale().offset + (state.zoomAdj || 0);
   } else {
     const fit = PURE.fitViewTilt(b, W, H, 0.15, tiltOn);
     const followZoom = PURE.followZoomFor(state.journey.totalKm);
