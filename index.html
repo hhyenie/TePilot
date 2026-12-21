@@ -794,13 +794,16 @@ const PURE = (() => {
                   zoom: Math.min(fit0.zoom - 1 - (tiltOn ? 0.3 : 0), followZoom + 0.8) };
     const inKorea = b.minLat > 33 && b.maxLat < 39.5 && b.minLng > 124.5 && b.maxLng < 130.5;
     const longRoute = journey.totalKm > 120;
-    const wideCenter = (longRoute && inKorea)
-      ? { lat: 36.4 * 0.6 + fit.center.lat * 0.4, lng: 127.85 * 0.6 + fit.center.lng * 0.4 }
-      : fit.center;
-    const wideZoom = longRoute
-      ? Math.max(5.9, Math.min(7.0, fit.zoom - 1.3))
-      : Math.max(5.8, Math.min(followZoom - 0.7, fit.zoom - 1.35));
-    return { fit, followZoom, wide: { zoom: wideZoom, center: wideCenter } };
+    // 긴 경로는 인트로에서 대한민국 전체(제주 제외 본토)가 프레임에
+    // 들어오도록 한반도 범위를 컨테이너 크기에 맞춰 fit 합니다.
+    if (longRoute && inKorea) {
+      const korea = fitView({ minLat: 34.3, maxLat: 38.7, minLng: 124.6, maxLng: 130.9 },
+                            W, H, 0.03);
+      return { fit, followZoom,
+               wide: { zoom: korea.zoom - 1, center: korea.center } };
+    }
+    const wideZoom = Math.max(3.5, Math.min(followZoom - 0.7, fit.zoom - 1.35));
+    return { fit, followZoom, wide: { zoom: wideZoom, center: fit.center } };
   }
   // 단계별 pitch: 처음 와이드는 평면(상단 뷰), 줌인하며 3D로 기울어지고 주행 중 깊게 유지합니다.
   function pitchAt(st, tl, tiltOn) {
