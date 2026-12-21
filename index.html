@@ -1650,7 +1650,11 @@ const drawPin = (p, text) => {
 // 차: 방향별 스프라이트 (인접 프레임 크로스페이드로 부드럽게)
 const carS = toScreen(st.car);
 const carLen = Math.max(54, W * 0.065) * (opts.carScale ?? 1);
+// 인트로 줌인 중에는 차가 화면에서 미끄러져 보이지 않게 늦게 페이드인합니다.
+const carAlpha = st.phase === 'intro'
+  ? Math.max(0, Math.min(1, (st.frac - 0.68) / 0.32)) : 1;
 ctx.save();
+ctx.globalAlpha = carAlpha;
 const shadow = ctx.createRadialGradient(
   carS.x, carS.y + carLen * 0.20, 2, carS.x, carS.y + carLen * 0.20, carLen * 0.42);
 shadow.addColorStop(0, 'rgba(0,0,0,0.34)');
@@ -1672,7 +1676,7 @@ if (carImgReady) {
   const frame = carImg.naturalWidth / 6;
   const size = carLen * 1.42;
   const drawFrame = (idx, alpha) => {
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha * carAlpha;
     ctx.drawImage(carImg, (idx % 6) * frame, Math.floor(idx / 6) * frame,
                   frame, frame, carS.x - size / 2, carS.y - size / 2, size, size);
   };
