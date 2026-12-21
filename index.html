@@ -628,7 +628,7 @@ const PURE = (() => {
   const easeSine = t => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, t)))) / 2;
   function buildTimeline(journey, duration) {
     // 참고 영상 비율: 와이드 유지 → 줌인 → 주행 → 줌아웃 → 마무리 유지
-    const wideHold = duration * 0.07, introEnd = duration * 0.22;
+    const wideHold = duration * 0.04, introEnd = duration * 0.11;
     const outro = duration * 0.17, hold = duration * 0.05;
     const bodyEnd = duration - outro - hold;
     const body = bodyEnd - introEnd;
@@ -805,7 +805,7 @@ const PURE = (() => {
   // 단계별 pitch: 처음 와이드는 평면(상단 뷰), 줌인하며 3D로 기울어지고 주행 중 깊게 유지합니다.
   function pitchAt(st, tl, tiltOn) {
     if (!tiltOn) return 0;
-    const FOLLOW = 52, WIDE = 0, FINAL = 24;
+    const FOLLOW = 45, WIDE = 0, FINAL = 20;
     if (st.phase === 'intro') {
       const wideFrac = tl.wideHold / tl.introEnd;
       if (st.frac < wideFrac) return WIDE;
