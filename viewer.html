@@ -761,7 +761,8 @@ function headingOfTripKm(trip, km) {
   const total = trip.computedKm || (cum && cum.length ? cum[cum.length - 1] : 0);
   if (!pts || pts.length < 2 || !(total > 0)) return 0;
   const target = Math.max(0, Math.min(total, km));
-  const look = Math.max(0.03, Math.min(0.25, total * 0.0015));
+  // 단거리(≤20km)는 코너 반응성을 살리기 위해 짧은 look(8m)으로 실제 도로 방향을 따름
+  const look = total <= 20 ? 0.008 : Math.max(0.03, Math.min(0.25, total * 0.0015));
   const pa = pointAtDist(pts, cum, Math.max(0, target - look));
   const pb = pointAtDist(pts, cum, Math.min(total, target + look));
   const dLat = pb[0] - pa[0];
@@ -783,9 +784,13 @@ function rawHeading2At(u) {
 function createHeadingSmoother(durSec, totalKm, rawHeadingAt) {
   const step = 1 / 30;
   const dur = Math.max(0.1, Number(durSec) || 0.1);
-  const distScale = Math.max(0, Math.log2(Math.max(1, (Number(totalKm) || 0) / 10)));
-  const rate = Math.max(1.6, 4.0 - distScale * 0.55);   // rad/s 최대 회전 속도
-  const tau = Math.min(0.35, 0.08 + distScale * 0.07);  // s 지수 스무딩 시정수
+  const kmVal = Number(totalKm) || 0;
+  // 단거리(≤20km)는 앞보기 없이 빠릿하게 실제 도로 방향 추종, 장거리(>20km)는 부드러운 스무딩 유지
+  const isShort = kmVal <= 20;
+  const distScale = Math.max(0, Math.log2(Math.max(1, kmVal / 10)));
+  const lookAhead = isShort ? 0 : 0.12;
+  const rate = isShort ? 12.0 : Math.max(1.6, 4.0 - distScale * 0.55);   // rad/s 최대 회전 속도
+  const tau = isShort ? 0.025 : Math.min(0.35, 0.08 + distScale * 0.07);  // s 지수 스무딩 시정수
   const wrap = d => {
     d = d % (Math.PI * 2);
     if (d > Math.PI) d -= Math.PI * 2;
@@ -796,7 +801,7 @@ function createHeadingSmoother(durSec, totalKm, rawHeadingAt) {
   const ensure = k1 => {
     while (arr.length <= k1) {
       const k = arr.length;
-      const target = rawHeadingAt(Math.min(k * step + 0.12, dur));
+      const target = rawHeadingAt(Math.min(k * step + lookAhead, dur));
       const diff = wrap(target - arr[k - 1]);
       const move = diff * (1 - Math.exp(-step / tau));
       arr.push(arr[k - 1] + Math.max(-rate * step, Math.min(rate * step, move)));
