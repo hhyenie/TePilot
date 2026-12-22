@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v027</div>
+    <div id="verBadge">v028</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1052,11 +1052,18 @@ function heading2DAt(u) {
   if (!state.hSm) state.hSm = createHeadingSmoother(dur, selSpanKm2D(), t => rawHeading2At(t / dur));
   return state.hSm.at(u * dur);
 }
+function setFullRouteVisible2D(show) {
+  if (state.fullRouteShown === show) return;
+  state.fullRouteShown = show;
+  (state.layers || []).forEach(l => { try { l.full.setStyle({ opacity: show ? 0.7 : 0 }); } catch { /* noop */ } });
+}
 function draw2D(u) {
   const segs = state.segs2 || [];
   if (!segs.length || !state.map) return;
   u = Math.max(0, Math.min(1, u));
   state.p = u;
+  // 주행 중에는 아직 가야 할 전체 경로를 미리 보여주지 않습니다.
+  setFullRouteVisible2D(u <= 0 || u >= 1);
   state.layers.forEach((lr, i) => {
     const seg = segs[i];
     if (!seg) return;
@@ -1107,6 +1114,7 @@ function initView2D() {
   state.returning = false;
   state.carAng = null;
   state.layers.forEach(l => l.driven.setLatLngs([]));
+  state.fullRouteShown = null; setFullRouteVisible2D(true);
   if (state.car) {
     state.car.setOpacity(0);
     const img = state.car.getElement()?.querySelector('img');
@@ -1428,8 +1436,15 @@ function ex2DrawRoute(snap, frame) {
     ctx.stroke();
     ctx.restore();
   };
+  const driveEnd = snap.driveStart + snap.dur;
+  let fullAlpha = 0;
+  if (frame.t < EX2.INTRO_HOLD) fullAlpha = 0.7;
+  else if (frame.t < snap.driveStart)
+    fullAlpha = 0.7 * (1 - ex2Ease((frame.t - EX2.INTRO_HOLD) / EX2.INTRO_ZOOM));
+  else if (frame.t >= driveEnd)
+    fullAlpha = 0.7 * ex2Ease((frame.t - driveEnd) / EX2.OUTRO_HOLD);
   snap.trips.forEach((t, i) => {
-    stroke(t.points, '#60a5fa', 4.5 * s, 0.7);
+    if (fullAlpha > 0.01) stroke(t.points, '#60a5fa', 4.5 * s, fullAlpha);
     const seg = snap.segs[i];
     if (u >= seg.to - 1e-12) stroke(t.points, '#1d4ed8', 6 * s, 0.95);
     else if (u > seg.from) {
