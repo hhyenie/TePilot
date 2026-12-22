@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v115</div>
+    <div id="verBadge">v116</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2576,6 +2576,12 @@ function initPinch3D() {
     syncZoomSliders();
     postTo3D({ type: 'tepilot:setZoom', zoomAdj: state.zoomAdj3, fitAdj: state.fitAdj3, pinchAdj: state.pinchAdj3 });
   });
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    const d = e.deltaY < 0 ? 0.25 : -0.25;
+    state.pinchAdj3 = Math.max(-3, Math.min(4, (state.pinchAdj3 ?? 0) + d));
+    postTo3D({ type: 'tepilot:setZoom', pinchAdj: state.pinchAdj3 });
+  }, { passive: false });
   const end = e => {
     const wasSingle = pts.size === 1;
     pts.delete(e.pointerId);
@@ -2588,8 +2594,17 @@ function initPinch3D() {
       if (now - lastTapT < 350 && lastTapPos &&
           Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y) < 40) {
         lastTapT = 0;
-        state.pinchAdj3 = Math.max(-3, Math.min(4, (state.pinchAdj3 ?? 0) + 1));
-        postTo3D({ type: 'tepilot:setZoom', pinchAdj: state.pinchAdj3 });
+        const from = state.pinchAdj3 ?? 0;
+        const to = Math.max(-3, Math.min(4, from + 1));
+        const t0 = performance.now();
+        const anim = () => {
+          const f = Math.min(1, (performance.now() - t0) / 250);
+          const ease = 1 - (1 - f) ** 3;
+          state.pinchAdj3 = from + (to - from) * ease;
+          postTo3D({ type: 'tepilot:setZoom', pinchAdj: state.pinchAdj3 });
+          if (f < 1) requestAnimationFrame(anim);
+        };
+        requestAnimationFrame(anim);
       } else { lastTapT = now; lastTapPos = { x: e.clientX, y: e.clientY }; }
       return;
     }
@@ -4934,6 +4949,11 @@ function drawML() {
   let cam = PURE.cameraAt(J, tl, st, state.views, vW, vH,
                             { pxScale: 0.5, zoomOffset: -1 });
   if (state.pinchAdj) cam = { ...cam, zoom: cam.zoom + state.pinchAdj };
+  if (state.playing && state.track !== false && state.panPx) {
+    state.panPx.x *= 0.92; state.panPx.y *= 0.92;
+    if (Math.abs(state.panPx.x) < 0.5) state.panPx.x = 0;
+    if (Math.abs(state.panPx.y) < 0.5) state.panPx.y = 0;
+  }
   if (state.panPx && (state.panPx.x || state.panPx.y)) {
     const c = PURE.worldPx(cam.center.lat, cam.center.lng, cam.zoom);
     const x = c.x - state.panPx.x, y = c.y - state.panPx.y;
