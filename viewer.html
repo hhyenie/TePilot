@@ -147,7 +147,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v008</div>
+    <div id="verBadge">v009</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -640,9 +640,16 @@ function initMap() {
 }
 function clampZoom2D(z) { return Math.max(3, Math.min(18, z)); }
 function baseFollowZoom2D() {
-  // 평면모드(256px 타일)에서 도로와 차량이 또렷하게 보이도록 상향 조정한 거리별 기준 줌
+  // 전체 경로의 가로·세로 폭과 실제 화면 비율이 반영된 맞춤 줌(fitZoom) + 1.5를 기준으로 사용
+  const sel = selectedTrips();
+  if (sel.length && state.map) {
+    try {
+      const fitZ = state.map.getBoundsZoom(selBounds(sel), false, L.point(100, 100));
+      return Math.max(8.5, Math.min(15.8, fitZ + 1.5));
+    } catch { /* fallback below */ }
+  }
   const km = Math.max(1, state.totalKm2 || 0);
-  return Math.max(10.5, Math.min(15.2, 16.4 - Math.log2(km) * 0.72));
+  return Math.max(8.5, Math.min(15.8, 16.4 - Math.log2(km) * 0.72));
 }
 function followZoom2D() {
   return clampZoom2D(baseFollowZoom2D() + (Number(state.zoomAdj) || 0));
@@ -652,9 +659,8 @@ function fitZoom2D(bounds) {
   return clampZoom2D(base + (Number(state.fitAdj) || 0));
 }
 function autoZoom2D(km) {
-  // 7단계 세분화 거리 구간별 자동 줌 세팅 (장거리 더 축소)
-  const za = km <= 3 ? 0.8 : km <= 10 ? 0.5 : km <= 25 ? 0.2 : km <= 50 ? 0 : km <= 100 ? -0.7 : km <= 200 ? -1.2 : -1.8;
-  const fa = km <= 3 ? 0.3 : km <= 10 ? 0.2 : km <= 25 ? 0.1 : km <= 50 ? 0 : km <= 100 ? -0.2 : km <= 200 ? -0.4 : -0.6;
+  // 가로·세로 폭 기반 fitZoom + 1.5가 자동 기준을 잡으므로 초기 오프셋은 기본(0)으로 초기화
+  const za = 0, fa = 0;
   state.zoomAdj = za; state.fitAdj = fa;
   if ($('za2')) $('za2').value = String(Math.round(za * 10));
   if ($('fa2')) $('fa2').value = String(Math.round(fa * 10));
