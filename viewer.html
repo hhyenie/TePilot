@@ -133,6 +133,10 @@
     background:rgba(15,23,42,.72);color:#e2e8f0;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.3px}
+  .setDrawer{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;
+    background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.22)}
+  .setDrawer[hidden]{display:none!important}
+  .btn.setOn{background:var(--accent);color:#fff;border-color:transparent}
 
   @media (max-height:560px){
     #routeRow2,.stats2,.route2{display:none}
@@ -143,7 +147,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v007</div>
+    <div id="verBadge">v008</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -195,24 +199,27 @@
         </div>
         <div class="row">
           <button id="ex2" class="btn" type="button">📥 MP4 저장</button>
+          <button id="setBtn2" class="btn ghost" type="button" aria-expanded="false" aria-controls="setDrawer2" style="margin-left:auto">⚙️ 설정</button>
         </div>
         <div id="exWrap2" hidden>
           <progress id="exProg2" max="1" value="0"></progress>
           <span id="exTxt2"></span>
         </div>
-        <div class="zGrid">
-          <div class="zRow">
-            <label for="za2">주행 줌<b id="zv2">기본</b></label>
-            <input id="za2" type="range" min="-30" max="60" step="1" value="0">
+        <div id="setDrawer2" class="setDrawer" hidden>
+          <div class="zGrid">
+            <div class="zRow">
+              <label for="za2">주행 줌<b id="zv2">기본</b></label>
+              <input id="za2" type="range" min="-30" max="60" step="1" value="0">
+            </div>
+            <div class="zRow">
+              <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
+              <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
+            </div>
           </div>
           <div class="zRow">
-            <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
-            <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
+            <label for="cs2">차 크기<b id="cv2">100%</b></label>
+            <input id="cs2" type="range" min="50" max="160" step="5" value="100">
           </div>
-        </div>
-        <div class="zRow">
-          <label for="cs2">차 크기<b id="cv2">100%</b></label>
-          <input id="cs2" type="range" min="50" max="160" step="5" value="100">
         </div>
         <div class="metaRow">
           <div class="title2" id="tt2"></div>
@@ -228,6 +235,7 @@
           <button id="pb3" class="btn" type="button">▶ 재생</button>
           <button id="rs3" class="btn ghost" type="button">↺ 처음부터</button>
           <button id="ex3" class="btn" type="button">MP4 저장</button>
+          <button id="setBtn3" class="btn ghost" type="button" aria-expanded="false" aria-controls="setDrawer3" style="margin-left:auto">⚙️ 설정</button>
         </div>
         <div class="row">
           <input id="rg3" type="range" min="0" max="1000" value="0" aria-label="입체모드 재생 위치">
@@ -243,19 +251,21 @@
           </div>
           <span class="clock" id="t3label" style="margin-left:auto;color:var(--muted);font-size:11px">0.0 / 10.0초</span>
         </div>
-        <div class="zGrid">
-          <div class="zRow">
-            <label for="za3">주행 줌<b id="zv3">기본</b></label>
-            <input id="za3" type="range" min="-30" max="60" step="1" value="0">
+        <div id="setDrawer3" class="setDrawer" hidden>
+          <div class="zGrid">
+            <div class="zRow">
+              <label for="za3">주행 줌<b id="zv3">기본</b></label>
+              <input id="za3" type="range" min="-30" max="60" step="1" value="0">
+            </div>
+            <div class="zRow">
+              <label for="fa3">전체 경로 줌<b id="fv3">기본</b></label>
+              <input id="fa3" type="range" min="-15" max="15" step="1" value="0">
+            </div>
           </div>
           <div class="zRow">
-            <label for="fa3">전체 경로 줌<b id="fv3">기본</b></label>
-            <input id="fa3" type="range" min="-15" max="15" step="1" value="0">
+            <label for="cs3">차 크기<b id="cv3">100%</b></label>
+            <input id="cs3" type="range" min="50" max="160" step="5" value="100">
           </div>
-        </div>
-        <div class="zRow">
-          <label for="cs3">차 크기<b id="cv3">100%</b></label>
-          <input id="cs3" type="range" min="50" max="160" step="5" value="100">
         </div>
         <div class="toggles">
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
@@ -1981,6 +1991,16 @@ function bindUI() {
   const cs2 = $('cs2'), cs3 = $('cs3');
   cs2.addEventListener('input', () => applyCarSize(+cs2.value));
   cs3.addEventListener('input', () => applyCarSize(+cs3.value));
+  const toggleSet = (btn, drawer) => {
+    const open = drawer.hidden;
+    drawer.hidden = !open;
+    btn.classList.toggle('setOn', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (state.mode === '2d' && state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
+    if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
+  };
+  $('setBtn2').addEventListener('click', () => toggleSet($('setBtn2'), $('setDrawer2')));
+  $('setBtn3').addEventListener('click', () => toggleSet($('setBtn3'), $('setDrawer3')));
   $('ex2').addEventListener('click', exportViewer2D);
   $('ex3').addEventListener('click', () => {
     if (state.exporting) return;
