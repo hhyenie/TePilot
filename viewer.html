@@ -243,7 +243,8 @@
     background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.08);
     color:#475569;box-shadow:0 4px 14px rgba(15,23,42,.22);cursor:pointer;
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-    transition:color .2s ease,background .2s ease,border-color .2s ease,transform .15s ease}
+    transition:color .2s ease,background .2s ease,border-color .2s ease,transform .18s ease,opacity .18s ease}
+  #tr2.navFloat.avoidTop{opacity:0!important;transform:scale(.82)!important;pointer-events:none!important}
   #tr2.navFloat:active{transform:scale(.94)}
   #tr2.navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transform:translate(-1px,1px)}
   #tr2.navFloat.on{color:#2563eb;border-color:rgba(37,99,235,.28)}
@@ -277,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v148</div>
+    <div id="verBadge">v149</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2912,6 +2913,8 @@ function bindUI() {
     panelEl.style.right = (10 * inv).toFixed(1) + 'px';
     panelEl.style.borderRadius = `20px 20px ${(20 * inv).toFixed(1)}px ${(20 * inv).toFixed(1)}px`;
     panelEl.style.bottom = `calc(${(10 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
+    // 패널이 상단 다운로드 버튼(#exTop) 가까이 올라가면 추적 아이콘(#tr2)을 부드럽게 숨겨 겹침 방지
+    if ($('tr2')) $('tr2').classList.toggle('avoidTop', ratio > 0.72);
   };
   const clearPanelMorph = () => {
     if (!panelEl) return;
@@ -2919,6 +2922,7 @@ function bindUI() {
     panelEl.style.right = '';
     panelEl.style.borderRadius = '';
     panelEl.style.bottom = '';
+    if ($('tr2')) $('tr2').classList.remove('avoidTop');
   };
   const measureSheetStops = () => {
     if (!d2) return { midH: 0, fullH: 0, maxPanelH: 0 };
@@ -2958,6 +2962,7 @@ function bindUI() {
       // 좌우·하단 화면 끝 밀착(docked)은 최상단(2D/3D 탭 아래 10px, stage===2)일 때만
       panelEl.classList.toggle('docked', sheetStage === 2);
       panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
+      if ($('tr2')) $('tr2').classList.toggle('avoidTop', sheetStage === 2);
     }
     const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
