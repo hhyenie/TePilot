@@ -990,18 +990,25 @@ body.ready .loader{opacity:0;visibility:hidden}
         }
         const glass = matByName.Glass;
         if (glass) {
-          glass.color.setHex(0x090d14);
-          glass.roughness = 0.28;
-          glass.metalness = 0.35;
-          glass.envMapIntensity = 0.25;          /* 뒷유리 경계 톱니 반사(RoomEnvironment 사각 광원 왜곡) 완화 */
-          if (glass.transparent) glass.opacity = Math.max(glass.opacity || 0.85, 0.92);
+          /* 뒷창 너머로 트렁크 내부 Z-fighting/겹친 면이 비치는 문제 차단: 진한 다크 틴팅 유리로 처리 */
+          glass.color.setHex(0x0b1019);
+          glass.transparent = false;
+          glass.opacity = 1.0;
+          glass.depthWrite = true;
+          glass.side = THREE.FrontSide;
+          glass.roughness = 0.18;
+          glass.metalness = 0.58;
+          glass.envMapIntensity = 0.48;
+          glass.needsUpdate = true;
         }
         const roof = matByName.Roof;
         if (roof) {
-          roof.color.setHex(0x0a0d12);
-          roof.roughness = 0.30;
-          roof.metalness = 0.30;
-          roof.envMapIntensity = 0.32;           /* 지붕 흰 사각 반사 및 뒷창 경계 왜곡 완화 */
+          roof.color.setHex(0x0a0f17);
+          roof.side = THREE.FrontSide;
+          roof.roughness = 0.20;
+          roof.metalness = 0.52;
+          roof.envMapIntensity = 0.42;
+          roof.needsUpdate = true;
         }
         const headMat = matByName.Headlight;
         if (headMat) {
