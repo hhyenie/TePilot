@@ -201,12 +201,12 @@
   .ldWheel.rear{left:19.40%;top:75.41%}
   .ldWheel.front{left:82.60%;top:75.41%}
   .ldRoadWrap{position:relative;width:100%;height:12px;margin-top:-2px;overflow:hidden}
-  .ldRoadLine{position:absolute;left:0;right:0;top:1px;height:2px;background:rgba(148,163,184,.45);border-radius:2px}
+  .ldRoadLine{display:none}
   .ldRoadDash{position:absolute;left:0;top:7px;width:200%;height:2px;
-    background:repeating-linear-gradient(90deg,rgba(100,116,139,.65) 0 14px,transparent 14px 30px);
+    background:repeating-linear-gradient(90deg,rgba(100,116,139,.65) 0 28px,transparent 28px 60px);
     animation:ldRoadScroll .52s linear infinite}
   @keyframes ldWheelSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
-  @keyframes ldRoadScroll{from{transform:translateX(0)}to{transform:translateX(-30px)}}
+  @keyframes ldRoadScroll{from{transform:translateX(0)}to{transform:translateX(-60px)}}
   @keyframes ldCarBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px)}}
   .ldTxtRow{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:2px;min-height:34px;width:100%}
   .ldDot{width:7px;height:7px;border-radius:50%;background:var(--accent2);
@@ -223,6 +223,7 @@
   .ldBtns button{flex:1;padding:8px 0;border-radius:12px;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid rgba(15,23,42,.12)}
   .ldBtns .ldNo{background:#f1f5f9;color:#334155}
   .ldBtns .ldYes{background:#dc2626;color:#fff;border-color:#dc2626}
+  .ldBtns #ld2dBtn{background:#2563eb;color:#fff;border-color:#2563eb}
   .ldBtns[hidden]{display:none}
   #loadOverlay.paused .ldCar,#loadOverlay.paused .ldWheel,#loadOverlay.paused .ldRoadDash,#loadOverlay.paused .ldDot{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){.ldDot,.ldCar,.ldWheel,.ldRoadDash{animation-duration:3s}}
@@ -274,7 +275,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v125</div>
+    <div id="verBadge">v126</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
