@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v072</div>
+    <div id="verBadge">v073</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -2268,7 +2268,10 @@ function setMode(mode, opts = {}) {
     lm2.classList.add('fadeOut');
     setTimeout(() => { if (state.mode === '3d') lm2.style.visibility = 'hidden'; }, 460);
     ensureFrame();
-    if (state.frameReady) sendTripsTo3D();
+    if (state.frameReady) {
+      sendTripsTo3D();
+      postTo3D({ type: 'tepilot:setDur', dur: state.dur });
+    }
   } else {
     // 평면모드 전환: 딱딱한 컷 대신 짧은 페이드 전환
     showLoadOverlay('평면 지도 전환 중…', true);
@@ -2454,10 +2457,11 @@ function bindUI() {
   $('sp2').addEventListener('click', () => {
     const i = DUR_CYCLE.indexOf(state.dur);
     state.dur = DUR_CYCLE[(i + 1) % DUR_CYCLE.length];
+    state.dur3 = state.dur;
     state.hSm = null;   // 재생 시간이 바뀌면 방향 스무딩 격자 다시 계산
     $('sp2').textContent = state.dur + '초';
+    if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(state.p * state.dur) + ' / ' + fmtYtSec(state.dur);
     if (state.mode === '3d') {
-      state.dur3 = state.dur;
       postTo3D({ type: 'tepilot:setDur', dur: state.dur });
     }
   });
