@@ -75,7 +75,7 @@
     max-height:100dvh;display:flex;flex-direction:column;z-index:900;
     transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
       bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
-      padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+      padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,top .28s cubic-bezier(.22,1,.36,1),height .28s cubic-bezier(.22,1,.36,1),visibility 0s linear 0s}
   #panel.docked{left:0;right:0;bottom:0;border-radius:20px 20px 0 0;border-left:0;border-right:0;border-bottom:0;
     padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
   #panel.dragging{transition:none!important}
@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v148</div>
+    <div id="verBadge">v149</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2963,7 +2963,7 @@ function bindUI() {
       tracking = true; pid = e.pointerId; startY = e.clientY; lastDy = 0;
       const stops = measureSheetStops();
       midH = stops.midH; fullH = stops.fullH;
-      startH = sheetStage === 0 ? 0 : (sheetStage === 1 ? midH : fullH);
+      startH = d2.getBoundingClientRect().height || 0;
       if (setD2) setD2.hidden = false;
       sh.classList.add('active');
       d2.classList.add('dragging');
