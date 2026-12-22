@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v040</div>
+    <div id="verBadge">v041</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1125,9 +1125,7 @@ function draw2D(u) {
     // 재생 중에만 차량을 추적합니다. 재생이 끝나 전체 경로로 복귀 중이거나
     // 도착점(u>=1)에 도달한 뒤에는 절대 setView로 도착점을 끌어당기지 않습니다.
     if (state.track && !state.returning && (state.playing || (u > 0 && u < 1)) && !state.zooming) {
-      if (state.prevSegIdx != null && st.idx !== state.prevSegIdx) triggerZoomPulse();
-      state.prevSegIdx = st.idx;
-      state.map.setView(st.pt, followZoom2D() + zoomPulseBoost(), { animate: false });
+      state.map.setView(st.pt, followZoom2D(), { animate: false });
     }
   }
   updateLabelVisibility2D(u, false);
@@ -1172,8 +1170,6 @@ function play2D() {
   if (state.p >= 1) state.p = 0;
   state.playing = true;
   state.returning = false;
-  state.prevSegIdx = null;
-  triggerZoomPulse();
   state.lastTs = performance.now();
   $('pb2').textContent = '⏸';
   if (state.car) state.car.setOpacity(1);
@@ -1188,17 +1184,7 @@ function play2D() {
       if (np >= 1) {
         state.playing = false;
         $('pb2').textContent = '↻';
-        triggerZoomPulse();
-        if (state.track) {
-          const pulseStep = () => {
-            const st2 = posAt2(1);
-            if (st2 && state.map && !state.returning)
-              state.map.setView(st2.pt, followZoom2D() + zoomPulseBoost(), { animate: false });
-            if (performance.now() - state.pulseT0 < 1600) requestAnimationFrame(pulseStep);
-          };
-          requestAnimationFrame(pulseStep);
-          setTimeout(() => returnToFit2D(), 1600);
-        }
+        if (state.track) returnToFit2D();
         return;
       }
     }
