@@ -109,7 +109,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.003</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.004</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -488,12 +488,14 @@ padding:11px 12px;font-size:14px;outline:none}
     document.body.classList.add('driving');
     anim.exitT0 = 0;
     anim.returnT0 = 0;
-    /* 파란선은 탭한 순간 아래에서 위로 나타난다 */
+    /* 순서: 파란선이 먼저 아래에서 위로 자라나고(0.7초), 도로 가속은 그 이후에 시작된다 */
+    var blueWait = 0;
     if (reduced()) { anim.blue = 'on'; }
     else {
       var bk0 = blueK(performance.now());
       anim.blue = 'appearing';
       anim.blueT0 = performance.now() - bk0 * 700; /* 거둬들이던 중이면 그 지점부터 다시 자란다 */
+      blueWait = 700 * (1 - bk0);
     }
     if (anim.active && anim.stopT0) {
       /* 멈추는 도중 다시 탭: 감속을 취소하고 속도감 있게 이어서 가속 */
@@ -504,8 +506,9 @@ padding:11px 12px;font-size:14px;outline:none}
     if (anim.active) return;
     anim.active = true;
     anim.last = 0;
-    anim.t0 = performance.now();
+    anim.t0 = performance.now() + blueWait; /* 파란선이 다 자란 뒤부터 도로 가속 */
     anim.speed = 0;
+    anim.boost = 0;
     if (reduced()) { anim.boost = 0.5; draw(); return; }
     anim.raf = requestAnimationFrame(tick);
   }
@@ -568,9 +571,10 @@ padding:11px 12px;font-size:14px;outline:none}
   }
 
   /* ── 전송 완료 후: 차가 화면 위로 빠져나가고 도로만 달리다 내비 실행 ──
-     탭하면 도로가 가속 스크롤하며 차가 달리는 상태로 텔레그램 전송을 기다린다.
-     전송이 성공하면 차가 위로 빠져나가고(1.1초), 도로만 달리다(0.9초) 내비를 연다.
-     전송이 빠르면 최소 주행 시간(1.2초)은 채운 뒤 빠져나가고, 느리면 성공 즉시 빠져나간다. */
+     탭하면 파란선이 먼저 아래에서 위로 자라나고(0.7초), 그 이후 도로가 가속하며
+     차가 달리는 상태로 텔레그램 전송을 기다린다. 전송이 성공하면 차가 위로
+     빠져나가고(1.1초), 도로만 달리다(0.9초) 내비를 연다. 전송이 빠르면
+     파란선+주행 최소 시간(1.9초)은 채운 뒤 빠져나가고, 느리면 성공 즉시 빠져나간다. */
   var sendOk = false;
   var exiting = false;
   var returning = false;
@@ -578,7 +582,7 @@ padding:11px 12px;font-size:14px;outline:none}
   var driveStartedAt = 0;
   var exitTimer = 0;
   var navDelayTimer = 0;
-  var MIN_DRIVE_MS = 1200;  /* 탭 후 차가 달리는 모습을 최소 이만큼은 보여준다 */
+  var MIN_DRIVE_MS = 1900;  /* 파란선 등장 0.7초 + 차가 달리는 모습 최소 1.2초 */
   var CAR_EXIT_MS = 1100;   /* 차가 화면 위로 빠져나가는 시간(CSS transition과 동일) */
   var ROAD_ONLY_MS = 900;   /* 차가 나간 뒤 도로만 달리는 시간, 이후 내비 실행 */
 
