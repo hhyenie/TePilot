@@ -381,13 +381,29 @@ padding:11px 12px;font-size:14px;outline:none}
       ctx.fill();
     }
 
-    /* 좌우 점선 차선 */
+    /* 좌우 점선 차선: 정지 시에는 선명한 실선 점선, 출발하면(boost 0→1) 자연스럽게 모션 블러 전환 */
     for (var li = 0; li < laneSprites.length; li++) {
       var ln = laneSprites[li];
       var period = ln.dash + ln.gap;
       var off = ((anim.scroll % period) + period) % period;
+      var sharpA = Math.max(0, 1 - boost);
+      var blurA = Math.min(1, boost);
       for (var y = -period + off; y < H + period; y += period) {
-        ctx.drawImage(ln.sp.c, ln.x - ln.sp.w / 2, y, ln.sp.w, ln.sp.h);
+        if (sharpA > 0.01) {
+          var sw = Math.max(5, Math.round(ln.w * 0.72));
+          ctx.save();
+          ctx.globalAlpha = sharpA * 0.92;
+          ctx.fillStyle = '#f2f6ff';
+          roundRectPath(ln.x - sw / 2, y, sw, ln.dash, sw / 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (blurA > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = blurA;
+          ctx.drawImage(ln.sp.c, ln.x - ln.sp.w / 2, y, ln.sp.w, ln.sp.h);
+          ctx.restore();
+        }
       }
     }
   }
