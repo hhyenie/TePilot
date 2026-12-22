@@ -34,6 +34,8 @@
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
   #threeLoading{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;
     padding:24px;background:#0f172a;color:#cbd5e1;font-size:13.5px;line-height:1.6}
+  #threeLoading .spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:tlspin .8s linear infinite;margin:0 auto 10px}
+  @keyframes tlspin{to{transform:rotate(360deg)}}
   .leaflet-container{background:#e8ebe4;font-family:inherit}
   .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7)}
   .leaflet-tooltip.car-dist{background:rgba(15,23,42,.88);color:#fff;border:0;border-radius:999px;
@@ -271,7 +273,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v101</div>
+    <div id="verBadge">v102</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -4931,6 +4933,9 @@ function waitMapIdle(timeoutMs = 1500) {
 async function preloadMap(onProgress, steps = 40) {
   if (!state.journey || !mlReady()) return;
   const keepT = state.t;
+  cv.style.opacity = '0'; // 타일 프리로드 스윕이 화면에 보이지 않게
+  const tl = document.getElementById('threeLoading');
+  if (tl) { tl.innerHTML = '<div><div class="spin"></div>지도 불러오는 중…</div>'; tl.hidden = false; }
   for (let i = 0; i <= steps; i++) {
     state.t = state.timeline.duration * i / steps;
     drawML();
@@ -4939,6 +4944,8 @@ async function preloadMap(onProgress, steps = 40) {
   }
   state.t = keepT;
   drawML();
+  cv.style.opacity = '';
+  if (tl) tl.hidden = true;
   await waitMapIdle(900);
 }
 async function preloadActive(onProgress, steps) {
