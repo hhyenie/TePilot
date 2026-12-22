@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v071</div>
+    <div id="verBadge">v072</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -2276,6 +2276,10 @@ function setMode(mode, opts = {}) {
     if (state.threeState && state.threeState.playing) postTo3D({ type: 'tepilot:playPause' });
     const tl3 = $('threeLayer'), lm2 = $('leafletMap');
     lm2.style.visibility = '';
+    if ($('sp2')) $('sp2').textContent = state.dur + '초';
+    if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(state.p * state.dur) + ' / ' + fmtYtSec(state.dur);
+    setPb2Icon(state.playing ? 'pause' : (state.p >= 1 ? 'replay' : 'play'));
+    if (state.trips.length) draw2D(state.p);
     requestAnimationFrame(() => requestAnimationFrame(() => lm2.classList.remove('fadeOut')));
     tl3.classList.add('fadeOut');
     setTimeout(() => { if (state.mode === '2d') tl3.hidden = true; }, 460);
