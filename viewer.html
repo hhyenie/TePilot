@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v153</div>
+    <div id="verBadge">v154</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3023,7 +3023,8 @@ function bindUI() {
           else setSheetStage(Math.min(2, sheetStage + 1));
         } else if (dy > 24) {
           // 아래로 스와이프: 한 단계씩 축소 (2→1, 1→0, 멀리 당기면 바로 0)
-          if (curH < midH * 0.45) setSheetStage(0);
+          if (sheetStage === 2 && dy < fullH * 0.55) setSheetStage(1);
+          else if (curH < midH * 0.45) setSheetStage(0);
           else if (curH < (midH + fullH) / 2) setSheetStage(1);
           else setSheetStage(2);
         } else {
