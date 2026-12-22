@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v131</div>
+    <div id="verBadge">v132</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -1513,42 +1513,12 @@ function play2D() {
   state.returning = false;
   state.lastTs = performance.now();
   setPb2Icon('pause');
-  // 3D와 동일: 전체 경로 화면에서 줌인하고, 차는 주행 시작 시점에 나타남
-  state.intro2 = null;
-  if (state.p <= 0 && state.map) {
-    const sel = selectedTrips();
-    if (sel.length) {
-      const b = selBounds(sel);
-      const fitC = b.getCenter(), fitZ = fitZoom2D(b);
-      const st0 = posAt2(0);
-      if (st0) state.intro2 = { t0: performance.now(), fitC, fitZ,
-        toC: L.latLng(st0.pt[0], st0.pt[1]), toZ: followZoom2D() };
-    }
-  }
-  if (state.car) state.car.setOpacity(state.intro2 ? 0 : 1);
+  if (state.car) state.car.setOpacity(1);
   cancelAnimationFrame(state.raf2);
   const step = ts => {
     if (!state.playing) return;
     const dt = Math.min(0.1, Math.max(0, (ts - state.lastTs) / 1000));
     state.lastTs = ts;
-    if (state.intro2) {
-      const f = Math.min(1, (ts - state.intro2.t0) / 1600);
-      const hold = 0.375; // 0.6초 전체 경로 유지 후 1초 줌인
-      const k = f <= hold ? 0 : (f - hold) / (1 - hold);
-      const ease = k * k * (3 - 2 * k);
-      const c = L.latLng(
-        state.intro2.fitC.lat + (state.intro2.toC.lat - state.intro2.fitC.lat) * ease,
-        state.intro2.fitC.lng + (state.intro2.toC.lng - state.intro2.fitC.lng) * ease);
-      state.map.setView(c, state.intro2.fitZ + (state.intro2.toZ - state.intro2.fitZ) * ease,
-        { animate: false });
-      if (f >= 1) {
-        state.intro2 = null;
-        if (state.car) state.car.setOpacity(1);
-        state.lastTs = ts;
-      }
-      state.raf2 = requestAnimationFrame(step);
-      return;
-    }
     if (!state.zooming) {
       const np = Math.min(1, state.p + dt / Math.max(0.1, state.dur));
       draw2D(np);
