@@ -83,6 +83,10 @@
   .btn.track{background:var(--panel2);color:#334155;padding:8px 10px}
   .btn.track.on{background:var(--accent);color:#fff}
   input[type=range]{flex:1;min-width:0;accent-color:var(--accent2);height:26px;touch-action:none}
+  .rgWrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+  .rgWrap input[type=range]{width:100%}
+  .rgTick{position:absolute;top:50%;width:3px;height:14px;border-radius:2px;background:#f59e0b;
+    transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1.5px #fff}
 
   /* 2D */
   #chips2d{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
@@ -185,7 +189,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v045</div>
+    <div id="verBadge">v046</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -238,7 +242,7 @@
         <div id="chips2d" hidden></div>
         <div class="row">
           <button id="pb2" class="btn" type="button" aria-label="재생">▶</button>
-          <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+          <span class="rgWrap"><input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span id="rgTicks"></span></span>
           <button id="sp2" class="btn ghost" type="button">10초</button>
           <button id="tr2" class="btn track on" type="button" title="차량 추적">🎯</button>
         </div>
@@ -935,6 +939,16 @@ function build2DTimeline() {
   });
   state.segs2 = segs;
   state.totalKm2 = kAcc;
+  const tickBox = $('rgTicks');
+  if (tickBox) {
+    tickBox.innerHTML = '';
+    segs.slice(0, -1).forEach(seg => {
+      const tick = document.createElement('span');
+      tick.className = 'rgTick';
+      tick.style.left = (seg.to * 100).toFixed(2) + '%';
+      tickBox.appendChild(tick);
+    });
+  }
   state.hSm = null;
   autoZoom2D(state.totalKm2);
 }
