@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v152</div>
+    <div id="verBadge">v153</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2768,6 +2768,15 @@ function bindUI() {
     }
     state.returning = false;
     draw2D(state.p);
+    // ⏮/⏭ 이동 시 챕터 클릭과 동일하게 지도 카메라도 해당 구간 시작점(또는 끝점)으로 이동
+    if (state.map) {
+      const targetPos = posAt2(targetU);
+      if (targetPos && targetPos.pt) {
+        state.progZoom = true;
+        try { state.map.setView(targetPos.pt, followZoom2D(), { animate: true }); }
+        finally { setTimeout(() => { state.progZoom = false; }, 350); }
+      }
+    }
     if (targetU >= 1 && state.playing) pause2D();
   };
   if ($('prevSeg2')) $('prevSeg2').addEventListener('click', () => jumpSeg2(-1));
