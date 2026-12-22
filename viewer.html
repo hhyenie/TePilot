@@ -147,7 +147,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v010</div>
+    <div id="verBadge">v011</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -894,13 +894,40 @@ function bearingBetween(a, b) {
    - 목표 방향: 진행 지점 앞뒤 look(km) 지점을 잇는 방향 atan2(동*cos(lat), 북) (rad, 0=북, 시계방향)
    - 부드럽게: 고정 1/30초 격자, 0.12초 앞보기 목표, 거리 비례 tau/rate 지수 스무딩 + 최대 회전 속도 제한,
      -π~π 최단 각도 래핑. 격자 사이를 보간하므로 스크럽해도 결정적입니다. */
+function spanKmOfPoints(pts) {
+  if (!pts || pts.length < 2) return 0;
+  let minLa = Infinity, maxLa = -Infinity, minLn = Infinity, maxLn = -Infinity;
+  for (const p of pts) {
+    if (p[0] < minLa) minLa = p[0]; if (p[0] > maxLa) maxLa = p[0];
+    if (p[1] < minLn) minLn = p[1]; if (p[1] > maxLn) maxLn = p[1];
+  }
+  const midLa = (minLa + maxLa) * 0.5 * Math.PI / 180;
+  const dy = (maxLa - minLa) * 111.32;
+  const dx = (maxLn - minLn) * 111.32 * Math.cos(midLa);
+  return Math.hypot(dx, dy);
+}
+function selSpanKm2D() {
+  const sel = selectedTrips();
+  if (!sel.length) return 0;
+  let minLa = Infinity, maxLa = -Infinity, minLn = Infinity, maxLn = -Infinity;
+  for (const t of sel) {
+    for (const p of (t.points || [])) {
+      if (p[0] < minLa) minLa = p[0]; if (p[0] > maxLa) maxLa = p[0];
+      if (p[1] < minLn) minLn = p[1]; if (p[1] > maxLn) maxLn = p[1];
+    }
+  }
+  if (!isFinite(minLa)) return 0;
+  const midLa = (minLa + maxLa) * 0.5 * Math.PI / 180;
+  return Math.hypot((maxLn - minLn) * 111.32 * Math.cos(midLa), (maxLa - minLa) * 111.32);
+}
 function headingOfTripKm(trip, km) {
   const pts = trip.points, cum = trip.cum;
   const total = trip.computedKm || (cum && cum.length ? cum[cum.length - 1] : 0);
   if (!pts || pts.length < 2 || !(total > 0)) return 0;
   const target = Math.max(0, Math.min(total, km));
-  // 단거리(≤50km)는 코너 반응성을 살리기 위해 짧은 look(8m)으로 실제 도로 방향을 따름
-  const look = total <= 50 ? 0.008 : Math.max(0.03, Math.min(0.25, total * 0.0015));
+  // 경로 가로·세로 폭(대각선 km) 기준: 폭 ≤50km면 코너 반응성을 살리는 짧은 look(8m) 사용
+  const spanKm = trip._spanKm != null ? trip._spanKm : (trip._spanKm = spanKmOfPoints(pts));
+  const look = spanKm <= 50 ? 0.008 : Math.max(0.03, Math.min(0.25, spanKm * 0.002));
   const pa = pointAtDist(pts, cum, Math.max(0, target - look));
   const pb = pointAtDist(pts, cum, Math.min(total, target + look));
   const dLat = pb[0] - pa[0];
@@ -919,11 +946,11 @@ function rawHeading2At(u) {
   const e = 0.5 - 0.5 * Math.cos(Math.PI * local);
   return headingOfTripKm(t, (t.computedKm || 0) * e);
 }
-function createHeadingSmoother(durSec, totalKm, rawHeadingAt) {
+function createHeadingSmoother(durSec, spanKm, rawHeadingAt) {
   const step = 1 / 30;
   const dur = Math.max(0.1, Number(durSec) || 0.1);
-  const kmVal = Number(totalKm) || 0;
-  // 단거리(≤50km)는 앞보기 없이 빠릿하게 실제 도로 방향 추종, 장거리(>50km)는 부드러운 스무딩 유지
+  const kmVal = Number(spanKm) || 0;
+  // 경로 폭(대각선 km) 기준: ≤50km면 앞보기 없이 빠릿하게 추종, >50km면 부드러운 스무딩
   const isShort = kmVal <= 50;
   const distScale = Math.max(0, Math.log2(Math.max(1, kmVal / 10)));
   const lookAhead = isShort ? 0 : 0.12;
@@ -959,7 +986,7 @@ function createHeadingSmoother(durSec, totalKm, rawHeadingAt) {
 }
 function heading2DAt(u) {
   const dur = Math.max(0.1, state.dur);
-  if (!state.hSm) state.hSm = createHeadingSmoother(dur, state.totalKm2 || 0, t => rawHeading2At(t / dur));
+  if (!state.hSm) state.hSm = createHeadingSmoother(dur, selSpanKm2D(), t => rawHeading2At(t / dur));
   return state.hSm.at(u * dur);
 }
 function draw2D(u) {
