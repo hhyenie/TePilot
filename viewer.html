@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v142</div>
+    <div id="verBadge">v143</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -719,11 +719,13 @@ function normalizeTrips(raw) {
     const k = Number(t.k);
     const id = (t.id != null && String(t.id) !== '') ? String(t.id) : ('t' + out.length);
     out.push({
+      ...t,
       id, dt: String(t.dt || t.dateKey || ''), st: String(t.st || t.time || ''),
       et: String(t.et || ''), a: String(t.a || t.from || ''), b: String(t.b || t.to || ''),
       aa: String(t.aa || ''), ba: String(t.ba || ''),
       k: isFinite(k) && k > 0 ? k : null,
       d: t.d != null ? t.d : null, sb: t.sb, eb: t.eb, eff: t.eff, fv: t.fv, fr: t.fr,
+      raw: (t.raw && typeof t.raw === 'object' && !Array.isArray(t.raw)) ? t.raw : null,
       enc, points: pts, cum,
       computedKm, displayKm: (isFinite(k) && k > 0) ? k : computedKm
     });
