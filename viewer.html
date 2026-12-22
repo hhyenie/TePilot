@@ -129,6 +129,11 @@
   @keyframes ldDrive{from{transform:translateX(6px) rotate(90deg)}to{transform:translateX(128px) rotate(90deg)}}
   .ldTxt{font-size:13px;font-weight:700;color:#e2e8f0;letter-spacing:-.01em;white-space:nowrap}
   @media (prefers-reduced-motion: reduce){.ldCar{animation-duration:3.2s}}
+  #exTop{position:absolute;top:10px;right:10px;z-index:960;border:1px solid rgba(255,255,255,.25);
+    background:rgba(15,23,42,.88);color:#fff;border-radius:999px;padding:8px 14px;
+    font-size:13px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #exTop:disabled{opacity:.6;cursor:default}
   #verBadge{position:fixed;top:10px;left:10px;z-index:950;pointer-events:none;
     background:rgba(15,23,42,.72);color:#e2e8f0;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
@@ -147,7 +152,8 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v014</div>
+    <div id="verBadge">v015</div>
+    <button id="exTop" type="button">🎬 영상저장</button>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -198,7 +204,6 @@
           <button id="tr2" class="btn track on" type="button" title="차량 추적">🎯</button>
         </div>
         <div class="row">
-          <button id="ex2" class="btn" type="button">📥 MP4 저장</button>
           <button id="setBtn2" class="btn ghost" type="button" aria-expanded="false" aria-controls="setDrawer2" style="margin-left:auto">⚙️ 설정</button>
         </div>
         <div id="exWrap2" hidden>
@@ -234,7 +239,6 @@
         <div class="row">
           <button id="pb3" class="btn" type="button">▶ 재생</button>
           <button id="rs3" class="btn ghost" type="button">↺ 처음부터</button>
-          <button id="ex3" class="btn" type="button">MP4 저장</button>
           <button id="setBtn3" class="btn ghost" type="button" aria-expanded="false" aria-controls="setDrawer3" style="margin-left:auto">⚙️ 설정</button>
         </div>
         <div class="row">
@@ -1556,7 +1560,7 @@ async function exportViewer2D() {
   }
   ex2.busy = true; ex2.cancel = false; state.exporting2d = true;
   pause2D();
-  const exBtn = $('ex2');
+  const exBtn = $('exTop');
   exBtn.textContent = '취소';
   $('exWrap2').hidden = false;
   $('exProg2').value = 0;
@@ -1576,7 +1580,7 @@ async function exportViewer2D() {
   } finally {
     ex2RemoveMap();
     ex2.busy = false; state.exporting2d = false;
-    exBtn.textContent = '📥 MP4 저장';
+    exBtn.textContent = '🎬 영상저장';
     ex2.canvas = null; ex2.ctx = null;
   }
 }
@@ -1731,12 +1735,12 @@ function updateExportProgress(d) {
   el.classList.toggle('exErr', !!d.error);
   if (d.done) {
     state.exporting = false;
-    $('ex3').disabled = false;
-    $('ex3').textContent = 'MP4 저장';
+    $('exTop').disabled = false;
+    $('exTop').textContent = '🎬 영상저장';
   } else {
     state.exporting = true;
-    $('ex3').disabled = true;
-    $('ex3').textContent = '저장 중…';
+    $('exTop').disabled = true;
+    $('exTop').textContent = '저장 중…';
   }
 }
 let scrub3Timer = 0;
@@ -2007,8 +2011,11 @@ function bindUI() {
   };
   $('setBtn2').addEventListener('click', () => toggleSet($('setBtn2'), $('setDrawer2')));
   $('setBtn3').addEventListener('click', () => toggleSet($('setBtn3'), $('setDrawer3')));
-  $('ex2').addEventListener('click', () => { if (state.exporting2d) ex2.cancel = true; else exportViewer2D(); });
-  $('ex3').addEventListener('click', () => {
+  $('exTop').addEventListener('click', () => {
+    if (state.mode === '2d') {
+      if (state.exporting2d) ex2.cancel = true; else exportViewer2D();
+      return;
+    }
     if (state.exporting) return;
     $('exWrap').hidden = false;
     $('exProg').value = 0;
