@@ -467,11 +467,23 @@ padding:11px 12px;font-size:14px;outline:none}
   var vid = $('tiltVid');
   var videoState = 'idle'; /* idle | requested | playing | ended | loop | failed | skipped */
   var navSafetyTimer = 0;
+  var navDelayTimer = 0;
+  var sendOk = false;
+  var NAV_AFTER_TILT_MS = 2200;  /* 후면 틸트 완료 후 내비 실행까지 여유 대기(ms) */
+
+  function scheduleNavAfterTilt() {
+    if (navLaunched || !sendOk) return;
+    if (videoState !== 'ended' && videoState !== 'loop' && videoState !== 'failed' && videoState !== 'skipped') return;
+    clearTimeout(navDelayTimer);
+    navDelayTimer = setTimeout(function () {
+      if (!navLaunched && sendOk) launchNav();
+    }, NAV_AFTER_TILT_MS);
+  }
 
   function startTilt() {
     if (navLaunched || videoState === 'requested' || videoState === 'playing' || videoState === 'ended' || videoState === 'loop') return;
     document.body.classList.add('tilting');
-    if (reduced()) { videoState = 'skipped'; launchNav(); return; }
+    if (reduced()) { videoState = 'skipped'; scheduleNavAfterTilt(); return; }
     videoState = 'requested';
     try { vid.currentTime = 0; } catch (e) {}
     var p = null;
@@ -481,8 +493,8 @@ padding:11px 12px;font-size:14px;outline:none}
     setTimeout(function () { if (videoState === 'requested') videoFail(); }, 2500);
     clearTimeout(navSafetyTimer);
     navSafetyTimer = setTimeout(function () {
-      if (!navLaunched) launchNav();
-    }, 6000);
+      if (!navLaunched && sendOk) launchNav();
+    }, 8500);
   }
   function videoShow() {
     if (videoState === 'requested' || videoState === 'playing') {
@@ -494,15 +506,15 @@ padding:11px 12px;font-size:14px;outline:none}
     if (videoState !== 'requested' && videoState !== 'playing') return;
     videoState = 'failed';
     vid.classList.remove('show');
-    launchNav();
+    scheduleNavAfterTilt();
   }
   vid.addEventListener('playing', videoShow);
   vid.addEventListener('ended', function () {
     if (videoState === 'playing') {
       clearTimeout(navSafetyTimer);
-      launchNav();
       videoState = 'ended';
       enterLoopStage();            /* 영상은 되감지 않고 마지막 프레임 위로 루프 스테이지 페이드인 */
+      scheduleNavAfterTilt();      /* 전환 완료 후 여유 있게 내비 실행 */
     }
   });
   vid.addEventListener('error', videoFail);
@@ -510,6 +522,8 @@ padding:11px 12px;font-size:14px;outline:none}
 
   function revertTilt() {
     clearTimeout(navSafetyTimer);
+    clearTimeout(navDelayTimer);
+    sendOk = false;
     stopLoopStage();
     try { vid.pause(); } catch (e) {}
     vid.classList.remove('show');
@@ -795,7 +809,9 @@ padding:11px 12px;font-size:14px;outline:none}
       return;
     }
     $('navOpen').hidden = true;
+    sendOk = false;
     setBusy(true);
+    startTilt();  /* 터치 즉시 후면 틸트 전환 시작 (GPS/전송 응답 기다리지 않음) */
     if (!(navigator.geolocation && navigator.geolocation.getCurrentPosition)) {
       doSend(null);
       return;
@@ -864,10 +880,11 @@ padding:11px 12px;font-size:14px;outline:none}
         var small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt;
         if (info && info.name) small += ' · ' + info.name + ' 여는 중…';
         setStatus('ok', '전송 완료!', small);
+        sendOk = true;
         goBtn.disabled = true;
         goBtn.setAttribute('aria-busy', 'false');
         goBtn.setAttribute('aria-label', '전송 완료');
-        startTilt();
+        scheduleNavAfterTilt();
       } else if (res && res.error === 'unauthorized') {
         setStatus('err', '인증 키가 올바르지 않아요.', '⚙ 설정에서 키를 확인해 주세요.');
         revertTilt();

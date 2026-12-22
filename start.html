@@ -464,7 +464,7 @@ padding:11px 12px;font-size:14px;outline:none}
 
   vid.addEventListener('playing', videoShow);
   vid.addEventListener('ended', function () {
-    if (started) { enterDrive(); return; }   /* 영상은 띡 한 번만 재생 → 끝나면 주행 레이어로 계속 */
+    /* 마지막 프레임에서 깔끔하게 정지 (가짜 연기/반복 루프 비활성화) */
     if (videoState === 'playing') { videoState = 'ended'; settleVideo(); }
   });
   vid.addEventListener('error', videoFail);
@@ -670,7 +670,6 @@ padding:11px 12px;font-size:14px;outline:none}
         goBtn.setAttribute('aria-label', '운전 중 — 탭하면 처음 화면으로');
         if (videoState === 'ended' || videoState === 'failed' || videoState === 'skipped' || videoState === 'idle') {
           launchNav();
-          if (videoState === 'ended') enterDrive(); /* 응답이 늦어 영상이 먼저 끝났으면 바로 주행 레이어로 */
         } else {
           /* 문 닫힘·카메라 회전 뒤 한 바퀴가 끝나면 내비 앱 실행. 영상이 멈춘 채 남으면 6초 안전장치 */
           navPending = true;
