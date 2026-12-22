@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v114</div>
+    <div id="verBadge">v115</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2541,7 +2541,13 @@ function initPinch3D() {
       startPa = state.pinchAdj3 ?? 0;
     }
   });
-  let lastPan = null;
+  let lastPan = null, vel = { x: 0, y: 0 }, lastMoveT = 0, inertiaRaf = 0;
+  let downT = 0, downPos = null, lastTapT = 0, lastTapPos = null;
+  el.addEventListener('pointerdown', e => {
+    cancelAnimationFrame(inertiaRaf);
+    vel = { x: 0, y: 0 };
+    if (pts.size === 1) { downT = performance.now(); downPos = { x: e.clientX, y: e.clientY }; }
+  });
   el.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     const prev = pts.get(e.pointerId);
@@ -2554,6 +2560,10 @@ function initPinch3D() {
         const cvEl = document.getElementById('cv');
         const k = (cvEl ? cvEl.width : 800) / Math.max(1, el.clientWidth);
         state.pan3.x += dx * k; state.pan3.y += dy * k;
+        const now = performance.now();
+        const dt = Math.max(1, now - lastMoveT);
+        vel = { x: dx * k / dt * 16, y: dy * k / dt * 16 };
+        lastMoveT = now;
         postTo3D({ type: 'tepilot:setZoom', panX: state.pan3.x, panY: state.pan3.y });
       }
       return;
@@ -2566,7 +2576,36 @@ function initPinch3D() {
     syncZoomSliders();
     postTo3D({ type: 'tepilot:setZoom', zoomAdj: state.zoomAdj3, fitAdj: state.fitAdj3, pinchAdj: state.pinchAdj3 });
   });
-  const end = e => { pts.delete(e.pointerId); if (pts.size < 2) startDist = 0; };
+  const end = e => {
+    const wasSingle = pts.size === 1;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) startDist = 0;
+    if (!wasSingle) return;
+    const now = performance.now();
+    const moved = downPos ? Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) : 99;
+    if (now - downT < 300 && moved < 12) {
+      // 더블탭 줌
+      if (now - lastTapT < 350 && lastTapPos &&
+          Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y) < 40) {
+        lastTapT = 0;
+        state.pinchAdj3 = Math.max(-3, Math.min(4, (state.pinchAdj3 ?? 0) + 1));
+        postTo3D({ type: 'tepilot:setZoom', pinchAdj: state.pinchAdj3 });
+      } else { lastTapT = now; lastTapPos = { x: e.clientX, y: e.clientY }; }
+      return;
+    }
+    // 관성 이동
+    if (Math.hypot(vel.x, vel.y) > 2) {
+      const step = () => {
+        vel.x *= 0.92; vel.y *= 0.92;
+        if (Math.hypot(vel.x, vel.y) < 0.5) return;
+        state.pan3 = state.pan3 || { x: 0, y: 0 };
+        state.pan3.x += vel.x; state.pan3.y += vel.y;
+        postTo3D({ type: 'tepilot:setZoom', panX: state.pan3.x, panY: state.pan3.y });
+        inertiaRaf = requestAnimationFrame(step);
+      };
+      inertiaRaf = requestAnimationFrame(step);
+    }
+  };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 }
