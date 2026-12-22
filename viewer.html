@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v117</div>
+    <div id="verBadge">v118</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2760,11 +2760,14 @@ function bindUI() {
   });
   $('tr2').addEventListener('click', () => {
     if (state.mode === '3d') {
-      state.track3 = state.track3 === false ? true : false;
-      if (state.track3) {
-        // 2D처럼 차를 중앙으로 화면 이동
+      const offCenter = (state.pan3 && (state.pan3.x || state.pan3.y)) || state.pinchAdj3;
+      if (offCenter) {
+        // 이동해 둔 상태에서는 먼저 차를 중앙으로 복귀
+        state.track3 = true;
         state.pan3 = { x: 0, y: 0 }; state.pinchAdj3 = 0;
         postTo3D({ type: 'tepilot:setZoom', panX: 0, panY: 0, pinchAdj: 0 });
+      } else {
+        state.track3 = state.track3 === false ? true : false;
       }
       updateTrackBtn();
       postTo3D({ type: 'tepilot:setOpts', track: state.track3 });
