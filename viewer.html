@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v149</div>
+    <div id="verBadge">v150</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3086,6 +3086,57 @@ function bindUI() {
     sh.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetails2Open(!d2Open); }
     });
+    // 올라간 패널(stage > 0)의 빈 공간이나 스크롤 맨 위에서 아래로 스와이프해도 패널을 내릴 수 있게 연결
+    if (panelEl) {
+      let bgActive = false, bgPid = null, bgStartY = 0, bgStartX = 0, bgEngaged = false;
+      const bodyEl = $('panelBody');
+      const isInteractive = el => !!(el && el.closest && el.closest('input,button,a,select,textarea,#sheetHandle,.ytProgRow,.ytCh'));
+      const isScrolled = () => (d2 && d2.scrollTop > 2) || (bodyEl && bodyEl.scrollTop > 2);
+      panelEl.addEventListener('pointerdown', e => {
+        if (sheetStage === 0 || tracking || e.button > 0) return;
+        if (isInteractive(e.target) || isScrolled()) return;
+        bgActive = true; bgPid = e.pointerId; bgStartY = e.clientY; bgStartX = e.clientX; bgEngaged = false;
+      });
+      panelEl.addEventListener('pointermove', e => {
+        if (!bgActive || e.pointerId !== bgPid) return;
+        const dy = e.clientY - bgStartY;
+        const dx = e.clientX - bgStartX;
+        if (!bgEngaged) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { bgActive = false; return; }
+          if (dy < -8) { bgActive = false; return; } // 위로 미는 건 내부 스크롤로 양보
+          if (dy <= 6 || isScrolled()) return;
+          // 아래로 6px 이상 끌면 시트 드래그로 전환
+          bgEngaged = true;
+          tracking = true; pid = bgPid; startY = bgStartY; lastY = e.clientY; lastDy = dy;
+          lastTs = performance.now(); velY = 0;
+          const stops = measureSheetStops();
+          midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
+          startH = sheetStage === 1 ? midH : fullH;
+          if (setD2) setD2.hidden = false;
+          sh.classList.add('active');
+          d2.classList.add('dragging');
+          panelEl.classList.add('dragging');
+          panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
+          try { panelEl.setPointerCapture(bgPid); } catch { /* noop */ }
+        }
+        if (bgEngaged && tracking) {
+          const now = performance.now();
+          const dt = Math.max(1, now - lastTs);
+          velY = (e.clientY - lastY) / dt;
+          lastY = e.clientY; lastTs = now;
+          lastDy = dy;
+          if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
+        }
+      });
+      const finishBg = e => {
+        if (!bgActive || (bgPid !== null && e.pointerId !== bgPid)) return;
+        bgActive = false;
+        if (bgEngaged) { bgEngaged = false; bgPid = null; finishDrag(e); }
+        else bgPid = null;
+      };
+      panelEl.addEventListener('pointerup', finishBg);
+      panelEl.addEventListener('pointercancel', finishBg);
+    }
   }
   if ($('ldCancelBtn')) $('ldCancelBtn').addEventListener('click', () => {
     if (ex2.busy) ex2.cancel = true;
