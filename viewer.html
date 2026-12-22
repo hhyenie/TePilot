@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v120</div>
+    <div id="verBadge">v121</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -5268,7 +5268,7 @@ async function exportVideo() {
   let exportErr = null;
   const fps = EXPORT_FPS, duration = state.timeline.duration;
   const frames = Math.max(1, Math.round(duration * fps));
-  const prevW = cv.width, prevH = cv.height;
+  const prevW = cv.width, prevH = cv.height, prevT = state.t;
   const liveMap = state.ml.map || null;
   let expMap = null;
   try {
@@ -5332,9 +5332,10 @@ async function exportVideo() {
     if (EMBED) embedFitCanvas();
     if (!expMap) resizeMap();
     rebuildTimeline();
+    state.t = prevT; // 저장 전 재생 위치로 복귀
     draw();
     setExportUI(false, null, EXPORT_HINT);
-    seek(state.t);
+    seek(prevT);
     if (EMBED) {
       embedPostState(true);
       embedPost({ type: 'tepilot:exportProgress', value: exportErr ? 0 : 1,
@@ -5625,6 +5626,7 @@ function embedStateMsg() {
 }
 function embedPostState(force) {
   if (!EMBED) return;
+  if (state.exporting) return; // 저장 중 패널 타임라인 고정 (2D와 동일)
   const now = performance.now();
   if (!force && now - embedStateStamp < 120) return;
   embedStateStamp = now;
