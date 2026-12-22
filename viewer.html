@@ -269,7 +269,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v090</div>
+    <div id="verBadge">v091</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2063,19 +2063,25 @@ function updateMeta() {
   const first = sel[0], last = sel[sel.length - 1];
   if (sel.length === 1) {
     const t = first;
-    const title = (state.title && sel.length === state.trips.length)
+    const baseTitle = (state.title && sel.length === state.trips.length)
       ? state.title
-      : '📍 ' + (first.ba || shortPlace(first.b) || '목적지') + ' 도착';
-    $('tt2').textContent = title;
-    const times = (t.st || t.et) ? [t.st, t.et].filter(Boolean).join(' → ') : '';
-    $('tm2').textContent = times;
-    $('rt2').textContent = '🗺️ ' + (t.a || '출발') + ' → ' + (t.b || '도착');
-    const parts = [fmtKm(t.displayKm) + 'km'];
-    if (t.d != null && isFinite(t.d)) parts.push(t.d + '분');
-    if (t.sb != null && t.eb != null) parts.push('🔋 ' + t.sb + '%→' + t.eb + '%');
-    if (t.fv || t.fr) parts.push('🤖 FSD v' + (t.fv || '') + ' (' + (t.fr || '') + '%)');
-    if (state.trips.length > 1 && state.selectedIds) parts.push('📅 ' + (t.dt || ''));
-    $('st2').textContent = parts.join(' · ');
+      : (shortPlace(t.aa || t.a) || '출발') + ' → ' + (shortPlace(t.ba || t.b) || '도착');
+    const sumParts = [baseTitle, fmtKm(t.displayKm) + 'km'];
+    if (t.d != null && isFinite(t.d)) sumParts.push(t.d + '분');
+    $('tt2').textContent = sumParts.join(' · ');
+    $('tm2').textContent = '';
+    const spanTime = (t.st && t.et) ? (t.st + ' ~ ' + t.et) : (t.st || t.et || '');
+    const metaLine = [
+      '🗺️ ' + (shortPlace(t.a) || '출발') + ' → ' + (shortPlace(t.b) || '도착'),
+      spanTime,
+      (t.d != null && isFinite(t.d)) ? (t.d + '분') : ''
+    ].filter(Boolean).join(' · ');
+    $('rt2').textContent = metaLine;
+    const stats = [];
+    if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '%');
+    if (t.fv || t.fr) stats.push('🤖 FSD v' + (t.fv || '') + ' (' + (t.fr || '') + '%)');
+    if (state.trips.length > 1 && state.selectedIds) stats.push('📅 ' + (t.dt || ''));
+    $('st2').textContent = stats.join(' · ');
   } else {
     const baseTitle = (state.title && sel.length === state.trips.length)
       ? state.title
