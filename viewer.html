@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v029</div>
+    <div id="verBadge">v030</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -744,6 +744,24 @@ function applyFit2D(animate) {
     finally { state.progZoom = false; }
   }
 }
+function preloadFitTiles2D() {
+  // 마지막 줌아웃 때 전체 경로 범위의 타일이 비어 보이지 않도록 미리 받아 둡니다.
+  try {
+    const sel = selectedTrips();
+    if (!sel.length || !state.map) return;
+    const b = selBounds(sel).pad(0.35);
+    const z = Math.max(3, Math.min(19, Math.round(fitZoom2D(selBounds(sel)))));
+    const nw = state.map.project(b.getNorthWest(), z), se = state.map.project(b.getSouthEast(), z);
+    const x0 = Math.floor(nw.x / 256), x1 = Math.floor(se.x / 256);
+    const y0 = Math.floor(nw.y / 256), y1 = Math.floor(se.y / 256);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 160) return;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = `https://tile.openstreetmap.org/${z}/${((x % 2 ** z) + 2 ** z) % 2 ** z}/${y}.png`;
+    }
+  } catch { /* noop */ }
+}
 function returnToFit2D() {
   // 재생이 끝나면 전체 경로로 복귀. 복귀 중에는 draw2D가 도착점으로 끌어당기지 않습니다.
   const sel = selectedTrips();
@@ -1136,6 +1154,7 @@ function pause2D() {
 }
 function play2D() {
   if (!state.layers.length) return;
+  preloadFitTiles2D();
   if (state.p >= 1) state.p = 0;
   state.playing = true;
   state.returning = false;
