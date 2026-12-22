@@ -990,55 +990,44 @@ body.ready .loader{opacity:0;visibility:hidden}
         }
         const glass = matByName.Glass;
         if (glass) {
-          /* 뒷창 너머로 트렁크 내부 겹침면 비침 차단 + 매끈한 다크 틴팅 유리 */
-          glass.color.setHex(0x0c111a);
+          /* 뒷창 너머 내부 겹침면 비침 차단 + 원래 모델 Y 윤곽을 살리는 다크 틴팅 유리 */
+          glass.color.setHex(0x0b1019);
           glass.transparent = false;
           glass.opacity = 1.0;
           glass.depthWrite = true;
           glass.side = THREE.FrontSide;
-          glass.roughness = 0.16;
-          glass.metalness = 0.60;
-          glass.envMapIntensity = 0.55;
+          glass.roughness = 0.26;
+          glass.metalness = 0.38;
+          glass.envMapIntensity = 0.20;
           glass.needsUpdate = true;
         }
         const roof = matByName.Roof;
         if (roof) {
-          roof.color.setHex(0x0b1018);
+          roof.color.setHex(0x0a0f17);
           roof.side = THREE.FrontSide;
-          roof.roughness = 0.18;
-          roof.metalness = 0.55;
-          roof.envMapIntensity = 0.50;
+          roof.roughness = 0.28;
+          roof.metalness = 0.34;
+          roof.envMapIntensity = 0.20;
           roof.needsUpdate = true;
         }
 
-        /* model_y.glb Glasshouse(531개)·Roof(81개)의 뒤집힌 법선(ny < -0.3)으로 인한
-           뒷유리·지붕 톱니 반사 왜곡 제거: 차체 타원체 기반 매끈한 외향 법선으로 재계산 */
+        /* model_y.glb Glasshouse·Roof의 뒤집힌 법선(ny < -0.05)만 부호 반전해
+           앞유리·지붕선·측면 등 원래 모델 Y 형태는 100% 유지하면서 뒷창 톱니만 제거 */
         root.traverse(function (o) {
-          if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+          if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.normal) return;
           const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || '');
-          const isRoof = /\bRoof\b/.test(nm);
-          const isGlass = /\bGlasshouse\b/.test(nm);
-          if (!isRoof && !isGlass) return;
-          const pos = o.geometry.attributes.position;
+          if (!/\b(Roof|Glasshouse)\b/.test(nm)) return;
           const nrm = o.geometry.attributes.normal;
-          if (!nrm) return;
-          const out = new Float32Array(pos.count * 3);
-          for (let i = 0; i < pos.count; i++) {
-            const x = pos.getX(i);
-            const y = pos.getY(i);
-            const z = pos.getZ(i);
-            /* 타원체 중심 (0, 0.85, -0.05) 기준 매끈한 외향 법선 */
-            let nx = x / 0.88;
-            let ny = (y - 0.82) / 0.72;
-            let nz = (z + 0.05) / 2.35;
-            if (isRoof && ny < 0.45) ny = 0.45;
-            if (isGlass && ny < 0.18) ny = 0.18;
-            const len = Math.hypot(nx, ny, nz) || 1;
-            out[i * 3] = nx / len;
-            out[i * 3 + 1] = ny / len;
-            out[i * 3 + 2] = nz / len;
+          const arr = new Float32Array(nrm.array);
+          for (let i = 0; i < nrm.count; i++) {
+            const ny = arr[i * 3 + 1];
+            if (ny < -0.05) {
+              arr[i * 3] = -arr[i * 3];
+              arr[i * 3 + 1] = -ny;
+              arr[i * 3 + 2] = -arr[i * 3 + 2];
+            }
           }
-          o.geometry.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+          o.geometry.setAttribute('normal', new THREE.BufferAttribute(arr, 3));
           o.geometry.attributes.normal.needsUpdate = true;
         });
         const headMat = matByName.Headlight;
