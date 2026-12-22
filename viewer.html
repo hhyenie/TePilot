@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v149</div>
+    <div id="verBadge">v150</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2987,7 +2987,7 @@ function bindUI() {
       }
       if (panelEl) { panelEl.style.transform = ''; panelEl.style.opacity = ''; }
       const h = Math.max(0, Math.min(fullH, startH - lastDy));
-      const morphRatio = midH > 0 ? Math.min(1, h / midH) : 0;
+      const morphRatio = fullH > 0 ? Math.min(1, h / fullH) : 0;
       d2.style.maxHeight = h.toFixed(1) + 'px';
       d2.style.opacity = String(Math.min(1, morphRatio * 1.15).toFixed(3));
       d2.classList.toggle('open', h > 8);
