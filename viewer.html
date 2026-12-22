@@ -25,6 +25,7 @@
   #threeLayer.fadeOut{opacity:0;transform:scale(.985);pointer-events:none}
   #leafletMap.fadeOut{opacity:0;transform:scale(1.02)}
   #threeFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .25s ease;background:#000}
+  #pinchLayer{position:absolute;inset:0;z-index:2;touch-action:none;background:transparent}
   #threeLoading{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;
     padding:24px;background:#0f172a;color:#cbd5e1;font-size:13.5px;line-height:1.6}
   .leaflet-container{background:#e8ebe4;font-family:inherit}
@@ -264,7 +265,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v097</div>
+    <div id="verBadge">v098</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -276,6 +277,7 @@
 
     <div id="threeLayer" hidden>
       <iframe id="threeFrame" title="입체 모드" allow="fullscreen"></iframe>
+      <div id="pinchLayer"></div>
       <div id="threeLoading">입체 모드 불러오는 중…</div>
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
@@ -2467,6 +2469,39 @@ function initUiToggle() {
     } catch { /* 다른 출처면 무시 */ }
   };
 }
+function initPinch3D() {
+  // iframe 위 투명 레이어에서 핀치를 받아 입체 줌을 조절합니다.
+  const el = $('pinchLayer');
+  if (!el) return;
+  const pts = new Map();
+  let startDist = 0, startZa = 0, startFa = 0;
+  const dist = () => {
+    const [a, b] = [...pts.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  el.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { el.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    if (pts.size === 2) {
+      startDist = dist();
+      startZa = state.zoomAdj3 ?? 0;
+      startFa = state.fitAdj3 ?? 0;
+    }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size !== 2 || !startDist) return;
+    const delta = Math.log2(dist() / startDist);
+    state.zoomAdj3 = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, startZa + delta));
+    state.fitAdj3 = Math.max(FIT_MIN, Math.min(FIT_MAX, startFa + delta));
+    syncZoomSliders();
+    postTo3D({ type: 'tepilot:setZoom', zoomAdj: state.zoomAdj3, fitAdj: state.fitAdj3 });
+  });
+  const end = e => { pts.delete(e.pointerId); if (pts.size < 2) startDist = 0; };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
 function initSwipe() {
   const panel = $('panel');
   let sx = 0, sy = 0, pid = null, tracking = false;
@@ -2881,6 +2916,7 @@ function bindUI() {
 
   initSwipe();
   initUiToggle();
+  initPinch3D();
   updateTrackBtn();
 
   // 3D iframe 메시지
