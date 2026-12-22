@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v123</div>
+    <div id="verBadge">v124</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -5030,10 +5030,9 @@ function waitMapIdle(timeoutMs = 1500) {
 async function preloadMap(onProgress, steps = 12) {
   if (!state.journey || !mlReady()) return;
   const keepT = state.t;
-  // 재생 시작 시점 화면을 캡처해 멈춘 것처럼 보여주고, 자동차 로딩 모달을 띄웁니다.
-  const fz = document.getElementById('freezeImg');
+  // 현재 화면을 그대로 둔 채 합성만 멈춰 프리로드 스윕이 보이지 않게 합니다.
   try { drawML(); compositeFrame(); } catch { /* noop */ }
-  try { if (fz) { fz.src = cv.toDataURL('image/jpeg', 0.85); fz.style.display = 'block'; } } catch { /* noop */ }
+  state._freezeComposite = true;
   if (!state.exporting && window.showLoadOverlay) window.showLoadOverlay('지도 불러오는 중… 0%', false);
   const pw = document.getElementById('ldProgWrap'); if (pw) pw.hidden = false;
   for (let i = 0; i <= steps; i++) {
@@ -5047,11 +5046,9 @@ async function preloadMap(onProgress, steps = 12) {
     if (be) be.style.width = pct + '%';
   }
   state.t = keepT;
-  drawML();
-  if (!state.exporting) {
-    if (fz) fz.style.display = 'none';
-    if (window.hideLoadOverlay) window.hideLoadOverlay(false);
-  }
+  state._freezeComposite = false;
+  drawML(); compositeFrame();
+  if (!state.exporting && window.hideLoadOverlay) window.hideLoadOverlay(false);
   await waitMapIdle(900);
 }
 async function preloadActive(onProgress, steps) {
@@ -5061,6 +5058,7 @@ async function preloadActive(onProgress, steps) {
 // 합성 프레임 (지도 + 오버레이): 보이는 캔버스에 그려 재생에 쓰고,
 // 저장도 같은 캔버스를 인코딩합니다.
 function compositeFrame() {
+  if (state._freezeComposite) return cv;
   if (!mlReady()) return cv;
   // 이전 프레임이 남지 않도록 지도 배경색으로 먼저 지웁니다.
   cvCtx.fillStyle = '#e8ebe4';
