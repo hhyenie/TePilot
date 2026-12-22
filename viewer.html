@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v044</div>
+    <div id="verBadge">v045</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1110,7 +1110,8 @@ function draw2D(u) {
   if (st && state.car) {
     state.car.setLatLng(st.pt);
     state.car.setOpacity(1);
-    state.car.setTooltipContent(st.km.toFixed(1) + 'km');
+    const _clk = currentClock2D();
+    state.car.setTooltipContent(st.km.toFixed(1) + 'km' + (_clk ? ' · ' + _clk : ''));
     if (!state.car.isTooltipOpen()) state.car.openTooltip();
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(1);
     const deg = heading2DAt(u) * 180 / Math.PI;
@@ -1741,6 +1742,25 @@ function refreshSelection() {
   renderChips();
   initView2D();
   sendTripsTo3D();
+}
+function currentClock2D() {
+  // 재생 위치 기준 운행 당시 현재 시각 (구간 시작 시각 + 운행시간 × 진행률)
+  const st = posAt2(state.p);
+  if (!st || !st.seg) return '';
+  const t = st.seg.trip;
+  const m = /^(\d{1,2}):(\d{2})/.exec(t.st || '');
+  if (!m) return '';
+  let durMin = (t.d != null && isFinite(t.d)) ? Number(t.d) : null;
+  if (durMin == null) {
+    const e = /^(\d{1,2}):(\d{2})/.exec(t.et || '');
+    if (!e) return '';
+    durMin = (+e[1] * 60 + +e[2]) - (+m[1] * 60 + +m[2]);
+    if (durMin < 0) durMin += 1440;
+  }
+  const cur = (+m[1] * 60 + +m[2] + durMin * st.e) % 1440;
+  const hh = String(Math.floor(cur / 60)).padStart(2, '0');
+  const mm = String(Math.floor(cur % 60)).padStart(2, '0');
+  return hh + ':' + mm;
 }
 function updateMeta() {
   const sel = selectedTrips();
