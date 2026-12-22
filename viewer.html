@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v151</div>
+    <div id="verBadge">v152</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3111,27 +3111,32 @@ function bindUI() {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetails2Open(!d2Open); }
     });
     // 올라간 패널(stage > 0)의 빈 공간이나 스크롤 맨 위에서 아래로 스와이프해도 패널을 내릴 수 있게 연결
+    // 모바일 Chrome에서 touch-action:pan-y가 pointermove를 취소(pointercancel)하므로 touchstart/touchmove({passive:false})로 처리
     if (panelEl) {
-      let bgActive = false, bgPid = null, bgStartY = 0, bgStartX = 0, bgEngaged = false;
+      let bgActive = false, bgStartY = 0, bgStartX = 0, bgEngaged = false, bgTid = null;
       const bodyEl = $('panelBody');
       const isInteractive = el => !!(el && el.closest && el.closest('input,button,a,select,textarea,#sheetHandle,.ytProgRow,.ytCh'));
       const isScrolled = () => (d2 && d2.scrollTop > 2) || (bodyEl && bodyEl.scrollTop > 2);
-      panelEl.addEventListener('pointerdown', e => {
-        if (sheetStage === 0 || tracking || e.button > 0) return;
-        if (isInteractive(e.target) || isScrolled()) return;
-        bgActive = true; bgPid = e.pointerId; bgStartY = e.clientY; bgStartX = e.clientX; bgEngaged = false;
-      });
-      panelEl.addEventListener('pointermove', e => {
-        if (!bgActive || e.pointerId !== bgPid) return;
-        const dy = e.clientY - bgStartY;
-        const dx = e.clientX - bgStartX;
+      const getTouch = (list, id) => {
+        for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+        return null;
+      };
+      const beginBg = (x, y, target) => {
+        if (sheetStage === 0 || tracking) return false;
+        if (isInteractive(target) || isScrolled()) return false;
+        bgActive = true; bgStartX = x; bgStartY = y; bgEngaged = false;
+        return true;
+      };
+      const moveBg = (x, y, cancelableEvent) => {
+        if (!bgActive) return;
+        const dy = y - bgStartY;
+        const dx = x - bgStartX;
         if (!bgEngaged) {
-          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { bgActive = false; return; }
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { bgActive = false; return; }
           if (dy < -8) { bgActive = false; return; } // 위로 미는 건 내부 스크롤로 양보
           if (dy <= 6 || isScrolled()) return;
-          // 아래로 6px 이상 끌면 시트 드래그로 전환
           bgEngaged = true;
-          tracking = true; pid = bgPid; startY = bgStartY; lastY = e.clientY; lastDy = dy;
+          tracking = true; pid = null; startY = bgStartY; lastY = y; lastDy = dy;
           lastTs = performance.now(); velY = 0;
           const stops = measureSheetStops();
           midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
@@ -3141,25 +3146,45 @@ function bindUI() {
           d2.classList.add('dragging');
           panelEl.classList.add('dragging');
           panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
-          try { panelEl.setPointerCapture(bgPid); } catch { /* noop */ }
         }
         if (bgEngaged && tracking) {
+          if (cancelableEvent && cancelableEvent.cancelable) cancelableEvent.preventDefault();
           const now = performance.now();
           const dt = Math.max(1, now - lastTs);
-          velY = (e.clientY - lastY) / dt;
-          lastY = e.clientY; lastTs = now;
+          velY = (y - lastY) / dt;
+          lastY = y; lastTs = now;
           lastDy = dy;
           if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
         }
-      });
-      const finishBg = e => {
-        if (!bgActive || (bgPid !== null && e.pointerId !== bgPid)) return;
-        bgActive = false;
-        if (bgEngaged) { bgEngaged = false; bgPid = null; finishDrag(e); }
-        else bgPid = null;
       };
-      panelEl.addEventListener('pointerup', finishBg);
-      panelEl.addEventListener('pointercancel', finishBg);
+      const endBg = y => {
+        if (!bgActive) return;
+        bgActive = false;
+        if (bgEngaged) {
+          bgEngaged = false;
+          finishDrag({ pointerId: null, clientY: y });
+        }
+      };
+      panelEl.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) { bgActive = false; return; }
+        const t = e.touches[0];
+        if (beginBg(t.clientX, t.clientY, e.target)) bgTid = t.identifier;
+      }, { passive: true });
+      panelEl.addEventListener('touchmove', e => {
+        if (!bgActive || bgTid === null) return;
+        const t = getTouch(e.touches, bgTid);
+        if (!t) return;
+        moveBg(t.clientX, t.clientY, e);
+      }, { passive: false });
+      const endTouch = e => {
+        if (bgTid === null) return;
+        const t = getTouch(e.changedTouches, bgTid);
+        const y = t ? t.clientY : lastY;
+        bgTid = null;
+        endBg(y);
+      };
+      panelEl.addEventListener('touchend', endTouch, { passive: true });
+      panelEl.addEventListener('touchcancel', endTouch, { passive: true });
     }
   }
   if ($('ldCancelBtn')) $('ldCancelBtn').addEventListener('click', () => {
