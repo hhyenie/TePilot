@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v137</div>
+    <div id="verBadge">v138</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3685,7 +3685,7 @@ const PURE = (() => {
     if (st.phase === 'intro') {
       const wideFrac = tl.wideHold / tl.introEnd;
       const wideCam = { center: wide.center,
-                        zoom: wide.zoom + 0.12 * easeInOut(Math.min(1, st.frac / wideFrac)) };
+                        zoom: wide.zoom + 0.12 * easeInOut(wideFrac > 0 ? Math.min(1, st.frac / wideFrac) : 1) };
       if (st.frac < wideFrac) return wideCam;
       const e = easeSine((st.frac - wideFrac) / (1 - wideFrac));
       return blend(wideCam, driveCamera(st, W, H, followZoom, undefined, opts), e);
