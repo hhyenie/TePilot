@@ -59,11 +59,13 @@
     box-shadow:0 -8px 24px rgba(0,0,0,.35);padding:4px 14px calc(10px + env(safe-area-inset-bottom));
     touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     max-height:58vh;display:flex;flex-direction:column;z-index:900;position:relative}
-  #tabsRow{display:flex;justify-content:center;gap:6px;margin-bottom:2px;flex:0 0 auto;
-    max-width:560px;width:100%;margin-left:auto;margin-right:auto}
+  #tabsRow{position:absolute;top:10px;left:10px;z-index:960;display:flex;gap:2px;padding:3px;
+    background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.25);border-radius:999px;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   .tab{border:0;background:transparent;color:#94a3b8;font-weight:700;font-size:13px;
-    padding:5px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
-  .tab.active{color:#fff;background:rgba(59,130,246,.22)}
+    padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+  .tab.active{color:#fff;background:var(--accent)}
   .tab .dot{font-size:11px;color:var(--accent2);line-height:1}
   #panelBody{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:0;
     max-width:560px;width:100%;margin:0 auto}
@@ -84,6 +86,10 @@
   .chip{flex:0 0 auto;border:0;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;
     background:var(--panel2);color:#cbd5e1;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
+  .summaryBtn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;
+    color:#f8fafc;padding:4px 2px;cursor:pointer;text-align:left}
+  .summaryBtn .chev{margin-left:auto;color:var(--muted);font-size:11px;flex:0 0 auto}
+  .details2{padding:2px 2px 4px}
   .metaRow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}
   .title2{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .time2{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -129,12 +135,18 @@
   @keyframes ldDrive{from{transform:translateX(6px) rotate(90deg)}to{transform:translateX(128px) rotate(90deg)}}
   .ldTxt{font-size:13px;font-weight:700;color:#e2e8f0;letter-spacing:-.01em;white-space:nowrap}
   @media (prefers-reduced-motion: reduce){.ldCar{animation-duration:3.2s}}
-  #exTop{position:absolute;top:10px;right:10px;z-index:960;border:1px solid rgba(255,255,255,.25);
+  .topRight{position:absolute;top:10px;right:10px;z-index:960;display:flex;gap:6px}
+  #setTop{border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.88);color:#fff;
+    border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #setTop.setOn{background:var(--accent)}
+  #exTop{border:1px solid rgba(255,255,255,.25);
     background:rgba(15,23,42,.88);color:#fff;border-radius:999px;padding:8px 14px;
     font-size:13px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #exTop:disabled{opacity:.6;cursor:default}
-  #verBadge{position:fixed;top:10px;left:10px;z-index:950;pointer-events:none;
+  #verBadge{position:absolute;bottom:10px;left:10px;z-index:950;pointer-events:none;
     background:rgba(15,23,42,.72);color:#e2e8f0;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.3px}
@@ -152,8 +164,15 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v015</div>
-    <button id="exTop" type="button">🎬 영상저장</button>
+    <div id="verBadge">v016</div>
+    <div id="tabsRow">
+      <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
+      <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
+    </div>
+    <div class="topRight">
+      <button id="setTop" type="button" aria-label="설정" aria-expanded="false">⚙️</button>
+      <button id="exTop" type="button">🎬 영상저장</button>
+    </div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -189,10 +208,6 @@
   </div>
 
   <div id="panel">
-    <div id="tabsRow">
-      <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면모드</button>
-      <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체모드</button>
-    </div>
     <div id="panelBody">
       <!-- 평면모드 패널 -->
       <div id="pane2d" class="pane">
@@ -202,9 +217,6 @@
           <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
           <button id="sp2" class="btn ghost" type="button">10초</button>
           <button id="tr2" class="btn track on" type="button" title="차량 추적">🎯</button>
-        </div>
-        <div class="row">
-          <button id="setBtn2" class="btn ghost" type="button" aria-expanded="false" aria-controls="setDrawer2" style="margin-left:auto">⚙️ 설정</button>
         </div>
         <div id="exWrap2" hidden>
           <progress id="exProg2" max="1" value="0"></progress>
@@ -226,23 +238,22 @@
             <input id="cs2" type="range" min="50" max="160" step="5" value="100">
           </div>
         </div>
-        <div class="metaRow">
-          <div class="title2" id="tt2"></div>
-          <div class="time2" id="tm2"></div>
+        <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
+          <span class="title2" id="tt2"></span><span class="chev" id="chev2">상세 ▾</span>
+        </button>
+        <div id="details2" class="details2" hidden>
+          <div class="metaRow"><div class="time2" id="tm2"></div></div>
+          <div class="route2" id="rt2"></div>
+          <div class="stats2" id="st2"></div>
         </div>
-        <div class="route2" id="rt2"></div>
-        <div class="stats2" id="st2"></div>
       </div>
 
       <!-- 입체모드 패널 -->
       <div id="pane3d" class="pane" hidden>
         <div class="row">
-          <button id="pb3" class="btn" type="button">▶ 재생</button>
-          <button id="rs3" class="btn ghost" type="button">↺ 처음부터</button>
-          <button id="setBtn3" class="btn ghost" type="button" aria-expanded="false" aria-controls="setDrawer3" style="margin-left:auto">⚙️ 설정</button>
-        </div>
-        <div class="row">
+          <button id="pb3" class="btn" type="button" aria-label="재생">▶</button>
           <input id="rg3" type="range" min="0" max="1000" value="0" aria-label="입체모드 재생 위치">
+          <button id="rs3" class="btn ghost" type="button" title="처음부터">↺</button>
         </div>
         <div class="row">
           <span class="lbl">시간</span>
@@ -270,10 +281,10 @@
             <label for="cs3">차 크기<b id="cv3">100%</b></label>
             <input id="cs3" type="range" min="50" max="160" step="5" value="100">
           </div>
-        </div>
-        <div class="toggles">
-          <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
-          <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
+          <div class="toggles">
+            <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
+            <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
+          </div>
         </div>
         <div id="exWrap" hidden>
           <progress id="exProg" max="1" value="0"></progress>
@@ -1696,7 +1707,7 @@ function update3DPanel(st) {
     if (ps) state.pendingScrub3 = null;
     $('rg3').value = String(Math.round(ratio * 1000));
   }
-  $('pb3').textContent = st.playing ? '⏸ 일시정지' : '▶ 재생';
+  $('pb3').textContent = st.playing ? '⏸' : '▶';
   $('t3label').textContent = (st.t || 0).toFixed(1) + ' / ' + (st.duration || 0).toFixed(1) + '초';
   document.querySelectorAll('#dur3 button').forEach(b => {
     b.classList.toggle('on', Math.abs(Number(b.dataset.dur) - Number(st.duration)) < 0.01);
@@ -1852,6 +1863,9 @@ function setMode(mode, opts = {}) {
   $('tab2d').querySelector('.dot').textContent = mode === '2d' ? '●' : '○';
   $('tab3d').querySelector('.dot').textContent = mode === '3d' ? '●' : '○';
   $('pane2d').hidden = mode !== '2d';
+  const drawerOpen = !$(mode === '3d' ? 'setDrawer3' : 'setDrawer2').hidden;
+  $('setTop').classList.toggle('setOn', drawerOpen);
+  $('setTop').setAttribute('aria-expanded', drawerOpen ? 'true' : 'false');
   $('pane3d').hidden = mode !== '3d';
   if (mode === '3d') {
     pause2D();
@@ -2009,8 +2023,15 @@ function bindUI() {
     if (state.mode === '2d' && state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
     if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
   };
-  $('setBtn2').addEventListener('click', () => toggleSet($('setBtn2'), $('setDrawer2')));
-  $('setBtn3').addEventListener('click', () => toggleSet($('setBtn3'), $('setDrawer3')));
+  $('setTop').addEventListener('click', () =>
+    toggleSet($('setTop'), $(state.mode === '3d' ? 'setDrawer3' : 'setDrawer2')));
+  $('summary2').addEventListener('click', () => {
+    const d = $('details2'), open = d.hidden;
+    d.hidden = !open;
+    $('summary2').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('chev2').textContent = open ? '접기 ▴' : '상세 ▾';
+    if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
+  });
   $('exTop').addEventListener('click', () => {
     if (state.mode === '2d') {
       if (state.exporting2d) ex2.cancel = true; else exportViewer2D();
