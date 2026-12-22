@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v150</div>
+    <div id="verBadge">v151</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2906,6 +2906,28 @@ function bindUI() {
   const d2 = $('details2'), panelEl = $('panel'), setD2 = $('setDrawer2');
   // 0: 접힘(플로팅 카드), 1: 중간(상세+챕터까지만), 2: 전체(슬라이더·3D 옵션까지)
   let sheetStage = 0, d2Open = false;
+  let sheetHistPushed = false, ignoringPop = false;
+  const syncSheetHistory = (nextStage, fromPop) => {
+    try {
+      if (nextStage > 0 && !sheetHistPushed) {
+        history.pushState({ ...(history.state || {}), teSheet: 1 }, '');
+        sheetHistPushed = true;
+      } else if (nextStage === 0 && sheetHistPushed) {
+        sheetHistPushed = false;
+        if (!fromPop && history.state && history.state.teSheet === 1) {
+          ignoringPop = true;
+          history.back();
+        }
+      }
+    } catch { /* noop */ }
+  };
+  window.addEventListener('popstate', () => {
+    if (ignoringPop) { ignoringPop = false; return; }
+    if (sheetStage > 0 || sheetHistPushed) {
+      sheetHistPushed = false;
+      setSheetStage(0, { fromPop: true });
+    }
+  });
   const applyPanelMorph = ratio => {
     if (!panelEl) return;
     const inv = Math.max(0, Math.min(1, 1 - ratio));
@@ -2950,9 +2972,11 @@ function bindUI() {
     d2.style.transition = prevTr;
     return { midH, fullH, maxPanelH };
   };
-  const setSheetStage = stage => {
+  const setSheetStage = (stage, opts) => {
     if (!d2) return;
-    sheetStage = Math.max(0, Math.min(2, stage));
+    const nextStage = Math.max(0, Math.min(2, stage));
+    syncSheetHistory(nextStage, !!(opts && opts.fromPop));
+    sheetStage = nextStage;
     d2Open = sheetStage > 0;
     d2.classList.remove('dragging');
     const { midH, fullH, maxPanelH } = measureSheetStops();
