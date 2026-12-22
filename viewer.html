@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v113</div>
+    <div id="verBadge">v114</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -282,7 +282,7 @@
     <div class="topRight">
       <button id="exTop" type="button" aria-label="영상 저장" title="영상 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
     </div>
-    <div id="leafletMap" aria-label="평면 지도"></div>
+    <div id="leafletMap" aria-label="2D 지도"></div>
 
     <div id="threeLayer" hidden>
       <div id="stageWrap">
@@ -2468,7 +2468,7 @@ function setMode(mode, opts = {}) {
     }
   } else {
     // 평면모드 전환: 딱딱한 컷 대신 짧은 페이드 전환
-    showLoadOverlay('평면 지도 전환 중…', true);
+    showLoadOverlay('2D 지도 전환 중…', true);
     state.loadOverlayShowT = setTimeout(() => hideLoadOverlay(true), 260);
     if (state.threeState && state.threeState.playing) postTo3D({ type: 'tepilot:playPause' });
     const tl3 = $('threeLayer'), lm2 = $('leafletMap');
@@ -3399,7 +3399,7 @@ const PURE = (() => {
   }
 
   /* ---------- 원근 기울이기 (지면 평면 투영) ----------
-     장면 좌표: u=동쪽 px, v=북쪽 px (카메라 중심 기준, 평면 지도 픽셀).
+     장면 좌표: u=동쪽 px, v=북쪽 px (카메라 중심 기준, 2D 지도 픽셀).
      카메라가 남쪽 위에서 pitch 각도로 내려다보는 투영입니다.
      중심에서는 배율 1, 북쪽(먼 쪽)은 지평선 쪽으로 압축되고
      남쪽(가까운 쪽)은 확대됩니다. */
@@ -4350,7 +4350,7 @@ function drawRaster() {
     return { x: W / 2 + u, y: H / 2 - v, scale: 1 };
   };
 
-  /* ----- 장면 캔버스: 평면 지도 + 경로 (기울이기 전) ----- */
+  /* ----- 장면 캔버스: 2D 지도 + 경로 (기울이기 전) ----- */
   const sceneScale = Math.min(0.8, 3600 / Math.max(ext.sceneW, ext.sceneH));
   const sw = Math.round(ext.sceneW * sceneScale), sh = Math.round(ext.sceneH * sceneScale);
   if (sceneCv.width !== sw || sceneCv.height !== sh) { sceneCv.width = sw; sceneCv.height = sh; }
