@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v039</div>
+    <div id="verBadge">v040</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -942,12 +942,18 @@ function segEase(local) {
   const x = Math.max(0, Math.min(1, local));
   return 0.5 - 0.5 * Math.cos(Math.PI * x);
 }
-// 출발·기점·도착 근처에서 추가로 확대하는 줌 보정
-function stopZoomBoost(local) {
-  const edge = Math.min(local, 1 - local);
-  if (edge >= 0.25) return 0;
-  return 0.6 * (0.5 + 0.5 * Math.cos(Math.PI * edge / 0.25));
+// 출발·기점 도착/출발·최종 도착 순간에만 잠깐 확대했다가 원래 줌으로 복귀
+function zoomPulseBoost() {
+  if (!state.pulseT0) return 0;
+  const t = (performance.now() - state.pulseT0) / 1000;
+  const AMP = 0.8, UP = 0.45, HOLD = 0.35, DOWN = 0.8;
+  if (t < 0 || t > UP + HOLD + DOWN) return 0;
+  const ease = x => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, x)));
+  if (t < UP) return AMP * ease(t / UP);
+  if (t < UP + HOLD) return AMP;
+  return AMP * (1 - ease((t - UP - HOLD) / DOWN));
 }
+function triggerZoomPulse() { state.pulseT0 = performance.now(); }
 function posAtSegs(segs, u) {
   segs = segs || [];
   if (!segs.length) return null;
@@ -1119,7 +1125,9 @@ function draw2D(u) {
     // 재생 중에만 차량을 추적합니다. 재생이 끝나 전체 경로로 복귀 중이거나
     // 도착점(u>=1)에 도달한 뒤에는 절대 setView로 도착점을 끌어당기지 않습니다.
     if (state.track && !state.returning && (state.playing || (u > 0 && u < 1)) && !state.zooming) {
-      state.map.setView(st.pt, followZoom2D(), { animate: false });
+      if (state.prevSegIdx != null && st.idx !== state.prevSegIdx) triggerZoomPulse();
+      state.prevSegIdx = st.idx;
+      state.map.setView(st.pt, followZoom2D() + zoomPulseBoost(), { animate: false });
     }
   }
   updateLabelVisibility2D(u, false);
@@ -1164,6 +1172,8 @@ function play2D() {
   if (state.p >= 1) state.p = 0;
   state.playing = true;
   state.returning = false;
+  state.prevSegIdx = null;
+  triggerZoomPulse();
   state.lastTs = performance.now();
   $('pb2').textContent = '⏸';
   if (state.car) state.car.setOpacity(1);
@@ -1178,7 +1188,17 @@ function play2D() {
       if (np >= 1) {
         state.playing = false;
         $('pb2').textContent = '↻';
-        if (state.track) returnToFit2D();
+        triggerZoomPulse();
+        if (state.track) {
+          const pulseStep = () => {
+            const st2 = posAt2(1);
+            if (st2 && state.map && !state.returning)
+              state.map.setView(st2.pt, followZoom2D() + zoomPulseBoost(), { animate: false });
+            if (performance.now() - state.pulseT0 < 1600) requestAnimationFrame(pulseStep);
+          };
+          requestAnimationFrame(pulseStep);
+          setTimeout(() => returnToFit2D(), 1600);
+        }
         return;
       }
     }
