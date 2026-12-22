@@ -62,7 +62,7 @@
     box-shadow:0 8px 32px rgba(15,23,42,.22);padding:6px 14px 10px;
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
     touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-    max-height:58vh;display:flex;flex-direction:column;z-index:900;
+    max-height:70vh;display:flex;flex-direction:column;z-index:900;
     transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
       bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
       padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
@@ -117,7 +117,7 @@
   .ytSkipBtn:active{transform:scale(.94)}
   .ytTime{font-size:11px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ytChapNow{font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
-  .ytChapters{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto;margin-top:6px;padding-top:6px;border-top:1px solid rgba(15,23,42,.08)}
+  .ytChapters{display:flex;flex-direction:column;gap:3px;overflow-y:auto;margin-top:6px;padding-top:6px;border-top:1px solid rgba(15,23,42,.08)}
   .ytCh{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:8px;padding:6px 8px;
     background:rgba(241,245,249,.7);color:#1e293b;font-size:11.5px;text-align:left;cursor:pointer}
   .ytCh.on{background:#fee2e2;color:#b91c1c;font-weight:700}
@@ -237,7 +237,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v064</div>
+    <div id="verBadge">v065</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -2451,7 +2451,11 @@ function bindUI() {
     const prevMax = d2.style.maxHeight, prevTr = d2.style.transition;
     d2.style.transition = 'none';
     d2.style.maxHeight = 'none';
-    const h = Math.min(Math.round(window.innerHeight * 0.42), Math.max(80, d2.scrollHeight));
+    const curPanelH = panelEl ? panelEl.getBoundingClientRect().height : 160;
+    const curDetH = d2.getBoundingClientRect().height || 0;
+    const baseChromeH = Math.max(100, curPanelH - curDetH);
+    const maxAllowedDetH = Math.max(80, Math.round(window.innerHeight * 0.70) - baseChromeH - 12);
+    const h = Math.min(maxAllowedDetH, Math.max(80, d2.scrollHeight));
     d2.style.maxHeight = prevMax;
     d2.style.transition = prevTr;
     return h;
