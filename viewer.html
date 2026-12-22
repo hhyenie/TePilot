@@ -133,7 +133,10 @@
   .summaryBtn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;
     color:#0f172a;padding:4px 2px;cursor:pointer;text-align:left}
   .summaryBtn .chev{display:none}
-  .details2{padding:2px 2px 4px}
+  .details2{padding:0 2px;overflow:hidden;max-height:0;opacity:0;
+    transition:max-height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
+  .details2.open{opacity:1;padding:2px 2px 4px}
+  .details2.dragging{transition:none!important}
   .metaRow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}
   .title2{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .time2{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -228,7 +231,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v059</div>
+    <div id="verBadge">v060</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -333,7 +336,7 @@
         <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
           <span class="title2" id="tt2"></span>
         </button>
-        <div id="details2" class="details2" hidden>
+        <div id="details2" class="details2">
           <div class="metaRow"><div class="time2" id="tm2"></div></div>
           <div class="route2" id="rt2"></div>
           <div class="stats2" id="st2"></div>
@@ -2420,24 +2423,57 @@ function bindUI() {
   };
   $('setTop').addEventListener('click', () =>
     toggleSet($('setTop'), $(state.mode === '3d' ? 'setDrawer3' : 'setDrawer2')));
+  const d2 = $('details2');
+  let d2Open = false;
+  const measureDetails2 = () => {
+    if (!d2) return 0;
+    const prevMax = d2.style.maxHeight, prevTr = d2.style.transition;
+    d2.style.transition = 'none';
+    d2.style.maxHeight = 'none';
+    const h = Math.min(Math.round(window.innerHeight * 0.42), Math.max(80, d2.scrollHeight));
+    d2.style.maxHeight = prevMax;
+    d2.style.transition = prevTr;
+    return h;
+  };
   const setDetails2Open = open => {
-    const d = $('details2');
-    if (!d) return;
-    d.hidden = !open;
-    const exp = open ? 'true' : 'false';
+    if (!d2) return;
+    d2Open = !!open;
+    d2.classList.remove('dragging');
+    const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
     if ($('sheetHandle')) $('sheetHandle').setAttribute('aria-expanded', exp);
-    if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
+    if (d2Open) {
+      const targetH = measureDetails2();
+      d2.classList.add('open');
+      requestAnimationFrame(() => { d2.style.maxHeight = targetH + 'px'; d2.style.opacity = '1'; });
+    } else {
+      d2.classList.remove('open');
+      d2.style.maxHeight = '0px';
+      d2.style.opacity = '0';
+    }
+    if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
   };
-  $('summary2').addEventListener('click', () => setDetails2Open($('details2').hidden));
+  $('summary2').addEventListener('click', () => setDetails2Open(!d2Open));
   const sh = $('sheetHandle');
-  if (sh) {
-    let startY = 0, tracking = false, pid = null;
+  if (sh && d2) {
+    let startY = 0, startH = 0, maxH = 220, tracking = false, pid = null, lastDy = 0;
     sh.addEventListener('pointerdown', e => {
       if (state.mode !== '2d') return;
-      tracking = true; pid = e.pointerId; startY = e.clientY;
+      tracking = true; pid = e.pointerId; startY = e.clientY; lastDy = 0;
+      maxH = measureDetails2();
+      startH = d2Open ? (d2.getBoundingClientRect().height || maxH) : 0;
       sh.classList.add('active');
+      d2.classList.add('dragging');
       try { sh.setPointerCapture(pid); } catch { /* noop */ }
+    });
+    sh.addEventListener('pointermove', e => {
+      if (!tracking || (pid !== null && e.pointerId !== pid)) return;
+      lastDy = e.clientY - startY;
+      const h = Math.max(0, Math.min(maxH, startH - lastDy));
+      const ratio = maxH > 0 ? h / maxH : 0;
+      d2.style.maxHeight = h.toFixed(1) + 'px';
+      d2.style.opacity = ratio.toFixed(3);
+      d2.classList.toggle('open', h > 8);
     });
     const finishDrag = e => {
       if (!tracking || (pid !== null && e.pointerId !== pid)) return;
@@ -2445,14 +2481,19 @@ function bindUI() {
       sh.classList.remove('active');
       const dy = e.clientY - startY;
       pid = null;
-      if (dy < -24) setDetails2Open(true);
-      else if (dy > 24) setDetails2Open(false);
-      else if (Math.abs(dy) < 10) setDetails2Open($('details2').hidden);
+      if (Math.abs(dy) < 8) {
+        setDetails2Open(!d2Open);
+      } else {
+        const curH = Math.max(0, Math.min(maxH, startH - dy));
+        if (dy < -28) setDetails2Open(true);
+        else if (dy > 28) setDetails2Open(false);
+        else setDetails2Open(curH > maxH * 0.45);
+      }
     };
     sh.addEventListener('pointerup', finishDrag);
     sh.addEventListener('pointercancel', finishDrag);
     sh.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetails2Open($('details2').hidden); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetails2Open(!d2Open); }
     });
   }
   $('exTop').addEventListener('click', () => {
