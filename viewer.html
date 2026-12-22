@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v119</div>
+    <div id="verBadge">v120</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -5035,7 +5035,7 @@ async function preloadMap(onProgress, steps = 12) {
   // 재생 시작 시점 화면을 캡처해 멈춘 것처럼 보여주고, 자동차 로딩 모달을 띄웁니다.
   const fz = document.getElementById('freezeImg');
   try { if (fz) { fz.src = cv.toDataURL('image/jpeg', 0.85); fz.style.display = 'block'; } } catch { /* noop */ }
-  if (window.showLoadOverlay) window.showLoadOverlay('지도 불러오는 중… 0%', false);
+  if (!state.exporting && window.showLoadOverlay) window.showLoadOverlay('지도 불러오는 중… 0%', false);
   const pw = document.getElementById('ldProgWrap'); if (pw) pw.hidden = false;
   for (let i = 0; i <= steps; i++) {
     state.t = state.timeline.duration * i / steps;
@@ -5049,8 +5049,10 @@ async function preloadMap(onProgress, steps = 12) {
   }
   state.t = keepT;
   drawML();
-  if (fz) fz.style.display = 'none';
-  if (window.hideLoadOverlay) window.hideLoadOverlay(false);
+  if (!state.exporting) {
+    if (fz) fz.style.display = 'none';
+    if (window.hideLoadOverlay) window.hideLoadOverlay(false);
+  }
   await waitMapIdle(900);
 }
 async function preloadActive(onProgress, steps) {
