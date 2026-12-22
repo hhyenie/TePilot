@@ -633,10 +633,14 @@ const PURE = (() => {
     if (at == null || t < at) return { visible: false, alpha: 0, scale: 0.6 };
     const f = Math.min(1, (t - at) / 0.45);
     const finalView = t >= tl.outroStart;
-    // 방금 도착해 정차 중일 때만 또렷하게, 다음 구간 주행이 시작되면 옅어짐
-    const isLatest = i === st.arrived - 1 && st.phase !== 'drive';
-    return { visible: true,
-             alpha: (finalView || isLatest ? 1 : 0.55) * Math.min(1, f * 1.6),
+    // 도착 후 잠깐 또렷하게 보였다가 서서히 사라짐 (최종 전체 화면에서는 유지)
+    const k = Math.max(0.4, tl.duration / 10);
+    const elapsed = t - at;
+    const fade = finalView ? 1
+      : elapsed <= 0.9 * k ? 1
+      : Math.max(0, 1 - (elapsed - 0.9 * k) / (1.3 * k));
+    return { visible: fade > 0.01,
+             alpha: fade * Math.min(1, f * 1.6),
              scale: 0.6 + 0.4 * easeOutBack(f) };
   }
 
@@ -890,8 +894,9 @@ const PURE = (() => {
       const f = drivenFrac(i);
       if (f > 0) driven.push(decimate(drivenCoords(seg, f)));
     });
-    journey.connectors.forEach(c => {
-      if (c) conn.push([[c.from.lng, c.from.lat], [c.to.lng, c.to.lat]]);
+    journey.connectors.forEach((c, i) => {
+      if (c && (st.arrived > i || st.phase === 'outro' || st.phase === 'hold'))
+        conn.push([[c.from.lng, c.from.lat], [c.to.lng, c.to.lat]]);
     });
     const fc = lines => ({ type: 'FeatureCollection', features: lines.length
       ? [{ type: 'Feature', properties: {},
@@ -1576,9 +1581,10 @@ function drawRaster() {
     g.restore();
   };
   // 전체 경로 옅게 → 점선 연결 → 지나온 경로 (그림자 + 단색 빨강)
-  J.segs.forEach(seg => strokeSeg(seg, 1, routeW * 0.8, 'rgba(224,35,28,0.16)'));
-  J.connectors.forEach(conn => {
-    if (!conn) return;
+  if (st.phase === 'intro' || st.phase === 'outro' || st.phase === 'hold')
+    J.segs.forEach(seg => strokeSeg(seg, 1, routeW * 0.8, 'rgba(224,35,28,0.16)'));
+  J.connectors.forEach((conn, ci) => {
+    if (!conn || !(st.arrived > ci || st.phase === 'outro' || st.phase === 'hold')) return;
     const a = toScene(conn.from), b = toScene(conn.to);
     g.save();
     g.strokeStyle = 'rgba(90,95,105,0.8)'; g.lineWidth = routeW * 0.62;
@@ -1723,7 +1729,8 @@ if (carImgReady) {
   // 스프라이트는 방위각별 3D 렌더링이라 지도 방위각으로 프레임을 고릅니다.
   const deg = st.car.heading * 180 / Math.PI;
   const pos = (((deg / 10) % 36) + 36) % 36;
-  const idx0 = Math.round(pos) % 36, idx1 = idx0, frac = 0;
+  const idx0 = Math.round(pos) % 36;
+  const residual = (pos - Math.round(pos)) * 10 * Math.PI / 180;
   const frame = carImg.naturalWidth / 6;
   const size = carLen * 1.42;
   const drawFrame = (idx, alpha) => {
@@ -1732,9 +1739,13 @@ if (carImgReady) {
     ctx.drawImage(carImg, (idx % 6) * frame, Math.floor(idx / 6) * frame,
                   frame, frame, carS.x - size / 2, carS.y - size / 2, size, size);
   };
+  ctx.save();
+  ctx.translate(carS.x, carS.y);
+  ctx.rotate(residual);
+  ctx.translate(-carS.x, -carS.y);
   drawFrame(idx0, 1);
+  ctx.restore();
   ctx.filter = 'none';
-  if (frac > 0.02) drawFrame(idx1, frac);
   ctx.globalAlpha = 1;
 } else {
   ctx.translate(carS.x, carS.y);
@@ -1770,7 +1781,24 @@ J.segs.forEach((seg, i) => {
 // 거리 배지: 주행 중 정수 km, 차 왼쪽 아래 (화면 안으로 클램프)
 const outroFrac = st.phase === 'outro' ? st.frac : st.phase === 'hold' ? 1 : 0;
 if (st.phase !== 'hold') {
-  const text = PURE.badgeText(st.distKm) + 'km';
+  const clockTxt = (() => {
+    const seg = J.segs[st.segIdx];
+    const trip = seg && seg.trip;
+    const m = /^(\d{1,2}):(\d{2})/.exec((trip && trip.time) || '');
+    if (!m) return '';
+    let durMin = trip.durMin;
+    if (durMin == null) {
+      const e = /^(\d{1,2}):(\d{2})/.exec(trip.et || '');
+      if (!e) return '';
+      durMin = (+e[1] * 60 + +e[2]) - (+m[1] * 60 + +m[2]);
+      if (durMin < 0) durMin += 1440;
+    }
+    const frac = st.phase === 'intro' ? 0 : st.phase === 'outro' || st.phase === 'hold' ? 1 : st.segFrac;
+    const cur = (+m[1] * 60 + +m[2] + durMin * frac) % 1440;
+    return ' · ' + String(Math.floor(cur / 60)).padStart(2, '0') + ':' +
+           String(Math.floor(cur % 60)).padStart(2, '0');
+  })();
+  const text = PURE.badgeText(st.distKm) + 'km' + clockTxt;
   const fs = 30 * unit;
   ctx.font = `800 ${fs}px sans-serif`;
   const w = ctx.measureText(text).width + 30 * unit, h = fs + 20 * unit;
@@ -2029,8 +2057,12 @@ function drawML() {
   const map = state.ml.map, J = state.journey, tl = state.timeline;
   const { W: vW, H: vH } = viewSize();
   const st = PURE.stateAt(J, tl, state.t);
-  const cam = PURE.cameraAt(J, tl, st, state.views, vW, vH,
+  let cam = PURE.cameraAt(J, tl, st, state.views, vW, vH,
                             { pxScale: 0.5, zoomOffset: -1 });
+  if (state.track === false && !state.exporting) {
+    if (!state.frozenCam) state.frozenCam = cam;
+    cam = state.frozenCam;
+  } else state.frozenCam = null;
   const pitch = PURE.pitchAt(st, tl, $('tilt').checked);
   // 주행 중 차가 화면 아래쪽(~58%)에 오도록 위쪽 패딩을 줍니다.
   const followWeight = st.phase === 'intro'
@@ -2650,6 +2682,8 @@ function embedStateMsg() {
     duration: state.timeline ? state.timeline.duration : 0,
     zoomAdj: state.zoomAdj ?? 0,
     fitAdj: state.fitAdj ?? 0,
+    followZoom: state.views ? Math.round((state.views.followZoom - (state.zoomAdj || 0)) * 10) / 10 : null,
+    fitZoom: state.views ? Math.round((state.views.fit.zoom - (state.fitAdj || 0)) * 10) / 10 : null,
     carSize: Math.round((state.carScale ?? 1) * 100),
     tilt: $('tilt').checked,
     terrain: $('terrain').checked,
@@ -2719,6 +2753,7 @@ function embedTripsFromMessage(list) {
       from: String(raw.from ?? raw.a ?? raw.aa ?? ''),
       to: String(raw.to ?? raw.b ?? raw.ba ?? ''),
       km: isFinite(km) && km > 0 ? km : null,
+      et: String(raw.et ?? ''), durMin: isFinite(+raw.durMin) ? +raw.durMin : null,
       computedKm: cum[cum.length - 1], points: pts, selected: true
     });
   }
@@ -2731,7 +2766,7 @@ function embedOnMessage(ev) {
   if (!embedOriginAllowed(ev.origin)) return;
   const d = ev.data;
   if (!d || typeof d !== 'object' || typeof d.type !== 'string' || !d.type.startsWith('tepilot:')) return;
-  if (state.exporting) return; // 저장 중에는 패널 조작/리사이즈 메시지를 무시합니다
+  if (state.exporting && d.type !== 'tepilot:cancelExport') return; // 저장 중에는 패널 조작/리사이즈 메시지를 무시합니다
   switch (d.type) {
     case 'tepilot:loadTrips': {
       const trips = embedTripsFromMessage(d.trips);
@@ -2779,6 +2814,10 @@ function embedOnMessage(ev) {
         $('carSize').value = String(cs);
         state.carScale = cs / 100;
         $('carSizeVal').textContent = cs + '%';
+      }
+      if (typeof d.track === 'boolean') {
+        state.track = d.track;
+        if (!d.track) state.frozenCam = null; // 다음 draw에서 현재 카메라를 고정
       }
       if (typeof d.mapStyle === 'string' && ['liberty', 'bright', 'positron'].includes(d.mapStyle) && d.mapStyle !== state.ml.styleName) {
         $('mapStyle').value = d.mapStyle;

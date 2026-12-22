@@ -264,7 +264,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v093</div>
+    <div id="verBadge">v094</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -414,11 +414,11 @@
         <div id="setDrawer3" class="setDrawer" hidden>
           <div class="zGrid">
             <div class="zRow">
-              <label for="za3">주행 줌<b id="zv3">기본</b></label>
+              <label for="za3">주행 줌<b id="zv3">-</b></label>
               <input id="za3" type="range" min="-30" max="60" step="1" value="0">
             </div>
             <div class="zRow">
-              <label for="fa3">전체 경로 줌<b id="fv3">기본</b></label>
+              <label for="fa3">전체 경로 줌<b id="fv3">-</b></label>
               <input id="fa3" type="range" min="-15" max="15" step="1" value="0">
             </div>
           </div>
@@ -1439,8 +1439,9 @@ function play2D() {
 }
 function updateTrackBtn() {
   const b = $('tr2');
-  b.classList.toggle('on', state.track);
-  b.setAttribute('aria-pressed', state.track ? 'true' : 'false');
+  const on = state.mode === '3d' ? state.track3 !== false : state.track;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
 /* ================= 평면모드 MP4 저장 (재생 화면과 동일하게 통일) =================
@@ -2111,7 +2112,7 @@ function ensureFrame() {
   $('threeLoading').textContent = '입체 모드 불러오는 중…';
   $('threeFrame').style.opacity = '0';
   fr.addEventListener('load', () => { if (window.__attachUiToggleFrame) window.__attachUiToggleFrame(); });
-  fr.src = 'index.html?embed=1&v=92';
+  fr.src = 'index.html?embed=1&v=94';
   clearTimeout(state.frameTimer);
   state.frameTimer = setTimeout(() => {
     if (state.frame && !state.frameReady) {
@@ -2139,7 +2140,7 @@ function sendTripsTo3D(force) {
     trips: state.trips.map(t => ({
       id: t.id, dateKey: t.dt, time: t.st,
       from: t.aa || t.a, to: t.ba || t.b,
-      km: t.k, route: t.enc
+      km: t.k, route: t.enc, et: t.et, durMin: t.d
     })),
     selectedIds: state.selectedIds ? sel.map(t => t.id) : null,
     duration: state.dur3 || undefined
@@ -2198,8 +2199,11 @@ function update3DPanel(st) {
     if (pz) state.pendingZoom3 = null;
     if (!state.dragging3d.za) $('za3').value = String(Math.round((st.zoomAdj ?? 0) * 10));
     if (!state.dragging3d.fa) $('fa3').value = String(Math.round((st.fitAdj ?? 0) * 10));
-    $('zv3').textContent = fmtAdj(st.zoomAdj ?? 0);
-    $('fv3').textContent = fmtAdj(st.fitAdj ?? 0);
+    state.baseZoom3 = st.followZoom; state.baseFit3 = st.fitZoom;
+    $('zv3').textContent = st.followZoom != null
+      ? (st.followZoom + (st.zoomAdj ?? 0)).toFixed(1) : fmtAdj(st.zoomAdj ?? 0);
+    $('fv3').textContent = st.fitZoom != null
+      ? (st.fitZoom + (st.fitAdj ?? 0)).toFixed(1) : fmtAdj(st.fitAdj ?? 0);
   }
   $('tilt3').checked = !!st.tilt;
   $('terr3').checked = !!st.terrain;
@@ -2253,8 +2257,8 @@ function sendZoom3() {
     const za = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number($('za3').value) / 10));
     const fa = Math.max(FIT_MIN, Math.min(FIT_MAX, Number($('fa3').value) / 10));
     state.pendingZoom3 = { za, fa, until: performance.now() + 3000 };
-    $('zv3').textContent = fmtAdj(za);
-    $('fv3').textContent = fmtAdj(fa);
+    $('zv3').textContent = state.baseZoom3 != null ? (state.baseZoom3 + za).toFixed(1) : fmtAdj(za);
+    $('fv3').textContent = state.baseFit3 != null ? (state.baseFit3 + fa).toFixed(1) : fmtAdj(fa);
     postTo3D({ type: 'tepilot:setZoom', zoomAdj: za, fitAdj: fa });
   });
 }
@@ -2347,7 +2351,8 @@ function setMode(mode, opts = {}) {
   // 단일 공통 패널: 평면·입체 모두 #pane2d를 그대로 공유하고 모드별 전용 버튼만 표시/숨김
   $('pane2d').hidden = false;
   $('pane3d').hidden = true;
-  if ($('tr2')) $('tr2').hidden = mode === '3d';
+  if ($('tr2')) $('tr2').hidden = false;
+  updateTrackBtn();
   if ($('set3dOnly')) $('set3dOnly').hidden = mode !== '3d';
   if (mode === '3d') {
     pause2D();
@@ -2566,6 +2571,12 @@ function bindUI() {
     }
   });
   $('tr2').addEventListener('click', () => {
+    if (state.mode === '3d') {
+      state.track3 = state.track3 === false ? true : false;
+      updateTrackBtn();
+      postTo3D({ type: 'tepilot:setOpts', track: state.track3 });
+      return;
+    }
     state.track = !state.track;
     updateTrackBtn();
     if (state.track && state.car && (state.playing || (state.p > 0 && state.p < 1))) {
