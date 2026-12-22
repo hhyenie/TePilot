@@ -264,7 +264,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v094</div>
+    <div id="verBadge">v095</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -828,7 +828,33 @@ function autoZoom2D(km) {
   if ($('za2')) $('za2').value = String(Math.round(absZ * 10));
   if ($('fa2')) $('fa2').value = String(Math.round((Number(state.fitAdj) || 0) * 10));
   if ($('zv2')) $('zv2').textContent = absZ.toFixed(1);
-  if ($('fv2')) $('fv2').textContent = fmtAdj(Number(state.fitAdj) || 0);
+  if ($('fv2')) $('fv2').textContent = fitAbsLabel2D();
+}
+function fitAbsLabel2D() {
+  try {
+    const sel = selectedTrips();
+    if (sel.length && state.map) return fitZoom2D(selBounds(sel)).toFixed(1);
+  } catch { /* noop */ }
+  return fmtAdj(Number(state.fitAdj) || 0);
+}
+function syncZoomSliders() {
+  // 공통 패널 슬라이더를 현재 모드 값으로 표시 (둘 다 절대 줌)
+  if (state.mode === '3d') {
+    if (state.baseZoom3 != null) {
+      const absZ = state.baseZoom3 + (state.zoomAdj3 ?? 0);
+      $('za2').value = String(Math.round(absZ * 10));
+      $('zv2').textContent = absZ.toFixed(1);
+    }
+    $('fa2').value = String(Math.round((state.fitAdj3 ?? 0) * 10));
+    $('fv2').textContent = state.baseFit3 != null
+      ? (state.baseFit3 + (state.fitAdj3 ?? 0)).toFixed(1) : fmtAdj(state.fitAdj3 ?? 0);
+  } else {
+    const absZ = Math.max(7, Math.min(18, baseFollowZoom2D() + (state.zoomAdj || 0)));
+    $('za2').value = String(Math.round(absZ * 10));
+    $('zv2').textContent = absZ.toFixed(1);
+    $('fa2').value = String(Math.round((Number(state.fitAdj) || 0) * 10));
+    $('fv2').textContent = fitAbsLabel2D();
+  }
 }
 function applyFit2D(animate) {
   const sel = selectedTrips();
@@ -2200,6 +2226,8 @@ function update3DPanel(st) {
     if (!state.dragging3d.za) $('za3').value = String(Math.round((st.zoomAdj ?? 0) * 10));
     if (!state.dragging3d.fa) $('fa3').value = String(Math.round((st.fitAdj ?? 0) * 10));
     state.baseZoom3 = st.followZoom; state.baseFit3 = st.fitZoom;
+    state.zoomAdj3 = st.zoomAdj ?? 0; state.fitAdj3 = st.fitAdj ?? 0;
+    if (state.mode === '3d') syncZoomSliders();
     $('zv3').textContent = st.followZoom != null
       ? (st.followZoom + (st.zoomAdj ?? 0)).toFixed(1) : fmtAdj(st.zoomAdj ?? 0);
     $('fv3').textContent = st.fitZoom != null
@@ -2354,6 +2382,7 @@ function setMode(mode, opts = {}) {
   if ($('tr2')) $('tr2').hidden = false;
   updateTrackBtn();
   if ($('set3dOnly')) $('set3dOnly').hidden = mode !== '3d';
+  syncZoomSliders();
   if (mode === '3d') {
     pause2D();
     if (!state.frameReady || !state.mlReadySeen) {
@@ -2610,8 +2639,15 @@ function bindUI() {
   const za2 = $('za2'), fa2 = $('fa2');
   za2.addEventListener('input', () => {
     const absZ = Math.max(7, Math.min(18, Number(za2.value) / 10));
-    state.zoomAdj = absZ - baseFollowZoom2D();
     $('zv2').textContent = absZ.toFixed(1);
+    if (state.mode === '3d') {
+      if (state.baseZoom3 != null) {
+        state.zoomAdj3 = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, absZ - state.baseZoom3));
+        postTo3D({ type: 'tepilot:setZoom', zoomAdj: state.zoomAdj3, fitAdj: state.fitAdj3 ?? 0 });
+      }
+      return;
+    }
+    state.zoomAdj = absZ - baseFollowZoom2D();
     if (state.car && (state.playing || (state.p > 0 && state.p < 1))) {
       state.progZoom = true;
       try { state.map.setView(state.car.getLatLng(), followZoom2D(), { animate: false }); }
@@ -2619,8 +2655,15 @@ function bindUI() {
     }
   });
   fa2.addEventListener('input', () => {
-    state.fitAdj = Math.max(FIT_MIN, Math.min(FIT_MAX, Number(fa2.value) / 10));
-    $('fv2').textContent = fmtAdj(state.fitAdj);
+    const adj = Math.max(FIT_MIN, Math.min(FIT_MAX, Number(fa2.value) / 10));
+    if (state.mode === '3d') {
+      state.fitAdj3 = adj;
+      $('fv2').textContent = state.baseFit3 != null ? (state.baseFit3 + adj).toFixed(1) : fmtAdj(adj);
+      postTo3D({ type: 'tepilot:setZoom', zoomAdj: state.zoomAdj3 ?? 0, fitAdj: adj });
+      return;
+    }
+    state.fitAdj = adj;
+    $('fv2').textContent = fitAbsLabel2D();
     if (!state.playing) applyFit2D(false);
   });
   const cs2 = $('cs2'), cs3 = $('cs3');
