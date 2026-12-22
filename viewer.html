@@ -215,7 +215,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v052</div>
+    <div id="verBadge">v053</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1263,15 +1263,7 @@ function clearAutoHide2D() {
 }
 function scheduleAutoHide2D() {
   clearAutoHide2D();
-  if (!state.playing || state.mode !== '2d') return;
-  const setOpen = $('setDrawer2') && !$('setDrawer2').hidden;
-  const detOpen = $('details2') && !$('details2').hidden;
-  if (setOpen || detOpen || state.scrubbing2) return;
-  state.autoHideTimer = setTimeout(() => {
-    if (state.playing && state.mode === '2d' && !state.scrubbing2) {
-      document.body.classList.add('uiHidden');
-    }
-  }, 3000);
+  // 자동 숨김 비활성화: 사용자가 지도를 직접 탭할 때만 숨김/표시 토글
 }
 function fmtYtSec(sec) {
   const s = Math.max(0, Math.round(sec));
