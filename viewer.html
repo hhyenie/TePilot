@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v036</div>
+    <div id="verBadge">v037</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -937,6 +937,17 @@ function build2DTimeline() {
   state.hSm = null;
   autoZoom2D(state.totalKm2);
 }
+// 구간 이징: 출발·기점 도착·최종 도착에서 더 오래 느리게 (smootherstep)
+function segEase(local) {
+  const x = Math.max(0, Math.min(1, local));
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+// 출발·기점·도착 근처에서 추가로 확대하는 줌 보정
+function stopZoomBoost(local) {
+  const edge = Math.min(local, 1 - local);
+  if (edge >= 0.18) return 0;
+  return 1.3 * (0.5 + 0.5 * Math.cos(Math.PI * edge / 0.18));
+}
 function posAtSegs(segs, u) {
   segs = segs || [];
   if (!segs.length) return null;
@@ -946,7 +957,7 @@ function posAtSegs(segs, u) {
   const seg = segs[idx];
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
-  const e = 0.5 - 0.5 * Math.cos(Math.PI * local);
+  const e = segEase(local);
   const t = seg.trip;
   const pt = pointAtDist(t.points, t.cum, t.computedKm * e);
   const km = seg.kmStart + t.displayKm * e;
@@ -1014,7 +1025,7 @@ function rawHeadingAtSegs(segs, u) {
   const seg = segs[idx], t = seg.trip;
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
-  const e = 0.5 - 0.5 * Math.cos(Math.PI * local);
+  const e = segEase(local);
   return headingOfTripKm(t, (t.computedKm || 0) * e);
 }
 function rawHeading2At(u) { return rawHeadingAtSegs(state.segs2, u); }
@@ -1084,7 +1095,7 @@ function draw2D(u) {
     if (u >= seg.to - 1e-12) lr.driven.setLatLngs(lr.trip.points);
     else if (u > seg.from) {
       const local = (u - seg.from) / Math.max(1e-9, seg.to - seg.from);
-      const e = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, local)));
+      const e = segEase(local);
       lr.driven.setLatLngs(partialCoords(lr.trip.points, lr.trip.cum, lr.trip.computedKm * e));
     } else lr.driven.setLatLngs([]);
   });
@@ -1108,7 +1119,7 @@ function draw2D(u) {
     // 재생 중에만 차량을 추적합니다. 재생이 끝나 전체 경로로 복귀 중이거나
     // 도착점(u>=1)에 도달한 뒤에는 절대 setView로 도착점을 끌어당기지 않습니다.
     if (state.track && !state.returning && (state.playing || (u > 0 && u < 1)) && !state.zooming) {
-      state.map.setView(st.pt, followZoom2D(), { animate: false });
+      state.map.setView(st.pt, followZoom2D() + stopZoomBoost(st.local), { animate: false });
     }
   }
   updateLabelVisibility2D(u, false);
@@ -1258,7 +1269,7 @@ function ex2FrameAt(snap, t) {
               snap.fitC[1] + (startLL[1] - snap.fitC[1]) * k];
     zoom = snap.fitZ + (snap.followZ - snap.fitZ) * k;
   } else if (t < outroZoomStart) {
-    center = pos.pt; zoom = snap.followZ;
+    center = pos.pt; zoom = snap.followZ + stopZoomBoost(pos.local);
   } else if (t < outroZoomStart + EX2.OUTRO_ZOOM) {
     const k = ex2Ease((t - outroZoomStart) / EX2.OUTRO_ZOOM);
     center = [endLL[0] + (snap.fitC[0] - endLL[0]) * k,
