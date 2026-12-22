@@ -232,6 +232,7 @@ padding:11px 12px;font-size:14px;outline:none}
 
   /* ── 출발 전환 영상 ── */
   var vid = $('departVid');
+  try { vid.muted = true; } catch (e) {}
   var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function reduced() { return !!(mqReduce && mqReduce.matches); }
   var videoState = 'idle'; /* idle | requested | playing | ended | failed | skipped */
@@ -247,6 +248,7 @@ padding:11px 12px;font-size:14px;outline:none}
   function videoFail() {
     if (videoState !== 'requested' && videoState !== 'playing') return;
     videoState = 'failed';
+    try { vid.pause(); } catch (e) {}
     vid.classList.remove('show');
     settleVideo();
   }
