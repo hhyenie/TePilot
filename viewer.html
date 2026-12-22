@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v134</div>
+    <div id="verBadge">v135</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3548,9 +3548,12 @@ const PURE = (() => {
   const smootherstep = t => { t = Math.max(0, Math.min(1, t)); return t ** 3 * (t * (t * 6 - 15) + 10); };
   const easeSine = t => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, t)))) / 2;
   function buildTimeline(journey, duration) {
-    // 참고 영상 비율: 와이드 유지 → 줌인 → 주행 → 줌아웃 → 마무리 유지
-    const wideHold = duration * 0.04, introEnd = duration * 0.11;
-    const outro = duration * 0.17, hold = duration * 0.05;
+    // 기준 영상(10.6초) 프레임 타이밍: 즉시 줌인 1.7초 → 주행 → 줌아웃 1.3초 → 정지 1.3초
+    const ref = Math.abs(duration - 10.6) < 0.01;
+    const wideHold = ref ? 0 : duration * 0.04;
+    const introEnd = ref ? 1.7 : duration * 0.11;
+    const outro = ref ? 1.3 : duration * 0.17;
+    const hold = ref ? 1.3 : duration * 0.05;
     const bodyEnd = duration - outro - hold;
     const body = bodyEnd - introEnd;
     const n = journey.segs.length;
