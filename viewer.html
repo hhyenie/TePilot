@@ -275,7 +275,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v126</div>
+    <div id="verBadge">v127</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -867,12 +867,12 @@ function initMap() {
 }
 function clampZoom2D(z) { return Math.max(3, Math.min(18, z)); }
 function baseFollowZoom2D() {
-  // 전체 경로의 가로·세로 폭과 실제 화면 비율이 반영된 맞춤 줌(fitZoom) + 1.5를 기준으로 사용
+  // 전체 경로의 가로·세로 폭과 실제 화면 비율이 반영된 맞춤 줌(fitZoom) + 0.6(약 1.5배 확대)을 기준으로 사용
   const sel = selectedTrips();
   if (sel.length && state.map) {
     try {
       const fitZ = state.map.getBoundsZoom(selBounds(sel), false, L.point(100, 100));
-      return Math.max(8.5, Math.min(15.8, fitZ + 1.5));
+      return Math.max(8.5, Math.min(15.8, fitZ + 0.6));
     } catch { /* fallback below */ }
   }
   const km = Math.max(1, state.totalKm2 || 0);
@@ -890,7 +890,7 @@ function fitZoom2D(bounds) {
   return clampZoom2D(base + (Number(state.fitAdj) || 0));
 }
 function autoZoom2D(km) {
-  // 가로·세로 폭 기반 fitZoom + 1.5를 계산해 슬라이더에 실제 절대 줌 값을 바로 표시
+  // 가로·세로 폭 기반 fitZoom + 0.6을 계산해 슬라이더에 실제 절대 줌 값을 바로 표시
   state.zoomAdj = 0; // fitAdj(전체 경로 줌 조정)는 구간을 바꿔도 유지
   const absZ = Math.max(7, Math.min(18, Math.round(baseFollowZoom2D() * 10) / 10));
   if ($('za2')) $('za2').value = String(Math.round(absZ * 10));
