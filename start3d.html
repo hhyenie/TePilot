@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="운전 시작">
+<meta name="application-name" content="운전 시작">
+<meta name="format-detection" content="telephone=no">
+<title>운전을 시작합니다 · TePilot</title>
+<link rel="icon" type="image/png" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAEGklEQVR42u3csU4bQRSFYfsySMiN6ZAo0xDx/g+TNOnTUSEkFDkVaRIc29jszJnv74Hde/89PmvsXW+297tVB1zf3K4wLq8vT10cRyMwLrHPpQRvJMald/2ZcjcSI0nuRmQsIfelxG5ERpLYRWb0dDPZRUITGb2kdZEZSWldZEaS1I3ISKogRWYkpXWRGUlSF5mRJHUZF5Koc18hwJIpXWRGktRFZiRJrUNjjg4tnTFiSheZkSS1yoHsyiGdMXJKS2jkJrR0xugpLaGR3aGBCKHVDSTUDgkNlQPoWmh1Aym1Q0IjimYE5+P75tfJP/vwfGWAhB5P3GN/J9GPY729e9wZwzISS3EJPZ3E7x0PuQk9pMTkJnS0yPuOndiEHlpkYhM6UmRiTyx0ssjEnuw/hTPJPOt5NwuV1hKazOZBaMszF5XDwlSQuROazHPPqywHSXMrS0HS/MoykDTHsgQkzbMMH0lzLUNH0nzLsJE0Z48xQBTDCS2dzTtGaDKbe4zQZDZ/HRo6tHTAyHsoQ0TSPlQOqBzSQEoTGphZaOkspSU0JLSr/zDufnxjywB7ktBHSk1sCR3XnUnd774ktLSW0CA2oUPqBrH73puE1q8lNKQ1oYPrBrH72Z+EJraEhn5N6Mnqxoxp3cMeJTSxJTSITWjo14SW1iA0sQk9950xsXP2KaH1awkNaU1oEJvQIDah9WtCQ1oTGsTujkaDHH5++Tr9DAhNZJUDZJbQIDKhQWRCE1mHBpkl9Fl4eL7yEdIgkR+er1QOSGRCExk6NJklNIhMaBB5YqFneqcjWeSl3+HQocksoUFkQk9aO2YSuYe6IaGJHIcOTWaVQ+0gco91Q+UgsoQGkXXoQV++yDzeviQ0kaNYb+8edz0emA/9S+eIygFECj1Cl5bOhAbmFVpK24uEhoSWBkjZRxkikvagckDlkA7SmdCkJjOhSW3eOjR0aKmBjDmXYSNpvmXoSJprGT6S5lmWgKQ5lmUgaX5lKUiaW1kOmZNoyUvyRdv5LvyyNDIT2vLMQ+VQQYgsoS3VeUtoaT3vBTzts+2SxZ75vmH6hzUmie0GmNARYhOZ0AfJ0bPcJP436832fnd9c2sS/6EHuUm8n9eXJwnde3KTWOVYTLKPiE5cQuu1+It66x7A6P35j9BAVEIDcUKrHRi9bkhoqBzAMEKrHRi5bkho5FcOKY1R01lCY46bQimNEdN5b0KTGqPJrHJgjsohpTFiOh+U0KTGKDIfXDlIjRFk1qExV4eW0hgpnY9OaFKjZ5lPqhykRq8yr1Ynfkn27Q95ngd6EfksN4XSGj3J/GGhSY2eZD65cqgg6E3ksyW0tEZPzrRLHaC0xhLh1y59wMTGZ76Kt888AXKT+NK0pU6M3CQeXuh9J0xwAp+D3z7jA4SphIWfAAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAEGklEQVR42u3csU4bQRSFYfsySMiN6ZAo0xDx/g+TNOnTUSEkFDkVaRIc29jszJnv74Hde/89PmvsXW+297tVB1zf3K4wLq8vT10cRyMwLrHPpQRvJMald/2ZcjcSI0nuRmQsIfelxG5ERpLYRWb0dDPZRUITGb2kdZEZSWldZEaS1I3ISKogRWYkpXWRGUlSF5mRJHUZF5Koc18hwJIpXWRGktRFZiRJrUNjjg4tnTFiSheZkSS1yoHsyiGdMXJKS2jkJrR0xugpLaGR3aGBCKHVDSTUDgkNlQPoWmh1Aym1Q0IjimYE5+P75tfJP/vwfGWAhB5P3GN/J9GPY729e9wZwzISS3EJPZ3E7x0PuQk9pMTkJnS0yPuOndiEHlpkYhM6UmRiTyx0ssjEnuw/hTPJPOt5NwuV1hKazOZBaMszF5XDwlSQuROazHPPqywHSXMrS0HS/MoykDTHsgQkzbMMH0lzLUNH0nzLsJE0Z48xQBTDCS2dzTtGaDKbe4zQZDZ/HRo6tHTAyHsoQ0TSPlQOqBzSQEoTGphZaOkspSU0JLSr/zDufnxjywB7ktBHSk1sCR3XnUnd774ktLSW0CA2oUPqBrH73puE1q8lNKQ1oYPrBrH72Z+EJraEhn5N6Mnqxoxp3cMeJTSxJTSITWjo14SW1iA0sQk9950xsXP2KaH1awkNaU1oEJvQIDah9WtCQ1oTGsTujkaDHH5++Tr9DAhNZJUDZJbQIDKhQWRCE1mHBpkl9Fl4eL7yEdIgkR+er1QOSGRCExk6NJklNIhMaBB5YqFneqcjWeSl3+HQocksoUFkQk9aO2YSuYe6IaGJHIcOTWaVQ+0gco91Q+UgsoQGkXXoQV++yDzeviQ0kaNYb+8edz0emA/9S+eIygFECj1Cl5bOhAbmFVpK24uEhoSWBkjZRxkikvagckDlkA7SmdCkJjOhSW3eOjR0aKmBjDmXYSNpvmXoSJprGT6S5lmWgKQ5lmUgaX5lKUiaW1kOmZNoyUvyRdv5LvyyNDIT2vLMQ+VQQYgsoS3VeUtoaT3vBTzts+2SxZ75vmH6hzUmie0GmNARYhOZ0AfJ0bPcJP436832fnd9c2sS/6EHuUm8n9eXJwnde3KTWOVYTLKPiE5cQuu1+It66x7A6P35j9BAVEIDcUKrHRi9bkhoqBzAMEKrHRi5bkho5FcOKY1R01lCY46bQimNEdN5b0KTGqPJrHJgjsohpTFiOh+U0KTGKDIfXDlIjRFk1qExV4eW0hgpnY9OaFKjZ5lPqhykRq8yr1Ynfkn27Q95ngd6EfksN4XSGj3J/GGhSY2eZD65cqgg6E3ksyW0tEZPzrRLHaC0xhLh1y59wMTGZ76Kt888AXKT+NK0pU6M3CQeXuh9J0xwAp+D3z7jA4SphIWfAAAAAElFTkSuQmCC">
+<style>
+:root{color-scheme:dark;--fg:#e8eef8;--muted:#8b9bb4;--red:#e82127;--ok:#34d399;--err:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#070b14}
+body{position:fixed;inset:0;overflow:hidden;color:var(--fg);
+font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+
+/* ── 3D 스테이지 ── */
+.stage{position:absolute;inset:0;overflow:hidden;background:#070b14}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
+body.ready #gl{opacity:1}
+.vignette{position:absolute;inset:0;pointer-events:none;
+background:radial-gradient(ellipse 88% 72% at 50% 52%,rgba(7,11,20,0) 44%,rgba(3,5,10,.42) 82%,rgba(2,4,8,.72) 100%)}
+
+/* 상단 미니멀 로고 */
+.top{position:absolute;top:0;left:0;right:0;z-index:12;display:flex;justify-content:center;
+padding:calc(env(safe-area-inset-top) + 18px) 16px 0;pointer-events:none;opacity:0;transition:opacity .7s ease .15s}
+body.ready .top{opacity:1}
+.brand{font-weight:800;letter-spacing:.28em;font-size:12px;color:#c6d3e8;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+
+/* 화면 전체 탭 영역 */
+.go{position:absolute;inset:0;z-index:5;margin:0;padding:0;border:0;background:transparent;
+cursor:pointer;color:#fff;touch-action:manipulation;outline:none;opacity:0;transition:opacity .7s ease .15s}
+body.ready .go{opacity:1}
+body:not(.ready) .go{pointer-events:none}
+.go:disabled{cursor:default}
+.go:focus-visible{outline:none}
+.go:focus-visible .dot{outline:2px solid #93c5fd;outline-offset:7px}
+
+/* 은은한 탭 힌트 (하단 중앙) */
+.touch{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 112px);transform:translateX(-50%);z-index:6;
+display:flex;flex-direction:column;align-items:center;gap:13px;pointer-events:none;transition:opacity .35s ease}
+body.departing .touch{opacity:0}
+body.cfg-open .touch{opacity:0}
+body.has-status .touch{opacity:0}
+.dot{position:relative;width:14px;height:14px;border-radius:50%;background:#fff;
+box-shadow:0 0 0 5px rgba(255,255,255,.14),0 0 20px rgba(255,255,255,.55),0 0 36px rgba(59,130,246,.65)}
+.dot::before,.dot::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
+border-radius:50%;border:1.5px solid rgba(255,255,255,.75);animation:pulse 2.6s cubic-bezier(.22,.61,.36,1) infinite}
+.dot::after{animation-delay:1.3s}
+@keyframes pulse{0%{transform:scale(1);opacity:.85}70%{transform:scale(4.2);opacity:0}100%{transform:scale(4.2);opacity:0}}
+.touch-label{font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;white-space:nowrap;
+padding:8px 15px;border-radius:999px;background:rgba(7,11,20,.55);border:1px solid rgba(255,255,255,.22);
+-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.go.sending .touch-label{animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.55}}
+
+/* 하단 상태 + 설정 */
+.bottom{position:absolute;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;align-items:center;
+gap:8px;padding:0 18px calc(env(safe-area-inset-bottom) + 14px);text-align:center;pointer-events:none;
+opacity:0;transition:opacity .7s ease .15s}
+body.ready .bottom{opacity:1}
+.bottom > *{pointer-events:auto}
+.status,.sub,.hint{pointer-events:none}
+.status{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;line-height:1.45;
+text-shadow:0 1px 10px rgba(0,0,0,.75)}
+.status:empty{display:none}
+.status .big{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.status.ok .big{color:var(--ok)}
+.status.err{color:var(--err)}
+.status.err .big{font-size:17px}
+.status .time{font-size:14px;color:#c7d4e8;font-variant-numeric:tabular-nums}
+.sub{margin:0;font-size:13px;color:var(--muted);line-height:1.5;max-width:340px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+body.cfg-open .sub{display:none}
+.hint{margin:0;font-size:13px;line-height:1.5;color:#fbbf24;max-width:330px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.hint[hidden],.cfg[hidden],.nav-open[hidden]{display:none}
+.nav-open{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:999px;
+background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.5);color:#6ee7b7;font-size:14px;font-weight:700;text-decoration:none;
+-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cfg-btn{background:rgba(7,11,20,.5);border:1px solid rgba(139,155,180,.34);color:#9fb2cf;border-radius:999px;
+padding:9px 16px;font-size:13px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cfg{width:min(100%,380px);background:rgba(12,18,32,.95);border:1px solid rgba(100,116,139,.32);border-radius:16px;
+padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;max-height:56vh;overflow:auto;
+-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cfg label{font-size:12px;color:#9fb2cf}
+.cfg input,.cfg select{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);
+padding:11px 12px;font-size:14px;outline:none}
+.cfg input:focus,.cfg select:focus{border-color:#60a5fa}
+.cfg .save{background:#1d4ed8;border:0;color:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
+.cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
+.cfg-msg.err{color:var(--err)}
+
+/* 로딩 */
+.loader{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
+gap:20px;background:#070b14;transition:opacity .7s ease,visibility .7s ease}
+body.ready .loader{opacity:0;visibility:hidden}
+.loader .lb{font-weight:800;letter-spacing:.34em;margin-right:-.34em;font-size:13px;color:#c6d3e8;opacity:.9}
+.loader-bar{width:136px;height:2px;border-radius:2px;background:rgba(148,163,184,.2);overflow:hidden}
+.loader-bar i{display:block;height:100%;width:0%;border-radius:2px;background:linear-gradient(90deg,#3b82f6,#7dd3fc);transition:width .25s ease}
+.loader-msg{font-size:12px;color:#6f819c;letter-spacing:.02em;min-height:16px;padding:0 24px;text-align:center}
+.loader-msg.err{color:var(--err)}
+
+@media (prefers-reduced-motion:reduce){
+  .dot::before,.dot::after{animation:none;opacity:0}
+  .go.sending .touch-label{animation:none}
+  #gl,.loader,.top,.bottom,.go,.touch{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="stage" aria-hidden="true">
+  <canvas id="gl"></canvas>
+  <div class="vignette"></div>
+</div>
+<header class="top"><span class="brand">TEPILOT</span></header>
+
+<button id="go" class="go" type="button" aria-label="운전을 시작합니다">
+  <span id="touch" class="touch">
+    <span class="dot"></span>
+    <span id="goLabel" class="touch-label">운전을 시작합니다</span>
+  </span>
+</button>
+
+<div class="bottom">
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <a id="navOpen" class="nav-open" href="#" hidden></a>
+  <p id="hint" class="hint" hidden></p>
+  <p id="sub" class="sub">탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 내비 앱을 열어요.</p>
+  <div id="cfg" class="cfg" hidden>
+    <label for="apiIn">Apps Script 주소 (/exec)</label>
+    <input id="apiIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="kIn">인증 키</label>
+    <input id="kIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="인증 키">
+    <label for="navIn">출발 후 내비 앱 열기</label>
+    <select id="navIn">
+      <option value="naver">네이버지도 (기본)</option>
+      <option value="tmap">티맵 (Tmap)</option>
+      <option value="kakaonavi">카카오내비</option>
+      <option value="google">구글 지도</option>
+      <option value="none">열지 않음</option>
+    </select>
+    <button id="save" class="save" type="button">저장</button>
+    <div id="cfgMsg" class="cfg-msg" role="status"></div>
+  </div>
+  <button id="cfgBtn" class="cfg-btn" type="button" aria-expanded="false" aria-controls="cfg">⚙ 설정</button>
+  <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
+</div>
+
+<div id="loader" class="loader" role="status" aria-live="polite">
+  <div class="lb">TEPILOT</div>
+  <div class="loader-bar"><i id="loaderFill"></i></div>
+  <div id="loaderMsg" class="loader-msg">3D 모델 준비 중…</div>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────────────────────
+   UI · 설정 · 전송 (start.html과 동일한 localStorage/파라미터/문구)
+   ───────────────────────────────────────────────────────────── */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_API = 'tepilot_api';
+  var LS_K = 'tepilot_start_k';
+  var LS_NAV = 'tepilot_start_nav';
+  var DEF_LABEL = '운전을 시작합니다';
+  var NAV_APPS = {
+    naver: {
+      name: '네이버지도',
+      android: 'intent://map?appname=TePilot#Intent;scheme=nmap;package=com.nhn.android.nmap;end',
+      fallback: 'nmap://map?appname=TePilot'
+    },
+    tmap: {
+      name: '티맵',
+      android: 'intent://#Intent;scheme=tmap;package=com.skt.tmap.ku;end',
+      fallback: 'tmap://'
+    },
+    kakaonavi: {
+      name: '카카오내비',
+      android: 'intent://#Intent;scheme=kakaonavi;package=com.locnall.KimGiSa;end',
+      fallback: 'kakaonavi://'
+    },
+    google: {
+      name: '구글 지도',
+      android: 'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end',
+      fallback: 'https://maps.google.com/'
+    },
+    none: { name: '', android: '', fallback: '' }
+  };
+
+  var q = new URLSearchParams(location.search);
+  var apiParam = (q.get('api') || '').trim();
+  var kParam = (q.get('k') || '').trim();
+  var navParam = (q.get('nav') || '').trim().toLowerCase();
+  if (apiParam) { try { localStorage.setItem(LS_API, apiParam); } catch (e) {} }
+  if (kParam) { try { localStorage.setItem(LS_K, kParam); } catch (e) {} }
+  if (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) {
+    try { localStorage.setItem(LS_NAV, navParam); } catch (e) {}
+  }
+
+  var api = apiParam, key = kParam, navApp = (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) ? navParam : '';
+  if (!api) { try { api = (localStorage.getItem(LS_API) || '').trim(); } catch (e) {} }
+  if (!key) { try { key = (localStorage.getItem(LS_K) || '').trim(); } catch (e) {} }
+  if (!navApp) { try { navApp = (localStorage.getItem(LS_NAV) || '').trim().toLowerCase(); } catch (e) {} }
+  if (!Object.prototype.hasOwnProperty.call(NAV_APPS, navApp)) navApp = 'naver';
+
+  function getNavUrl(id) {
+    var info = NAV_APPS[id];
+    if (!info || !info.android) return '';
+    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    return isAndroid ? info.android : info.fallback;
+  }
+
+  function updateSub() {
+    var info = NAV_APPS[navApp];
+    $('sub').textContent = (info && info.name)
+      ? '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 ' + info.name + '를 열어요.'
+      : '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
+  }
+
+  /* ── 3D 씬 제어 연결 ── */
+  function scene(method, arg) {
+    var s = window.Tepilot3D;
+    if (s && typeof s[method] === 'function') {
+      try { return s[method](arg); } catch (e) { console.error(e); }
+    }
+    return undefined;
+  }
+
+  /* ── 3D 로딩 UI 훅 ── */
+  var loaderDone = false;
+  function setProgress(p) {
+    if (loaderDone) return;
+    var pct = Math.max(0, Math.min(100, Math.round(p * 100)));
+    $('loaderFill').style.width = pct + '%';
+  }
+  function setLoaded() {
+    if (loaderDone) return;
+    loaderDone = true;
+    $('loaderFill').style.width = '100%';
+    document.body.classList.add('ready');
+  }
+  function fail3D(msg) {
+    if (loaderDone) return;
+    loaderDone = true;
+    $('loaderMsg').className = 'loader-msg err';
+    $('loaderMsg').textContent = '3D 화면을 불러오지 못했어요. 새로고침하거나 네트워크를 확인해 주세요.';
+    console.error('[start3d] 3D init failed:', msg);
+    setTimeout(function () {
+      document.body.classList.add('ready');
+      openCfg($('cfg').hidden ? false : true);
+    }, 1800);
+  }
+  window.TepilotUI = { setProgress: setProgress, setLoaded: setLoaded, fail3D: fail3D };
+
+  var goBtn = $('go');
+  var navLaunched = false;
+  function launchNav() {
+    if (navLaunched) return;
+    navLaunched = true;
+    var info = NAV_APPS[navApp];
+    var href = getNavUrl(navApp);
+    var link = $('navOpen');
+    if (!info || !href) { link.hidden = true; return; }
+    link.href = href;
+    link.textContent = info.name + ' 바로 열기';
+    link.hidden = false;
+    setTimeout(function () {
+      try { location.href = href; } catch (e) {}
+    }, 350);
+  }
+
+  var sending = false;
+
+  function apiError(v) {
+    if (!v) return 'Apps Script 주소를 입력해 주세요.';
+    var u;
+    try { u = new URL(v); } catch (e) { return '주소 형식이 올바르지 않아요.'; }
+    if (u.protocol !== 'https:' || u.hostname !== 'script.google.com') return 'Apps Script 주소(https://script.google.com/…)만 사용할 수 있어요.';
+    return '';
+  }
+
+  function fmtAt(at) {
+    var d = new Date(at);
+    if (!isNaN(d.getTime())) {
+      try {
+        return new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(d);
+      } catch (e) {}
+    }
+    var m = String(at || '').match(/T(\d{2}:\d{2}:\d{2})/);
+    return m ? m[1] : '';
+  }
+
+  function setStatus(kind, big, small) {
+    var st = $('status');
+    st.className = 'status' + (kind ? ' ' + kind : '');
+    st.textContent = '';
+    if (big) { var b = document.createElement('div'); b.className = 'big'; b.textContent = big; st.appendChild(b); }
+    if (small) { var s = document.createElement('div'); s.className = 'time'; s.textContent = small; st.appendChild(s); }
+    document.body.classList.toggle('has-status', !!(big || small));
+  }
+
+  function openCfg(open) {
+    $('cfg').hidden = !open;
+    document.body.classList.toggle('cfg-open', !!open);
+    $('cfgBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) { $('apiIn').value = api || ''; $('kIn').value = key || ''; $('navIn').value = navApp; }
+  }
+
+  function updateConfigState() {
+    var e = apiError(api);
+    var missing = e || !key;
+    var hint = $('hint');
+    if (missing) {
+      hint.hidden = false;
+      hint.textContent = e || (api ? '인증 키가 없어요. 아래 ⚙ 설정에서 입력해 주세요.' : 'Apps Script 주소와 인증 키를 아래 ⚙ 설정에서 입력해 주세요.');
+      openCfg(true);
+    } else {
+      hint.hidden = true;
+    }
+    $('cfgBtn').textContent = missing ? '⚙ 설정 (필요)' : '⚙ 설정';
+    updateSub();
+  }
+
+  function setBusy(b) {
+    sending = b;
+    goBtn.disabled = b;
+    goBtn.classList.toggle('sending', b);
+    goBtn.setAttribute('aria-busy', b ? 'true' : 'false');
+    goBtn.setAttribute('aria-label', b ? '전송 중' : '운전을 시작합니다');
+    $('goLabel').textContent = b ? '전송 중…' : DEF_LABEL;
+  }
+
+  function saveConfig() {
+    var a = $('apiIn').value.trim();
+    var kk = $('kIn').value.trim();
+    var nv = ($('navIn').value || 'naver').trim().toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(NAV_APPS, nv)) nv = 'naver';
+    var msg = $('cfgMsg');
+    var e = apiError(a);
+    if (e) { msg.className = 'cfg-msg err'; msg.textContent = e; return; }
+    if (!kk) { msg.className = 'cfg-msg err'; msg.textContent = '인증 키를 입력해 주세요.'; return; }
+    api = a; key = kk; navApp = nv;
+    try { localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); localStorage.setItem(LS_NAV, navApp); } catch (err) {}
+    msg.className = 'cfg-msg'; msg.textContent = '저장했어요.';
+    updateConfigState();
+    setTimeout(function () {
+      if (msg.textContent === '저장했어요.') msg.textContent = '';
+      if (!sending && !navLaunched && !$('cfg').hidden) openCfg(false);
+    }, 520);
+  }
+
+  function send() {
+    if (sending || navLaunched) return;
+    var e = apiError(api);
+    if (e || !key) {
+      setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
+      openCfg(true);
+      document.body.classList.remove('departing');
+      setBusy(false);
+      scene('fail');
+      return;
+    }
+    $('navOpen').hidden = true;
+    setBusy(true);
+    if (!(navigator.geolocation && navigator.geolocation.getCurrentPosition)) {
+      doSend(null);
+      return;
+    }
+    setStatus('', '현재 위치 확인 중…', '');
+    var locDone = false;
+    var locTimer = setTimeout(function () {
+      if (locDone) return;
+      locDone = true;
+      doSend(null);
+    }, 6300);
+    function onLoc(coords) {
+      if (locDone) return;
+      locDone = true;
+      clearTimeout(locTimer);
+      var la = coords ? Number(coords.latitude) : NaN;
+      var ln = coords ? Number(coords.longitude) : NaN;
+      if (isFinite(la) && isFinite(ln) && la >= -90 && la <= 90 && ln >= -180 && ln <= 180) {
+        doSend({ lat: la, lng: ln });
+      } else {
+        doSend(null);
+      }
+    }
+    try {
+      navigator.geolocation.getCurrentPosition(
+        function (pos) { onLoc(pos && pos.coords); },
+        function () { onLoc(null); },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+      );
+    } catch (err) {
+      onLoc(null);
+    }
+  }
+
+  function doSend(loc) {
+    setStatus('', '텔레그램으로 보내는 중…', '');
+    var url = new URL(api);
+    var cb = '__tepilot_start_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
+    url.searchParams.set('action', 'start');
+    url.searchParams.set('k', key);
+    url.searchParams.set('callback', cb);
+    if (loc) {
+      url.searchParams.set('lat', String(Math.round(loc.lat * 1e6) / 1e6));
+      url.searchParams.set('lng', String(Math.round(loc.lng * 1e6) / 1e6));
+    }
+
+    var done = false, sc = null, timer = 0;
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[cb]; } catch (err) { window[cb] = undefined; }
+      if (sc && sc.parentNode) sc.parentNode.removeChild(sc);
+    }
+    function finish(res, errMsg) {
+      if (done) return;
+      done = true; cleanup();
+      if (errMsg) {
+        setBusy(false);
+        document.body.classList.remove('departing');
+        setStatus('err', '전송하지 못했어요.', errMsg);
+        scene('fail');
+        return;
+      }
+      if (res && res.ok && res.sent) {
+        var t = fmtAt(res.at);
+        var info = NAV_APPS[navApp];
+        var locTxt = res.hasLocation ? '위치 포함' : '위치 없이 전송';
+        var small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt;
+        if (info && info.name) small += ' · ' + info.name + ' 여는 중…';
+        setStatus('ok', '전송 완료!', small);
+        document.body.classList.add('departing');
+        goBtn.disabled = true;
+        goBtn.setAttribute('aria-busy', 'false');
+        goBtn.setAttribute('aria-label', '전송 완료');
+        /* 3D: 후면 틸트 1.8초 완료 후 내비 실행 */
+        var started = false;
+        var launch = function () { if (started) return; started = true; launchNav(); };
+        var r = scene('succeed', launch);
+        if (r !== true) {
+          /* 3D 씬이 없으면 바로 내비 실행 */
+          setTimeout(launch, 60);
+        }
+      } else if (res && res.error === 'unauthorized') {
+        setBusy(false);
+        document.body.classList.remove('departing');
+        setStatus('err', '인증 키가 올바르지 않아요.', '⚙ 설정에서 키를 확인해 주세요.');
+        scene('fail');
+      } else {
+        setBusy(false);
+        document.body.classList.remove('departing');
+        setStatus('err', '전송에 실패했어요.', res && res.error ? String(res.error) : '잠시 후 다시 시도해 주세요.');
+        scene('fail');
+      }
+    }
+    window[cb] = function (data) { finish(data, null); };
+    sc = document.createElement('script');
+    sc.src = url.toString();
+    sc.async = true;
+    sc.onerror = function () { finish(null, '응답을 불러오지 못했어요. 주소와 공개 범위를 확인해 주세요.'); };
+    timer = setTimeout(function () { finish(null, '응답 시간이 초과됐어요 (12초).'); }, 12000);
+    document.head.appendChild(sc);
+  }
+
+  goBtn.addEventListener('click', function () {
+    if (sending || navLaunched) return;
+    if (document.body.classList.contains('cfg-open')) return;
+    var e = apiError(api);
+    if (e || !key) {
+      setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
+      openCfg(true);
+      return;
+    }
+    document.body.classList.add('departing');
+    scene('depart');
+    send();
+  });
+  $('cfgBtn').addEventListener('click', function () { openCfg($('cfg').hidden); });
+  $('save').addEventListener('click', saveConfig);
+  ['apiIn', 'kIn'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); saveConfig(); }
+    });
+  });
+
+  updateConfigState();
+  /* 3D 초기화가 아주 오래 걸리면(20초) 안내 */
+  setTimeout(function () { if (!document.body.classList.contains('ready')) fail3D('timeout'); }, 20000);
+})();
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+/* ─────────────────────────────────────────────────────────────
+   실시간 3D — Model Y .glb (Three.js)
+   탑뷰 정지 → 탭: 바퀴 회전·차선 스크롤·FSD 경로/전조등 점등
+   → 전송 완료: 후면 하이 3/4 체이스 캠 틸트 + 테일램프 점등
+   ───────────────────────────────────────────────────────────── */
+(async function () {
+  'use strict';
+  const UI = window.TepilotUI || { setProgress: function () {}, setLoaded: function () {}, fail3D: function () {} };
+  try {
+    const THREE = await import('three');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+
+    /* ── helpers ── */
+    const clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+    const lerp = function (a, b, t) { return a + (b - a) * t; };
+    const smoothstep = function (a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const easeInOutCubic = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+
+    function radialTexture(size, stops) {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d');
+      const grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      stops.forEach(function (s) { grd.addColorStop(s[0], s[1]); });
+      g.fillStyle = grd; g.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function noiseTexture() {
+      const S = 128; const c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d'); const id = g.createImageData(S, S);
+      for (let i = 0; i < id.data.length; i += 4) {
+        const v = 168 + Math.floor(Math.random() * 87);
+        id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255;
+      }
+      g.putImageData(id, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(44, 44);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    /* 흰 점선 차선 1주기 텍스처 (세로 = 진행 방향) */
+    function makeDashTexture() {
+      const W = 64, H = 512;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const img = g.createImageData(W, H);
+      for (let y = 0; y < H; y++) {
+        const v = (y + 0.5) / H;               /* 한 주기: 점선 v∈[0.04,0.52] */
+        const dv = Math.abs(v - 0.28);
+        const along = 1 - smoothstep(0.18, 0.26, dv);
+        for (let x = 0; x < W; x++) {
+          const u = (x + 0.5) / W;
+          const du = Math.abs(u - 0.5) * 2;
+          const across = 1 - smoothstep(0.34, 0.94, du);
+          const a = clamp(along * across, 0, 1);
+          const i = (y * W + x) * 4;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+          img.data[i + 3] = Math.round(a * 255);
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /* 전조등 지면 빛 부채꼴 (v=0 차 가까이 → v=1 먼 쪽) */
+    function makeConeTexture() {
+      const W = 128, H = 256;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const img = g.createImageData(W, H);
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        const along = Math.pow(1 - v, 2.2) * smoothstep(0, 0.05, v);
+        for (let x = 0; x < W; x++) {
+          const u = (x + 0.5) / W;
+          const dx = Math.abs(u - 0.5) * 2;
+          const half = 0.14 + 0.56 * v;
+          const lat = Math.pow(Math.max(0, 1 - dx / half), 2.0);
+          const a = clamp(along * lat, 0, 1);
+          const i = (y * W + x) * 4;
+          img.data[i] = 205; img.data[i + 1] = 224; img.data[i + 2] = 255;
+          img.data[i + 3] = Math.round(a * 255);
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.flipY = false;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+
+    /* ── renderer / scene / camera ── */
+    const canvas = document.getElementById('gl');
+    const stage = canvas.parentElement;
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(DPR);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b14);
+    const FOG_TOP = { near: 42, far: 105 };
+    const FOG_CHASE = { near: 20, far: 58 };
+    scene.fog = new THREE.Fog(0x070b14, FOG_TOP.near, FOG_TOP.far);
+
+    const FOV = 30;
+    const TAN_HALF = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 300);
+
+    let W = 1, H = 1, posesReady = false;
+    let topPose = null, chasePose = null;
+    function refreshPoses() {
+      topPose = computeTopPose();
+      chasePose = computeChasePose();
+    }
+    function resize() {
+      W = Math.max(1, stage.clientWidth);
+      H = Math.max(1, stage.clientHeight);
+      renderer.setSize(W, H, false);
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      if (posesReady) refreshPoses();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+
+    /* ── 환경(스튜디오 반사) + 조명 ── */
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.03);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.8;
+
+    const keyLight = new THREE.DirectionalLight(0xdbe8ff, 1.15);
+    keyLight.position.set(-3.5, 9, -3);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x4b8dff, 0.85);
+    rimLight.position.set(1.5, 3, 8);
+    scene.add(rimLight);
+    const hemiLight = new THREE.HemisphereLight(0x8fb0ff, 0x03050a, 0.14);
+    scene.add(hemiLight);
+
+    /* ── 바닥 (다크 스튜디오 아스팔트) ── */
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x070a11,
+      roughness: 0.5,
+      metalness: 0.22,
+      map: noiseTexture(),
+      envMapIntensity: 0.06
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0;
+    scene.add(ground);
+
+    /* 은은한 바닥 광풀 */
+    const poolTex = radialTexture(256, [
+      [0, 'rgba(104,132,205,0.5)'],
+      [0.42, 'rgba(52,70,130,0.16)'],
+      [1, 'rgba(0,0,0,0)']
+    ]);
+    const pool = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 30),
+      new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })
+    );
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(0, 0.004, -1);
+    pool.renderOrder = 1;
+    scene.add(pool);
+
+    /* 차량 접지 그림자 (부드러운 타원) */
+    const blobTex = radialTexture(256, [
+      [0, 'rgba(0,0,0,0.94)'],
+      [0.55, 'rgba(0,0,0,0.62)'],
+      [0.82, 'rgba(0,0,0,0.18)'],
+      [1, 'rgba(0,0,0,0)']
+    ]);
+    const blobShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.7, 6.3),
+      new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false })
+    );
+    blobShadow.rotation.x = -Math.PI / 2;
+    blobShadow.position.set(0, 0.006, 0);
+    blobShadow.renderOrder = 1;
+    scene.add(blobShadow);
+
+    /* ── 좌우 흰 점선 차선 ── */
+    const DASH_PERIOD = 3.6;       /* 점선 한 주기(m) */
+    const LANE_X = 1.62;
+    const dashTex = makeDashTexture();
+    const laneLen = 78;
+    const laneGeo = new THREE.PlaneGeometry(0.26, laneLen);
+    dashTex.repeat.set(1, laneLen / DASH_PERIOD);
+    const laneMat = new THREE.MeshBasicMaterial({
+      map: dashTex, transparent: true, opacity: 0.58, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false
+    });
+    const laneL = new THREE.Mesh(laneGeo, laneMat);
+    laneL.rotation.x = -Math.PI / 2;
+    laneL.position.set(-LANE_X, 0.018, -18);
+    laneL.renderOrder = 2;
+    scene.add(laneL);
+    const laneR = new THREE.Mesh(laneGeo, laneMat);
+    laneR.rotation.x = -Math.PI / 2;
+    laneR.position.set(LANE_X, 0.018, -18);
+    laneR.renderOrder = 2;
+    scene.add(laneR);
+
+    /* ── 테슬라 FSD 스타일 파란 주행 경로 리본 ── */
+    const RIBBON_START = -2.42;
+    const RIBBON_LEN = 72;
+    const RIBBON_HALF_CORE = 1.30;
+    const RIBBON_HALF_OUTER = 1.78;
+    function makeRibbonGeometry() {
+      const segs = 72, cols = 8;
+      const pos = [], uv = [], idx = [];
+      for (let r = 0; r <= segs; r++) {
+        const v = r / segs;
+        const z = RIBBON_START - v * RIBBON_LEN;
+        for (let c = 0; c <= cols; c++) {
+          const u = c / cols;
+          const x = (u - 0.5) * 2 * RIBBON_HALF_OUTER;
+          pos.push(x, 0, z);
+          uv.push(u, v);
+        }
+      }
+      for (let r = 0; r < segs; r++) {
+        for (let c = 0; c < cols; c++) {
+          const a = r * (cols + 1) + c, b = a + 1, d = a + (cols + 1), e = d + 1;
+          idx.push(a, d, b, b, d, e);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      return g;
+    }
+    const ribbonMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      fog: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uLevel: { value: 0 },
+        uCore: { value: RIBBON_HALF_CORE / RIBBON_HALF_OUTER },
+        uFlow: { value: 0 }
+      },
+      vertexShader: [
+        'varying vec2 vUv;',
+        'void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uTime; uniform float uLevel; uniform float uCore; uniform float uFlow;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  float x = (vUv.x - 0.5) * 2.0;',
+        '  float ax = abs(x);',
+        '  float core = 1.0 - smoothstep(uCore - 0.085, uCore, ax);',
+        '  float glow = pow(max(0.0, 1.0 - smoothstep(uCore - 0.03, 1.0, ax)), 2.4) * 0.55 * (1.0 - smoothstep(uCore, 1.0, ax) * 0.0);',
+        '  glow *= (1.0 - step(uCore, ax));',
+        '  vec3 nearC = vec3(0.05, 0.30, 1.00);',
+        '  vec3 farC  = vec3(0.01, 0.08, 0.85);',
+        '  float g = smoothstep(0.0, 0.55, vUv.y);',
+        '  vec3 col = mix(nearC, farC, g);',
+        '  float fadeIn = smoothstep(0.0, 0.012, vUv.y);',
+        '  float fadeOut = 1.0 - smoothstep(0.70, 1.0, vUv.y);',
+        '  float flow = 0.5 + 0.5 * sin((vUv.y * 42.0 - uFlow * 6.0));',
+        '  float pulse = 0.93 + 0.07 * flow * (0.35 + 0.65 * uLevel);',
+        '  float centerBoost = 0.88 + 0.22 * (1.0 - clamp(ax / uCore, 0.0, 1.0));',
+        '  float alpha = (core * centerBoost + glow) * pulse * fadeIn * fadeOut;',
+        '  float level = mix(0.62, 1.0, clamp(uLevel, 0.0, 1.2));',
+        '  vec3 outc = col * (0.84 + 0.34 * core) * (0.82 + 0.30 * clamp(uLevel, 0.0, 1.2));',
+        '  gl_FragColor = vec4(outc, alpha * level);',
+        '}'
+      ].join('\n')
+    });
+    const ribbon = new THREE.Mesh(makeRibbonGeometry(), ribbonMat);
+    ribbon.position.y = 0.022;
+    ribbon.renderOrder = 3;
+    scene.add(ribbon);
+
+    /* ── 전조등 지면 빔 + 핫스팟 ── */
+    const coneTex = makeConeTexture();
+    const headBeamMat = new THREE.MeshBasicMaterial({
+      map: coneTex, transparent: true, opacity: 0.08, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+    });
+    const beamGeo = new THREE.PlaneGeometry(1.9, 2.8);
+    [-0.64, 0.64].forEach(function (bx) {
+      const beam = new THREE.Mesh(beamGeo, headBeamMat);
+      beam.rotation.x = -Math.PI / 2;
+      beam.position.set(bx, 0.03, -2.14 - 1.4);
+      beam.renderOrder = 4;
+      scene.add(beam);
+    });
+    const hotspotTex = radialTexture(128, [
+      [0, 'rgba(236,244,255,0.95)'],
+      [0.35, 'rgba(196,222,255,0.5)'],
+      [1, 'rgba(120,170,255,0)']
+    ]);
+    const headHotMat = new THREE.MeshBasicMaterial({
+      map: hotspotTex, transparent: true, opacity: 0.3, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+    });
+    const hotGeo = new THREE.PlaneGeometry(1.9, 1.9);
+    [-0.68, 0.68].forEach(function (bx) {
+      const hot = new THREE.Mesh(hotGeo, headHotMat);
+      hot.rotation.x = -Math.PI / 2;
+      hot.position.set(bx, 0.04, -2.08);
+      hot.renderOrder = 4;
+      scene.add(hot);
+    });
+
+    /* ── 테일램프 붉은 반사광 ── */
+    const tailGlowTex = radialTexture(128, [
+      [0, 'rgba(255,56,44,0.95)'],
+      [0.4, 'rgba(255,30,30,0.45)'],
+      [1, 'rgba(180,10,20,0)']
+    ]);
+    const tailGlowMat = new THREE.MeshBasicMaterial({
+      map: tailGlowTex, transparent: true, opacity: 0.06, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+    });
+    const tailGlowGeo = new THREE.PlaneGeometry(1.7, 1.6);
+    [-0.56, 0.56].forEach(function (bx) {
+      const tg = new THREE.Mesh(tailGlowGeo, tailGlowMat);
+      tg.rotation.x = -Math.PI / 2;
+      tg.position.set(bx, 0.04, 2.42);
+      tg.renderOrder = 4;
+      scene.add(tg);
+    });
+    const tailPoolTex = radialTexture(256, [
+      [0, 'rgba(255,40,36,0.55)'],
+      [0.5, 'rgba(220,24,30,0.20)'],
+      [1, 'rgba(120,10,20,0)']
+    ]);
+    const tailPoolMat = new THREE.MeshBasicMaterial({
+      map: tailPoolTex, transparent: true, opacity: 0.0, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+    });
+    const tailPool = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 4.6), tailPoolMat);
+    tailPool.rotation.x = -Math.PI / 2;
+    tailPool.position.set(0, 0.035, 3.9);
+    tailPool.renderOrder = 4;
+    scene.add(tailPool);
+
+    /* 테일램프 자체 발광 헤일로(블룸 느낌) — 후면 코너 */
+    const tailHaloTex = radialTexture(128, [
+      [0, 'rgba(255,96,64,0.95)'],
+      [0.28, 'rgba(255,48,44,0.62)'],
+      [0.62, 'rgba(255,20,30,0.18)'],
+      [1, 'rgba(200,0,10,0)']
+    ]);
+    const tailHaloMat = new THREE.SpriteMaterial({
+      map: tailHaloTex, transparent: true, opacity: 0.2, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, toneMapped: false, fog: false
+    });
+    [-0.62, 0.62].forEach(function (bx) {
+      const halo = new THREE.Sprite(tailHaloMat);
+      halo.position.set(bx, 0.84, 2.16);
+      halo.scale.set(1.5, 1.12, 1);
+      halo.renderOrder = 6;
+      scene.add(halo);
+    });
+
+    /* ── 상태 ── */
+    let mode = 'loading';        /* loading | idle | driving | tilting | chase */
+    let tilt = 0;                /* 0 탑뷰 → 1 체이스 */
+    let tiltStart = 0;
+    let tiltDoneCb = null;
+    const TILT_MS = 1800;
+    let driveOn = false;
+    let speed = 0;
+    const VMAX = 13.5;           /* m/s (시각 주행 속도) */
+    const R_WHEEL = 0.394;       /* 바퀴 반지름(m, glb 실측) */
+    let dist = 0;
+    let flare = 0;
+    let headLevel = 0, tailLevel = 0, ribbonLevel = 0;
+    let headTarget = 0, tailTarget = 0, ribbonTarget = 0;
+
+    let wheels = [];
+    let wheelLocalCenters = [];
+    let wheelRefCenters = [];
+    let headCenter = null, tailCenter = null;
+    let matByName = {};
+    let carBox = null;
+    const clock = new THREE.Clock();
+
+    /* ── 카메라 포즈 ── */
+    const _v1 = new THREE.Vector3();
+    const _up = new THREE.Vector3();
+    const lastTarget = new THREE.Vector3();
+
+    function computeTopPose() {
+      const aspect = W / H;
+      const needW = 4.7, needH = 10.9;
+      const visH = Math.max(needH, needW / aspect);
+      const d = (visH / 2) / TAN_HALF;
+      const tz = -0.02 * visH;   /* 차 중심을 화면 중앙보다 살짝 아래(하단 UI·힌트와 겹치지 않게) */
+      return { pos: new THREE.Vector3(0, d, tz), target: new THREE.Vector3(0, 0, tz), up: new THREE.Vector3(0, 0, -1) };
+    }
+    function computeChasePose() {
+      const aspect = W / H;
+      const needW = 4.4, needH = 5.0;
+      const visH = Math.max(needH, needW / aspect);
+      const d = (visH / 2) / TAN_HALF;
+      const dir = new THREE.Vector3(0.04, 0.57, 0.82).normalize();
+      const target = new THREE.Vector3(0, 0.72, -0.05);
+      return { pos: target.clone().addScaledVector(dir, d), target: target, up: new THREE.Vector3(0, 1, 0) };
+    }
+
+    refreshPoses();
+    posesReady = true;
+
+    function applyCamera(t, now) {
+      const e = t;
+      camera.position.lerpVectors(topPose.pos, chasePose.pos, e);
+      /* 뒤로 젖혀질 때 살짝 포물선 아크 */
+      camera.position.y += Math.sin(Math.PI * e) * 1.1;
+      _v1.lerpVectors(topPose.target, chasePose.target, e);
+      _up.copy(topPose.up).lerp(chasePose.up, e).normalize();
+      camera.up.copy(_up);
+      /* 체이스 상태에서 미세한 숨쉬는 흔들림 */
+      if (mode === 'chase') {
+        const s = now * 0.001;
+        camera.position.x += Math.sin(s * 0.55) * 0.07;
+        camera.position.y += Math.sin(s * 0.8 + 1.2) * 0.05;
+      }
+      camera.lookAt(_v1);
+      lastTarget.copy(_v1);
+      scene.fog.near = lerp(FOG_TOP.near, FOG_CHASE.near, e);
+      scene.fog.far = lerp(FOG_TOP.far, FOG_CHASE.far, e);
+    }
+
+    /* ── 모델 로드 ── */
+    const loader = new GLTFLoader();
+    loader.load(
+      'model_y.glb',
+      function (gltf) {
+        const root = gltf.scene;
+        const carPivot = new THREE.Group();
+        carPivot.name = 'carPivot';
+        carPivot.rotation.y = Math.PI;      /* 차 앞(+Z) → 월드 -Z */
+        carPivot.add(root);
+        scene.add(carPivot);
+
+        scene.updateMatrixWorld(true);
+        carBox = new THREE.Box3().setFromObject(root);
+
+        /* 재질 수집 및 조정 */
+        root.traverse(function (o) {
+          if (!o.isMesh) return;
+          const arr = Array.isArray(o.material) ? o.material : [o.material];
+          arr.forEach(function (m) {
+            if (m && m.name) matByName[m.name] = m;
+          });
+        });
+        const paint = matByName.Paint;
+        if (paint) {
+          paint.color.setHex(0x5a606b);          /* Midnight Silver */
+          paint.envMapIntensity = 1.9;
+          paint.roughness = Math.min(paint.roughness || 0.3, 0.30);
+        }
+        const glass = matByName.Glass;
+        if (glass) { glass.envMapIntensity = 1.15; }
+        const roof = matByName.Roof;
+        if (roof) { roof.envMapIntensity = 1.0; }
+        const headMat = matByName.Headlight;
+        if (headMat) {
+          headMat.emissive = new THREE.Color(0xd7e8ff);
+          headMat.emissiveIntensity = 0.12;
+        }
+        const tailMat = matByName.Taillight;
+        if (tailMat) {
+          tailMat.emissive = new THREE.Color(0xff161f);
+          tailMat.emissiveIntensity = 0.22;
+        }
+        const lensMat = matByName.LensRed;
+        if (lensMat) {
+          lensMat.emissive = new THREE.Color(0xff161f);
+          lensMat.emissiveIntensity = 0.1;
+          lensMat.envMapIntensity = 0.5;         /* 점등 시 환경 반사가 붉은 빛을 덮지 않도록 */
+          lensMat.roughness = 0.16;
+        }
+        const reflMat = matByName.Reflector;
+        if (reflMat) {
+          reflMat.emissive = new THREE.Color(0xff161f);
+          reflMat.emissiveIntensity = 0.06;
+        }
+        const brakeMat = matByName.LampHousing;  /* 후면 상단 하이마운트 스톱램프 */
+        if (brakeMat) {
+          brakeMat.emissive = new THREE.Color(0xff161f);
+          brakeMat.emissiveIntensity = 0.0;
+        }
+
+        /* 바퀴 */
+        wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map(function (n) {
+          const w = root.getObjectByName(n);
+          if (w) w.rotation.x = 0;
+          return w;
+        }).filter(Boolean);
+
+        scene.updateMatrixWorld(true);
+        /* 바퀴 회전 피벗 검증용: 노드 원점 기준 바퀴 지오메트리 중심(≈0이면 피벗이 휠 중심) */
+        function wheelLocalCenter(w) {
+          const box = new THREE.Box3();
+          const inv = new THREE.Matrix4().copy(w.matrixWorld).invert();
+          const m4 = new THREE.Matrix4();
+          w.traverse(function (o) {
+            if (o.isMesh && o.geometry) {
+              o.geometry.computeBoundingBox();
+              const b = o.geometry.boundingBox.clone();
+              b.applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld));
+              box.union(b);
+            }
+          });
+          return box.getCenter(new THREE.Vector3());
+        }
+        wheelLocalCenters = wheels.map(wheelLocalCenter);
+        wheelRefCenters = wheels.map(function (w, i) {
+          return wheelLocalCenters[i].clone().applyMatrix4(w.matrixWorld);
+        });
+
+        /* 차 방향/치수 실측 로그 (검증용): 월드 기준 앞(-Z)/뒤(+Z) 확인 */
+        const headBox = root.getObjectByName('Headlights') ? new THREE.Box3().setFromObject(root.getObjectByName('Headlights')) : null;
+        const tailBox = root.getObjectByName('Taillights') ? new THREE.Box3().setFromObject(root.getObjectByName('Taillights')) : null;
+        headCenter = headBox ? headBox.getCenter(new THREE.Vector3()) : null;
+        tailCenter = tailBox ? tailBox.getCenter(new THREE.Vector3()) : null;
+        console.info('[start3d] car box', carBox.min.toArray().map(function (v) { return +v.toFixed(3); }), carBox.max.toArray().map(function (v) { return +v.toFixed(3); }),
+          'head world', headCenter ? headCenter.toArray().map(function (v) { return +v.toFixed(2); }) : null,
+          'tail world', tailCenter ? tailCenter.toArray().map(function (v) { return +v.toFixed(2); }) : null,
+          'wheels', wheels.map(function (w) { return w.name; }).join(','));
+
+        mode = 'idle';
+        /* 첫 프레임 렌더 후 페이드인 */
+        const now = performance.now();
+        scene.updateMatrixWorld(true);
+        applyCamera(0, now);
+        renderer.render(scene, camera);
+        UI.setProgress(1);
+        UI.setLoaded();
+        clock.getDelta();
+        requestAnimationFrame(loop);
+      },
+      function (ev) {
+        let p = 0;
+        if (ev && ev.total > 0) p = ev.loaded / ev.total;
+        else if (ev && ev.loaded) p = Math.min(0.92, ev.loaded / 3834644);
+        UI.setProgress(clamp(p, 0, 0.99));
+      },
+      function (err) {
+        console.error('[start3d] GLB load failed', err);
+        UI.fail3D('glb load failed');
+        mode = 'failed';
+      }
+    );
+
+    /* ── 메인 루프 ── */
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, clock.getDelta());
+      const now = performance.now();
+
+      /* 틸트 진행 */
+      if (mode === 'tilting') {
+        const p = clamp((now - tiltStart) / TILT_MS, 0, 1);
+        tilt = easeInOutCubic(p);
+        if (p >= 1) {
+          tilt = 1;
+          mode = 'chase';
+          if (tiltDoneCb) { const cb = tiltDoneCb; tiltDoneCb = null; cb(); }
+        }
+      }
+
+      /* 속도 / 주행 거리 */
+      if (driveOn) {
+        speed = Math.min(VMAX, speed + dt * (4.2 + speed * 0.55));
+      } else {
+        speed = Math.max(0, speed - dt * 15);
+        if (speed === 0 && mode === 'idle') tilt = 0;
+      }
+      dist += speed * dt;
+      const wheelAngle = (dist / R_WHEEL) % (Math.PI * 2);
+      for (let i = 0; i < wheels.length; i++) wheels[i].rotation.x = wheelAngle;
+      dashTex.offset.y = (dist / DASH_PERIOD) % 1;
+
+      /* 라이트 레벨 */
+      const kUp = 5.0, kDown = 3.2;
+      headLevel += (headTarget - headLevel) * (1 - Math.exp(-dt * (headTarget > headLevel ? kUp : kDown)));
+      ribbonLevel += (ribbonTarget - ribbonLevel) * (1 - Math.exp(-dt * (ribbonTarget > ribbonLevel ? kUp : kDown)));
+      tailLevel += (tailTarget - tailLevel) * (1 - Math.exp(-dt * (tailTarget > tailLevel ? 4.2 : kDown)));
+      flare = Math.max(0, flare - dt * 2.6);
+      const fl = flare * 0.35;
+
+      /* 재질 emissive */
+      const hm = matByName.Headlight, tm = matByName.Taillight, lm = matByName.LensRed, rm = matByName.Reflector, bm = matByName.LampHousing;
+      if (hm) hm.emissiveIntensity = 0.12 + (headLevel + fl) * 2.4;
+      if (tm) tm.emissiveIntensity = 0.22 + tailLevel * 1.05;
+      if (lm) {
+        lm.emissiveIntensity = 0.1 + tailLevel * 0.8;
+        lm.opacity = 0.4 + tailLevel * 0.35;
+      }
+      if (rm) rm.emissiveIntensity = 0.06 + tailLevel * 0.95;
+      if (bm) bm.emissiveIntensity = tailLevel * 1.15;
+      if (tailHaloMat) tailHaloMat.opacity = 0.2 + tailLevel * 0.62;
+
+      /* 지면 광원 */
+      ribbonMat.uniforms.uTime.value = now * 0.001;
+      ribbonMat.uniforms.uFlow.value += dt * (1.2 + speed * 0.55);
+      ribbonMat.uniforms.uLevel.value = clamp(ribbonLevel + fl, 0, 1.2);
+      headBeamMat.opacity = 0.06 + (headLevel + fl) * 0.30;
+      headHotMat.opacity = 0.30 + (headLevel + fl) * 0.80;
+      tailGlowMat.opacity = 0.08 + tailLevel * 0.72;
+      tailPoolMat.opacity = tailLevel * 0.4;
+
+      applyCamera(tilt, now);
+      renderer.render(scene, camera);
+    }
+    /* ── 외부(UI) 제어 API ── */
+    window.Tepilot3D = {
+      depart: function () {
+        if (mode === 'idle' || mode === 'driving') {
+          mode = 'driving';
+          driveOn = true;
+          flare = 1;
+          headTarget = 1;
+          ribbonTarget = 1;
+          tailTarget = 0;
+        }
+      },
+      succeed: function (done) {
+        if (mode === 'loading' || mode === 'failed') return false;
+        if (mode === 'chase' || mode === 'tilting') { if (typeof done === 'function') done(); return true; }
+        mode = 'tilting';
+        tiltStart = performance.now();
+        tiltDoneCb = typeof done === 'function' ? done : null;
+        driveOn = true;
+        headTarget = 1;
+        ribbonTarget = 1;
+        tailTarget = 1;
+        return true;
+      },
+      fail: function () {
+        if (mode === 'tilting' || mode === 'chase') return;
+        mode = 'idle';
+        driveOn = false;
+        flare = 0;
+        headTarget = 0;
+        ribbonTarget = 0;
+        tailTarget = 0;
+      },
+      snapshot: function () {
+        const drift = wheels.map(function (w, i) {
+          const c = wheelLocalCenters[i].clone().applyMatrix4(w.matrixWorld);
+          return c.distanceTo(wheelRefCenters[i]);
+        });
+        const hm2 = matByName.Headlight, tm2 = matByName.Taillight;
+        return {
+          mode: mode,
+          tilt: +tilt.toFixed(4),
+          speed: +speed.toFixed(3),
+          dist: +dist.toFixed(3),
+          wheelRotationX: wheels.map(function (w) { return +w.rotation.x.toFixed(4); }),
+          wheelDrift: drift.map(function (d) { return +d.toFixed(5); }),
+          wheelPivotOffset: wheelLocalCenters.map(function (c) { return +c.length().toFixed(4); }),
+          headEmissive: hm2 ? +hm2.emissiveIntensity.toFixed(3) : null,
+          tailEmissive: tm2 ? +tm2.emissiveIntensity.toFixed(3) : null,
+          levels: { head: +headLevel.toFixed(3), ribbon: +ribbonLevel.toFixed(3), tail: +tailLevel.toFixed(3) },
+          cameraPos: camera.position.toArray().map(function (v) { return +v.toFixed(3); }),
+          cameraTarget: lastTarget.toArray().map(function (v) { return +v.toFixed(3); }),
+          cameraUp: camera.up.toArray().map(function (v) { return +v.toFixed(3); }),
+          fog: [+scene.fog.near.toFixed(1), +scene.fog.far.toFixed(1)],
+          dashOffsetY: +dashTex.offset.y.toFixed(4),
+          carBox: carBox ? { min: carBox.min.toArray().map(function (v) { return +v.toFixed(3); }), max: carBox.max.toArray().map(function (v) { return +v.toFixed(3); }) } : null,
+          headWorld: headCenter ? headCenter.toArray().map(function (v) { return +v.toFixed(2); }) : null,
+          tailWorld: tailCenter ? tailCenter.toArray().map(function (v) { return +v.toFixed(2); }) : null,
+          canvas: [renderer.domElement.width, renderer.domElement.height],
+          size: [W, H]
+        };
+      }
+    };
+  } catch (err) {
+    console.error('[start3d] init error', err);
+    try { UI.fail3D(String((err && err.message) || err)); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>
