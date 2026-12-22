@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v112</div>
+    <div id="verBadge">v113</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -4898,7 +4898,7 @@ function drawML() {
   if (state.panPx && (state.panPx.x || state.panPx.y)) {
     const c = PURE.worldPx(cam.center.lat, cam.center.lng, cam.zoom);
     const x = c.x - state.panPx.x, y = c.y - state.panPx.y;
-    const size = 512 * 2 ** cam.zoom;
+    const size = 256 * 2 ** cam.zoom;
     const lng = x / size * 360 - 180;
     const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / size))) * 180 / Math.PI;
     cam = { ...cam, center: { lat, lng } };
