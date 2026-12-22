@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v037</div>
+    <div id="verBadge">v038</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -940,13 +940,13 @@ function build2DTimeline() {
 // 구간 이징: 출발·기점 도착·최종 도착에서 더 오래 느리게 (smootherstep)
 function segEase(local) {
   const x = Math.max(0, Math.min(1, local));
-  return x * x * x * (x * (x * 6 - 15) + 10);
+  return 0.5 - 0.5 * Math.cos(Math.PI * x);
 }
 // 출발·기점·도착 근처에서 추가로 확대하는 줌 보정
 function stopZoomBoost(local) {
   const edge = Math.min(local, 1 - local);
-  if (edge >= 0.18) return 0;
-  return 1.3 * (0.5 + 0.5 * Math.cos(Math.PI * edge / 0.18));
+  if (edge >= 0.25) return 0;
+  return 0.6 * (0.5 + 0.5 * Math.cos(Math.PI * edge / 0.25));
 }
 function posAtSegs(segs, u) {
   segs = segs || [];
