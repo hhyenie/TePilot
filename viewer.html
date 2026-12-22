@@ -72,7 +72,7 @@
     box-shadow:0 8px 32px rgba(15,23,42,.22);padding:6px 14px 10px;
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
     touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-    max-height:70vh;display:flex;flex-direction:column;z-index:900;
+    max-height:100dvh;display:flex;flex-direction:column;z-index:900;
     transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
       bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
       padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v145</div>
+    <div id="verBadge">v146</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2894,7 +2894,7 @@ function bindUI() {
     const inv = Math.max(0, Math.min(1, 1 - ratio));
     panelEl.style.left = (10 * inv).toFixed(1) + 'px';
     panelEl.style.right = (10 * inv).toFixed(1) + 'px';
-    panelEl.style.borderRadius = (20 * inv).toFixed(1) + 'px';
+    panelEl.style.borderRadius = '20px 20px ' + (20 * inv).toFixed(1) + 'px ' + (20 * inv).toFixed(1) + 'px';
     panelEl.style.bottom = `calc(${(10 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
   };
   const clearPanelMorph = () => {
@@ -2913,13 +2913,13 @@ function bindUI() {
     const curPanelH = panelEl ? panelEl.getBoundingClientRect().height : 160;
     const curDetH = d2.getBoundingClientRect().height || 0;
     const baseChromeH = Math.max(100, curPanelH - curDetH);
-    const maxAllowedDetH = Math.max(80, Math.round(window.innerHeight * 0.70) - baseChromeH - 12);
-    // fullH: 슬라이더 포함 전체 높이 (화면 높이 70% 상한)
+    const maxAllowedDetH = Math.max(80, window.innerHeight - baseChromeH);
+    // fullH: 내용이 없어도 화면 최상단까지 끌어올릴 수 있게 전체 높이
     if (setD2) setD2.hidden = false;
-    const fullH = Math.min(maxAllowedDetH, Math.max(80, d2.scrollHeight));
+    const fullH = maxAllowedDetH;
     // midH: 슬라이더(#setDrawer2)를 뺀 챕터까지의 높이
     if (setD2) setD2.hidden = true;
-    const midH = Math.min(fullH, Math.max(60, d2.scrollHeight));
+    const midH = Math.min(Math.round(window.innerHeight * 0.70), Math.max(60, d2.scrollHeight));
     if (setD2) setD2.hidden = prevSetH;
     d2.style.maxHeight = prevMax;
     d2.style.transition = prevTr;
