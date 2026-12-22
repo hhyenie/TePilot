@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v035</div>
+    <div id="verBadge">v036</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1073,6 +1073,11 @@ function draw2D(u) {
   state.p = u;
   // 주행 중에는 아직 가야 할 전체 경로를 미리 보여주지 않습니다.
   setFullRouteVisible2D(u <= 0 || u >= 1);
+  // 마지막 줌아웃용 타일은 재생 막바지에만 미리 받습니다(초기 로딩 방해 방지).
+  if (u > 0.75 && u < 1 && !state.fitTilesPreloaded) {
+    state.fitTilesPreloaded = true;
+    preloadFitTiles2D();
+  }
   state.layers.forEach((lr, i) => {
     const seg = segs[i];
     if (!seg) return;
@@ -1134,7 +1139,6 @@ function initView2D() {
   const sel = selectedTrips();
   if (sel.length && state.map) {
     try { applyFit2D(false); } catch { /* noop */ }
-    preloadFitTiles2D();
   }
   updateMeta();
 }
@@ -1145,7 +1149,7 @@ function pause2D() {
 }
 function play2D() {
   if (!state.layers.length) return;
-  preloadFitTiles2D();
+  state.fitTilesPreloaded = false;
   if (state.p >= 1) state.p = 0;
   state.playing = true;
   state.returning = false;
