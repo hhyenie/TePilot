@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v111</div>
+    <div id="verBadge">v112</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2441,12 +2441,12 @@ function setMode(mode, opts = {}) {
     pause2D();
     if (!state.frameReady || !state.mlReadySeen) {
       // 아직 iframe이 준비되지 않았으면 ready 수신(또는 안전 타임아웃)까지 로딩 오버레이 표시
-      showLoadOverlay('입체 지도 불러오는 중…', false);
+      showLoadOverlay('3D 지도 불러오는 중…', false);
       clearTimeout(state.loadOverlayTimer);
       state.loadOverlayTimer = setTimeout(() => hideLoadOverlay(false), 15000);
     } else {
       // 이미 ready 상태에서 재전환할 때는 짧고 매끈한 페이드만
-      showLoadOverlay('입체 지도 불러오는 중…', true);
+      showLoadOverlay('3D 지도 불러오는 중…', true);
       state.loadOverlayShowT = setTimeout(() => hideLoadOverlay(true), 220);
     }
     const tl3 = $('threeLayer'), lm2 = $('leafletMap');
@@ -2995,7 +2995,7 @@ function bindUI() {
     if (d.type === 'tepilot:ready') {
       if (!state.frameReady || !state.mlReadySeen) {
         state.frameReady = true;
-        // 입체 지도(MapLibre)가 준비되기 전에는 로딩 화면을 유지해
+        // 3D 지도(MapLibre)가 준비되기 전에는 로딩 화면을 유지해
         // 준비 전 폴백(Esri) 지도가 잠깐 비치는 것을 막습니다.
         if (state.mlReadySeen) {
           $('threeLoading').hidden = true;
@@ -3467,7 +3467,11 @@ const PURE = (() => {
     // 2D와 동일: 도착 후 0.9초 유지, 1.3초 동안 위로 떠오르며 확대·페이드아웃
     const at = tl.arrivals[i];
     if (at == null || t < at) return { visible: false, alpha: 0, scale: 1, lift: 0 };
-    if (t >= tl.outroStart) return { visible: true, alpha: 1, scale: 1, lift: 0 };
+    // 주행 종료 후에는 2D와 동일: 중간 기점 라벨 숨김, 도착 라벨만 표시
+    if (t >= tl.outroStart) {
+      const isLast = i === tl.arrivals.length - 1;
+      return { visible: isLast, alpha: 1, scale: 1, lift: 0 };
+    }
     const elapsed = t - at;
     if (elapsed <= 0.9) return { visible: true, alpha: 1, scale: 1, lift: 0 };
     const f = Math.max(0, Math.min(1, (elapsed - 0.9) / 1.3));
@@ -4323,7 +4327,7 @@ function draw() {
     return;
   }
   if (mlReady()) drawML();
-  else if (EMBED && !state.ml.failed) drawPlaceholder('입체 지도 불러오는 중…');
+  else if (EMBED && !state.ml.failed) drawPlaceholder('3D 지도 불러오는 중…');
   else drawRaster();
 }
 function drawRaster() {
@@ -5686,7 +5690,7 @@ function embedOnMessage(ev) {
 window.__tepilot3D = { send: d => embedOnMessage({ data: d }) };
 /* ================= 초기화: URL 파라미터 ================= */
 (function init() {
-  drawPlaceholder('입체 지도 불러오는 중…');
+  drawPlaceholder('3D 지도 불러오는 중…');
   embedFitCanvas();
   // MapLibre 초기화는 첫 loadTrips 수신 때로 미룹니다 (2D 전용 사용 시 부담 방지).
   if (EMBED) {
