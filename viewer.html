@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v118</div>
+    <div id="verBadge">v119</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -5270,6 +5270,9 @@ async function exportVideo() {
   const liveMap = state.ml.map || null;
   let expMap = null;
   try {
+    // 저장 중에도 2D처럼 뒤에 지도가 비치도록 현재 화면을 캡처해 고정
+    const fz = document.getElementById('freezeImg');
+    try { if (fz) { fz.src = cv.toDataURL('image/jpeg', 0.85); fz.style.display = 'block'; } } catch { /* noop */ }
     $('stageWrap').style.visibility = 'hidden';
     // 내보내기 동안은 항상 표준 1920×1080 · 30fps 캔버스로 렌더링합니다.
     setExportUI(true, 0, `내보내기 준비 중… (${EXPORT_W}×${EXPORT_H} · ${fps}fps)`);
@@ -5311,6 +5314,8 @@ async function exportVideo() {
     }
   } finally {
     $('stageWrap').style.visibility = '';
+    const fz2 = document.getElementById('freezeImg');
+    if (fz2) fz2.style.display = 'none';
     state.exporting = false;
     if (expMap) {
       const curExp = state._expMap || expMap;
