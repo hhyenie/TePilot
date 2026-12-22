@@ -71,7 +71,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
   <div id="status" class="status" role="status" aria-live="polite"></div>
   <a id="navOpen" class="nav-open" href="#" hidden></a>
   <p id="hint" class="hint" hidden></p>
-  <p id="sub" class="sub">탭하면 텔레그램으로 ‘운전을 시작합니다’를 보내고 내비 앱을 열어요.</p>
+  <p id="sub" class="sub">탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 내비 앱을 열어요.</p>
   <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
 </main>
 <footer>
@@ -151,8 +151,8 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
   function updateSub() {
     var info = NAV_APPS[navApp];
     $('sub').textContent = (info && info.name)
-      ? '탭하면 텔레그램으로 ‘운전을 시작합니다’를 보내고 ' + info.name + '를 열어요.'
-      : '탭하면 텔레그램으로 ‘운전을 시작합니다’가 전송돼요.';
+      ? '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 ' + info.name + '를 열어요.'
+      : '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
   }
 
   function launchNav() {
@@ -252,15 +252,53 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
       openCfg(true);
       return;
     }
-    var url = new URL(api);
     $('navOpen').hidden = true;
     setBusy(true);
-    setStatus('', '텔레그램으로 보내는 중…', '');
+    if (!(navigator.geolocation && navigator.geolocation.getCurrentPosition)) {
+      doSend(null);
+      return;
+    }
+    setStatus('', '현재 위치 확인 중…', '');
+    var locDone = false;
+    var locTimer = setTimeout(function () {
+      if (locDone) return;
+      locDone = true;
+      doSend(null);
+    }, 6300);
+    function onLoc(coords) {
+      if (locDone) return;
+      locDone = true;
+      clearTimeout(locTimer);
+      var la = coords ? Number(coords.latitude) : NaN;
+      var ln = coords ? Number(coords.longitude) : NaN;
+      if (isFinite(la) && isFinite(ln) && la >= -90 && la <= 90 && ln >= -180 && ln <= 180) {
+        doSend({ lat: la, lng: ln });
+      } else {
+        doSend(null);
+      }
+    }
+    try {
+      navigator.geolocation.getCurrentPosition(
+        function (pos) { onLoc(pos && pos.coords); },
+        function () { onLoc(null); },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+      );
+    } catch (err) {
+      onLoc(null);
+    }
+  }
 
+  function doSend(loc) {
+    setStatus('', '텔레그램으로 보내는 중…', '');
+    var url = new URL(api);
     var cb = '__tepilot_start_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
     url.searchParams.set('action', 'start');
     url.searchParams.set('k', key);
     url.searchParams.set('callback', cb);
+    if (loc) {
+      url.searchParams.set('lat', String(Math.round(loc.lat * 1e6) / 1e6));
+      url.searchParams.set('lng', String(Math.round(loc.lng * 1e6) / 1e6));
+    }
 
     var done = false, sc = null, timer = 0;
     function cleanup() {
@@ -276,8 +314,9 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
       if (res && res.ok && res.sent) {
         var t = fmtAt(res.at);
         var info = NAV_APPS[navApp];
-        var small = t ? '전송 시각 ' + t : String(res.message || '');
-        if (info && info.name) small += (small ? ' · ' : '') + info.name + ' 여는 중…';
+        var locTxt = res.hasLocation ? '위치 포함' : '위치 없이 전송';
+        var small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt;
+        if (info && info.name) small += ' · ' + info.name + ' 여는 중…';
         setStatus('ok', '전송 완료!', small);
         launchNav();
         var btn = $('go');
