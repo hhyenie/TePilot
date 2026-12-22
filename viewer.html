@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v076</div>
+    <div id="verBadge">v077</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1064,7 +1064,11 @@ function posAtSegs(segs, u) {
   if (!segs.length) return null;
   u = Math.max(0, Math.min(1, u));
   let idx = segs.length - 1;
-  for (let i = 0; i < segs.length; i++) { if (u <= segs[i].to + 1e-12) { idx = i; break; } }
+  for (let i = 0; i < segs.length; i++) {
+    if (i < segs.length - 1 ? u < segs[i].to - 1e-12 : u <= segs[i].to + 1e-12) {
+      idx = i; break;
+    }
+  }
   const seg = segs[idx];
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
@@ -1132,7 +1136,11 @@ function rawHeadingAtSegs(segs, u) {
   if (!segs.length) return 0;
   u = Math.max(0, Math.min(1, u));
   let idx = segs.length - 1;
-  for (let i = 0; i < segs.length; i++) { if (u <= segs[i].to + 1e-12) { idx = i; break; } }
+  for (let i = 0; i < segs.length; i++) {
+    if (i < segs.length - 1 ? u < segs[i].to - 1e-12 : u <= segs[i].to + 1e-12) {
+      idx = i; break;
+    }
+  }
   const seg = segs[idx], t = seg.trip;
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
