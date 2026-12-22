@@ -87,6 +87,31 @@
   .rgWrap input[type=range]{width:100%}
   .rgTick{position:absolute;top:50%;width:3px;height:14px;border-radius:2px;background:#f59e0b;
     transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1.5px #fff}
+  /* 유튜브 스타일 2줄 플레이어 */
+  .ytProgRow{position:relative;width:100%;height:26px;display:flex;align-items:center;margin:2px 0 0;touch-action:none}
+  .ytTrack{position:relative;width:100%;height:4px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
+  .ytProgRow.scrubbing .ytTrack{height:7px}
+  .ytFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#ef4444;width:var(--yt-pct,0%)}
+  .ytThumb{position:absolute;top:50%;left:var(--yt-pct,0%);width:13px;height:13px;border-radius:50%;
+    background:#ef4444;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);
+    transform:translate(-50%,-50%) scale(1);transition:transform .14s ease;pointer-events:none}
+  .ytProgRow.scrubbing .ytThumb{transform:translate(-50%,-50%) scale(1.22)}
+  .ytProgRow input[type=range]{position:absolute;inset:0;width:100%;height:26px;margin:0;opacity:0;cursor:pointer;z-index:2}
+  .ytTip{position:absolute;bottom:28px;left:var(--yt-pct,0%);transform:translateX(-50%);
+    background:rgba(15,23,42,.92);color:#fff;font-size:11px;font-weight:700;padding:4px 8px;
+    border-radius:7px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.28);
+    font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s ease;z-index:5}
+  .ytProgRow.scrubbing .ytTip{opacity:1}
+  .ytCtrlRow{display:flex;align-items:center;gap:6px;margin:4px 0 2px}
+  .ytTime{font-size:11.5px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ytChapNow{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  .ytChapters{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto;margin-top:6px;padding-top:6px;border-top:1px solid rgba(15,23,42,.08)}
+  .ytCh{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:8px;padding:6px 8px;
+    background:rgba(241,245,249,.7);color:#1e293b;font-size:11.5px;text-align:left;cursor:pointer}
+  .ytCh.on{background:#fee2e2;color:#b91c1c;font-weight:700}
+  .ytCh .chIdx{flex:0 0 auto;min-width:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ytCh .chName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ytCh .chMeta{flex:0 0 auto;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 
   /* 2D */
   #chips2d{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
@@ -189,7 +214,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v049</div>
+    <div id="verBadge">v050</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -240,9 +265,19 @@
       <!-- 평면모드 패널 -->
       <div id="pane2d" class="pane">
         <div id="chips2d" hidden></div>
-        <div class="row">
+        <div class="ytProgRow" id="ytProgRow2">
+          <div class="ytTip" id="ytTip2">00:00 · 0.0km</div>
+          <div class="ytTrack">
+            <div class="ytFill" id="ytFill2"></div>
+            <span id="rgTicks"></span>
+            <div class="ytThumb" id="ytThumb2"></div>
+          </div>
+          <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+        </div>
+        <div class="ytCtrlRow">
           <button id="pb2" class="btn" type="button" aria-label="재생">▶</button>
-          <span class="rgWrap"><input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치"><span id="rgTicks"></span></span>
+          <span class="ytTime" id="ytTime2">0:00 / 0:10</span>
+          <span class="ytChapNow" id="ytChapNow2"></span>
           <button id="sp2" class="btn ghost" type="button">10초</button>
           <button id="tr2" class="btn track on" type="button" title="차량 추적">🎯</button>
         </div>
@@ -273,6 +308,7 @@
           <div class="metaRow"><div class="time2" id="tm2"></div></div>
           <div class="route2" id="rt2"></div>
           <div class="stats2" id="st2"></div>
+          <div class="ytChapters" id="ytChapters2" hidden></div>
         </div>
       </div>
 
@@ -950,11 +986,11 @@ function build2DTimeline() {
     segs.slice(0, -1).forEach(seg => {
       const tick = document.createElement('span');
       tick.className = 'rgTick';
-      // input[type=range] 썸 반지름(약 9px)을 보정해 썸 중심과 눈금 위치가 일치하도록 계산
-      tick.style.left = `calc(9px + (100% - 18px) * ${seg.to.toFixed(4)})`;
+      tick.style.left = (seg.to * 100).toFixed(2) + '%';
       tickBox.appendChild(tick);
     });
   }
+  renderYtChapters2();
   state.hSm = null;
   autoZoom2D(state.totalKm2);
 }
@@ -1155,6 +1191,31 @@ function draw2D(u) {
   }
   updateLabelVisibility2D(u, false);
   $('rg2').value = String(Math.round(u * 1000));
+  const ytRow = $('ytProgRow2');
+  if (ytRow) ytRow.style.setProperty('--yt-pct', (u * 100).toFixed(2) + '%');
+  const ytTime = $('ytTime2');
+  if (ytTime) {
+    const d = Math.max(1, Number(state.dur) || 10);
+    ytTime.textContent = fmtYtSec(u * d) + ' / ' + fmtYtSec(d);
+  }
+  const ytChap = $('ytChapNow2');
+  const segsAll = state.segs2 || [];
+  if (ytChap) {
+    if (segsAll.length > 1 && st && st.seg) {
+      const tr = st.seg.trip;
+      ytChap.textContent = (st.idx + 1) + '/' + segsAll.length + ' · ' + stopName2(tr, 'from') + ' → ' + stopName2(tr, 'to');
+    } else ytChap.textContent = '';
+  }
+  const ytTip = $('ytTip2');
+  if (ytTip && st && st.seg) {
+    const _tc = currentClock2D(st);
+    const _nm = stopName2(st.seg.trip, 'to');
+    ytTip.textContent = [_tc, st.km.toFixed(1) + 'km', _nm].filter(Boolean).join(' · ');
+  }
+  const chBox = $('ytChapters2');
+  if (chBox && !chBox.hidden && st) {
+    chBox.querySelectorAll('.ytCh').forEach((b, idx) => b.classList.toggle('on', idx === st.idx));
+  }
   updateMeta();
 }
 function selBounds(sel) {
@@ -1167,6 +1228,11 @@ function initView2D() {
   state.p = 0;
   updateLabelVisibility2D(0, true);
   $('rg2').value = '0';
+  const ytRowInit = $('ytProgRow2');
+  if (ytRowInit) ytRowInit.style.setProperty('--yt-pct', '0%');
+  if ($('ytTime2')) $('ytTime2').textContent = '0:00 / ' + fmtYtSec(Number(state.dur) || 10);
+  if ($('ytChapNow2')) $('ytChapNow2').textContent = '';
+  clearAutoHide2D();
   state.returning = false;
   state.carAng = null;
   state.layers.forEach(l => l.driven.setLatLngs([]));
@@ -1188,6 +1254,52 @@ function pause2D() {
   state.playing = false;
   cancelAnimationFrame(state.raf2);
   if ($('pb2')) $('pb2').textContent = state.p >= 1 ? '↻' : '▶';
+  clearAutoHide2D();
+  document.body.classList.remove('uiHidden');
+}
+function clearAutoHide2D() {
+  if (state.autoHideTimer) { clearTimeout(state.autoHideTimer); state.autoHideTimer = 0; }
+}
+function scheduleAutoHide2D() {
+  clearAutoHide2D();
+  if (!state.playing || state.mode !== '2d') return;
+  const setOpen = $('setDrawer2') && !$('setDrawer2').hidden;
+  const detOpen = $('details2') && !$('details2').hidden;
+  if (setOpen || detOpen || state.scrubbing2) return;
+  state.autoHideTimer = setTimeout(() => {
+    if (state.playing && state.mode === '2d' && !state.scrubbing2) {
+      document.body.classList.add('uiHidden');
+    }
+  }, 3000);
+}
+function fmtYtSec(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function renderYtChapters2() {
+  const box = $('ytChapters2');
+  if (!box) return;
+  const segs = state.segs2 || [];
+  if (segs.length <= 1) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '';
+  segs.forEach((seg, i) => {
+    const t = seg.trip;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ytCh';
+    btn.dataset.idx = String(i);
+    const label = (stopName2(t, 'from') || '출발') + ' → ' + (stopName2(t, 'to') || '도착');
+    const meta = [(t.st || ''), fmtKm(t.displayKm) + 'km'].filter(Boolean).join(' · ');
+    btn.innerHTML = `<span class="chIdx">${i + 1}</span><span class="chName">${escHtml2(label)}</span><span class="chMeta">${escHtml2(meta)}</span>`;
+    btn.addEventListener('click', () => {
+      state.p = seg.from;
+      state.returning = false;
+      draw2D(seg.from);
+      play2D();
+    });
+    box.appendChild(btn);
+  });
 }
 function play2D() {
   if (!state.layers.length) return;
@@ -2091,8 +2203,11 @@ function initUiToggle() {
       if (pid === null || e.pointerId !== pid) return;
       pid = null;
       const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.hypot(dx, dy) < 10 && performance.now() - st < 400)
-        document.body.classList.toggle('uiHidden');
+      if (Math.hypot(dx, dy) < 10 && performance.now() - st < 400) {
+        const hiddenNow = document.body.classList.toggle('uiHidden');
+        if (hiddenNow) clearAutoHide2D();
+        else scheduleAutoHide2D();
+      }
     }, true);
   };
   attach($('mapArea'), t => t.closest && t.closest('button,input,a,#banner'));
@@ -2148,9 +2263,18 @@ function bindUI() {
   // 2D 컨트롤
   $('pb2').addEventListener('click', () => {
     if (state.playing) pause2D();
-    else play2D();
+    else { play2D(); scheduleAutoHide2D(); }
   });
-  $('rg2').addEventListener('input', e => {
+  const rg2El = $('rg2'), ytRow2 = $('ytProgRow2');
+  const setScrub2 = on => {
+    state.scrubbing2 = on;
+    if (ytRow2) ytRow2.classList.toggle('scrubbing', on);
+    if (on) { clearAutoHide2D(); document.body.classList.remove('uiHidden'); }
+  };
+  rg2El.addEventListener('pointerdown', () => setScrub2(true));
+  ['pointerup', 'pointercancel', 'change'].forEach(ev =>
+    rg2El.addEventListener(ev, () => setScrub2(false)));
+  rg2El.addEventListener('input', e => {
     pause2D();
     state.p = Number(e.target.value) / 1000;
     draw2D(state.p);
