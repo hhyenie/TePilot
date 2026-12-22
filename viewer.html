@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v025</div>
+    <div id="verBadge">v026</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1726,7 +1726,7 @@ function ensureFrame() {
   $('threeLoading').textContent = '입체 모드 불러오는 중…';
   $('threeFrame').style.opacity = '0';
   fr.addEventListener('load', () => { if (window.__attachUiToggleFrame) window.__attachUiToggleFrame(); });
-  fr.src = 'index.html?embed=1';
+  fr.src = 'index.html?embed=1&v=26';
   clearTimeout(state.frameTimer);
   state.frameTimer = setTimeout(() => {
     if (state.frame && !state.frameReady) {
@@ -2162,8 +2162,19 @@ function bindUI() {
       if (!state.frameReady || !state.mlReadySeen) {
         state.frameReady = true;
         clearTimeout(state.frameTimer);
-        $('threeLoading').hidden = true;
-        $('threeFrame').style.opacity = '1';
+        // 입체 지도(MapLibre)가 준비되기 전에는 iframe을 드러내지 않는다.
+        // 준비 전 폴백(Esri) 지도가 잠깐 비치는 것을 막기 위함이며,
+        // mlReady 신호가 없는 옛 index.html 캐시인 경우를 위해 12초 뒤에는 드러낸다.
+        if (state.mlReadySeen) {
+          $('threeLoading').hidden = true;
+          $('threeFrame').style.opacity = '1';
+        } else {
+          clearTimeout(state.mlRevealTimer);
+          state.mlRevealTimer = setTimeout(() => {
+            $('threeLoading').hidden = true;
+            $('threeFrame').style.opacity = '1';
+          }, 12000);
+        }
       }
       // 첫 ready와, iframe이 다시 로드된 경우의 ready 모두 현재 주행·설정을 다시 보냅니다.
       // (load 이벤트의 중복 ready는 1.5초 간격으로 걸러냅니다)
@@ -2174,6 +2185,9 @@ function bindUI() {
       if (state.mode === '3d' && state.mlReadySeen) hideLoadOverlay(false);
     } else if (d.type === 'tepilot:mlReady') {
       state.mlReadySeen = true;
+      clearTimeout(state.mlRevealTimer);
+      $('threeLoading').hidden = true;
+      $('threeFrame').style.opacity = '1';
       if (state.mode === '3d') hideLoadOverlay(false);
     } else if (d.type === 'tepilot:state') {
       update3DPanel(d);
