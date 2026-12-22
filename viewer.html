@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v145</div>
+    <div id="verBadge">v146</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2157,8 +2157,12 @@ function fsdCumOf(t) {
   return isFinite(n) ? n : null;
 }
 function fsdKmForSelection(sel) {
-  // 선택 구간 마지막 누적 - 선택 직전 운행 누적 = 구간 FSD 거리
   if (!sel.length) return null;
+  // Apps Script가 계산한 구간 fsdKm 합산 우선
+  if (sel.every(t => t.fsdKm != null && isFinite(t.fsdKm))) {
+    return sel.reduce((s, t) => s + Number(t.fsdKm), 0);
+  }
+  // 폴백: 선택 구간 마지막 누적 - 선택 직전 운행 누적
   const lastCum = fsdCumOf(sel[sel.length - 1]);
   if (lastCum == null) return null;
   const idx = state.trips.indexOf(sel[0]);
