@@ -31,6 +31,10 @@ pointer-events:none;filter:drop-shadow(0 14px 26px rgba(0,0,0,.65));will-change:
 .tilt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:0;z-index:3;
 transition:opacity .4s ease;pointer-events:none;background:#070b14}
 .tilt.show{opacity:1}
+/* 틸트 영상이 끝난 최종 장면 위로 페이드인되는 무한 주행 루프 캔버스 */
+.loopcv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:4;opacity:0;
+transition:opacity .85s ease;pointer-events:none}
+body.looping .loopcv{opacity:1}
 .shade{position:absolute;inset:0;z-index:2;pointer-events:none;
 background:
  radial-gradient(115% 62% at 50% 46%,rgba(0,0,0,0) 46%,rgba(0,0,0,.28) 80%,rgba(5,7,12,.72) 100%),
@@ -107,6 +111,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <video id="tiltVid" class="tilt" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture>
     <source src="start2_tilt.mp4?v=1" type="video/mp4">
   </video>
+  <canvas id="loop" class="loopcv" aria-hidden="true"></canvas>
 </div>
 <header class="top"><span class="brand">TEPILOT</span></header>
 
@@ -432,7 +437,7 @@ padding:11px 12px;font-size:14px;outline:none}
   var rzT = 0;
   function onResize() {
     clearTimeout(rzT);
-    rzT = setTimeout(measure, 120);
+    rzT = setTimeout(function () { measure(); if (loopActive) loopResize(); }, 120);
   }
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
@@ -440,7 +445,6 @@ padding:11px 12px;font-size:14px;outline:none}
   /* ══ 전송 · 내비 실행 ══ */
   var goBtn = $('go');
   var navLaunched = false;
-  var LOOP_START = 1.45;
   function launchNav() {
     if (navLaunched) return;
     navLaunched = true;
@@ -461,11 +465,11 @@ padding:11px 12px;font-size:14px;outline:none}
 
   /* ── 후면 틸트 전환 영상 ── */
   var vid = $('tiltVid');
-  var videoState = 'idle'; /* idle | requested | playing | ended | failed | skipped */
+  var videoState = 'idle'; /* idle | requested | playing | ended | loop | failed | skipped */
   var navSafetyTimer = 0;
 
   function startTilt() {
-    if (navLaunched || videoState === 'requested' || videoState === 'playing' || videoState === 'ended') return;
+    if (navLaunched || videoState === 'requested' || videoState === 'playing' || videoState === 'ended' || videoState === 'loop') return;
     document.body.classList.add('tilting');
     if (reduced()) { videoState = 'skipped'; launchNav(); return; }
     videoState = 'requested';
@@ -493,23 +497,12 @@ padding:11px 12px;font-size:14px;outline:none}
     launchNav();
   }
   vid.addEventListener('playing', videoShow);
-  vid.addEventListener('timeupdate', function () {
-    if (videoState === 'looping' && vid.duration && vid.currentTime >= vid.duration - 0.06) {
-      try { vid.currentTime = LOOP_START; vid.play(); } catch (e) {}
-    }
-  });
   vid.addEventListener('ended', function () {
-    if (videoState === 'playing' || videoState === 'looping') {
-      if (videoState === 'playing') {
-        clearTimeout(navSafetyTimer);
-        launchNav();
-      }
-      videoState = 'looping';
-      try {
-        vid.currentTime = Math.min(LOOP_START, Math.max(0, (vid.duration || 2.16) - 0.4));
-        var rp = vid.play();
-        if (rp && typeof rp.catch === 'function') rp.catch(function () {});
-      } catch (e) {}
+    if (videoState === 'playing') {
+      clearTimeout(navSafetyTimer);
+      launchNav();
+      videoState = 'ended';
+      enterLoopStage();            /* 영상은 되감지 않고 마지막 프레임 위로 루프 스테이지 페이드인 */
     }
   });
   vid.addEventListener('error', videoFail);
@@ -517,6 +510,7 @@ padding:11px 12px;font-size:14px;outline:none}
 
   function revertTilt() {
     clearTimeout(navSafetyTimer);
+    stopLoopStage();
     try { vid.pause(); } catch (e) {}
     vid.classList.remove('show');
     document.body.classList.remove('tilting');
@@ -528,6 +522,191 @@ padding:11px 12px;font-size:14px;outline:none}
     stopDriving();
     goBtn.disabled = false;
     goBtn.setAttribute('aria-label', '운전을 시작합니다');
+  }
+
+  /* ══ 틸트 영상 종료 후: 최종 장면 위에서 차선·FSD 경로·차체 진동만 무한 반복하는 루프 스테이지 ══ */
+  var loopCv = $('loop');
+  var loopCtx = loopCv ? loopCv.getContext('2d') : null;
+  var LOOP_DW = 720, LOOP_DH = 1280;             /* 기준 좌표계 = start2_tilt.mp4 프레임(720×1280) */
+  var LOOP_VPX = 274, LOOP_VPY = -134;           /* 도로·차선·FSD 경로가 모이는 소실점 */
+  var LOOP_LANES = [
+    { s: -0.203, ang: Math.atan(-0.203), wScale: 0.132 },   /* 왼쪽 차선(소실점 기준 기울기) */
+    { s:  0.411, ang: Math.atan( 0.411), wScale: 0.132 }
+  ];
+  var LOOP_PERIOD = 0.000353, LOOP_PHASE = 0.001393, LOOP_DASH_HALF = 0.000108;  /* 1/(y−소실점) 공간의 점선 주기·위상·점선 반길이 */
+  var LOOP_SPEED = 0.0017;                       /* 지면 진행 속도(가까울수록 원근 가속) */
+  var LOOP_W_MAX = 0.0042;                       /* 이보다 먼(작은) 점선은 그리지 않음 */
+  var LOOP_RIB_L = -0.0839, LOOP_RIB_R = 0.2907; /* 파란 FSD 리본 좌우 가장자리 기울기 */
+  var LOOP_SHEET = { sx: 0, sy: 1280, sw: 358, sh: 457, dx: 195, dy: 554, dw: 358, dh: 457 };  /* start2_rear.webp: [상단=배경 플레이트 720×1280][하단=차체 컷아웃] */
+  var loopImg = new Image();
+  var loopReady = false, loopFailed = false, loopPending = false, loopActive = false;
+  var loopRaf = 0, loopT0 = 0, loopHideTimer = 0, loopW = 0, loopH = 0, loopDPR = 1;
+  var loopDash = makeLoopDashSprite();
+
+  function makeLoopDashSprite() {
+    var S = 128;
+    var c = document.createElement('canvas'); c.width = S; c.height = S;
+    var x = c.getContext('2d');
+    var g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    g.addColorStop(0.00, 'rgba(236,244,255,1.00)');
+    g.addColorStop(0.14, 'rgba(234,242,255,0.86)');
+    g.addColorStop(0.28, 'rgba(230,240,255,0.50)');
+    g.addColorStop(0.44, 'rgba(226,238,255,0.26)');
+    g.addColorStop(0.64, 'rgba(222,236,255,0.11)');
+    g.addColorStop(0.84, 'rgba(218,232,255,0.03)');
+    g.addColorStop(1.00, 'rgba(215,230,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    return c;
+  }
+
+  loopImg.onload = function () {
+    loopReady = true;
+    if (loopPending) { loopPending = false; activateLoopStage(); }
+  };
+  loopImg.onerror = function () { loopFailed = true; loopPending = false; };
+  loopImg.src = 'start2_rear.webp?v=1';
+
+  function loopResize() {
+    if (!loopCv) return;
+    loopW = window.innerWidth; loopH = window.innerHeight;
+    loopDPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    loopCv.width = Math.max(1, Math.round(loopW * loopDPR));
+    loopCv.height = Math.max(1, Math.round(loopH * loopDPR));
+    loopCv.style.width = loopW + 'px';
+    loopCv.style.height = loopH + 'px';
+  }
+
+  function enterLoopStage() {
+    /* ended 후: 내비는 이미 실행됐고, 영상은 마지막 프레임 그대로 둔 채 루프 캔버스를 페이드인 */
+    if (reduced() || loopFailed) return;
+    if (loopReady) activateLoopStage();
+    else loopPending = true;
+  }
+
+  function activateLoopStage() {
+    if (loopActive || videoState !== 'ended') return;
+    loopActive = true;
+    loopResize();
+    document.body.classList.add('looping');
+    loopT0 = 0;
+    if (!loopRaf) loopRaf = requestAnimationFrame(loopTick);
+    clearTimeout(loopHideTimer);
+    loopHideTimer = setTimeout(function () {
+      /* 크로스페이드가 끝나면 정지한 영상 레이어는 숨겨 이중 합성을 피한다 */
+      if (loopActive) { try { vid.style.visibility = 'hidden'; } catch (e) {} }
+    }, 1200);
+  }
+
+  function stopLoopStage() {
+    loopActive = false; loopPending = false;
+    if (loopRaf) { cancelAnimationFrame(loopRaf); loopRaf = 0; }
+    loopT0 = 0;
+    clearTimeout(loopHideTimer);
+    document.body.classList.remove('looping');
+    if (loopCv) {
+      /* 복귀할 때는 빠르게 사라지도록 페이드아웃만 짧게 */
+      loopCv.style.transition = 'opacity .28s ease';
+      setTimeout(function () { if (!loopActive) { try { loopCv.style.transition = ''; } catch (e) {} } }, 340);
+    }
+    try { vid.style.visibility = ''; } catch (e) {}
+  }
+
+  function loopRender(t) {
+    if (!loopCtx || !loopReady || !loopW || !loopH) return;
+    var c2 = loopCtx;
+    c2.setTransform(1, 0, 0, 1, 0, 0);
+    c2.globalCompositeOperation = 'source-over';
+    c2.globalAlpha = 1;
+    c2.fillStyle = '#05070b';
+    c2.fillRect(0, 0, loopCv.width, loopCv.height);
+    /* 영상과 동일한 object-fit: cover(중앙) 배치 */
+    var sc = Math.max(loopW / LOOP_DW, loopH / LOOP_DH);
+    var ox = (loopW - LOOP_DW * sc) / 2, oy = (loopH - LOOP_DH * sc) / 2;
+    c2.setTransform(loopDPR * sc, 0, 0, loopDPR * sc, loopDPR * ox, loopDPR * oy);
+
+    /* 1) 영상 마지막 프레임에서 점선·차체를 뺀 정적 배경(도로·FSD 파란 경로·조명) */
+    c2.drawImage(loopImg, 0, 0, LOOP_DW, LOOP_DH, 0, 0, LOOP_DW, LOOP_DH);
+
+    /* 2) 파란 FSD 경로 위를 아래(카메라 쪽)로 흐르는 은은한 전진 쉬머 */
+    c2.save();
+    c2.beginPath();
+    c2.moveTo(LOOP_VPX + LOOP_RIB_L * (0 - LOOP_VPY), 0);
+    c2.lineTo(LOOP_VPX + LOOP_RIB_L * (700 - LOOP_VPY), 700);
+    c2.lineTo(LOOP_VPX + LOOP_RIB_R * (700 - LOOP_VPY), 700);
+    c2.lineTo(LOOP_VPX + LOOP_RIB_R * (0 - LOOP_VPY), 0);
+    c2.closePath();
+    c2.clip();
+    c2.globalCompositeOperation = 'lighter';
+    var span = 560, bandSpeed = 300;
+    var base = (t * bandSpeed) % span;
+    for (var bi = -1; bi < 3; bi++) {
+      var by = base + bi * span;
+      var bg = c2.createLinearGradient(0, by - 130, 0, by + 130);
+      bg.addColorStop(0, 'rgba(150,205,255,0)');
+      bg.addColorStop(0.45, 'rgba(160,210,255,0.10)');
+      bg.addColorStop(0.5, 'rgba(190,225,255,0.17)');
+      bg.addColorStop(0.55, 'rgba(160,210,255,0.10)');
+      bg.addColorStop(1, 'rgba(150,205,255,0)');
+      c2.fillStyle = bg;
+      c2.fillRect(180, by - 130, 520, 260);
+    }
+    var br = 0.030 + 0.022 * Math.sin(t * 1.7);
+    if (br > 0) {
+      c2.fillStyle = 'rgba(120,190,255,' + br.toFixed(3) + ')';
+      c2.fillRect(180, 0, 520, 700);
+    }
+    c2.restore();
+
+    /* 3) 좌·우 한 줄씩, 원근감 있게 카메라 쪽으로 흘러오는 차선 점선 */
+    c2.save();
+    c2.globalCompositeOperation = 'lighter';
+    var wMod = (LOOP_PHASE - LOOP_SPEED * t) % LOOP_PERIOD;
+    if (wMod < 0) wMod += LOOP_PERIOD;
+    var wNear = 1 / (1340 - LOOP_VPY);
+    for (var li = 0; li < LOOP_LANES.length; li++) {
+      var lane = LOOP_LANES[li];
+      for (var wc = wMod; wc <= LOOP_W_MAX; wc += LOOP_PERIOD) {
+        if (wc < wNear) continue;
+        var yTop = 1 / (wc + LOOP_DASH_HALF) + LOOP_VPY;
+        var yBot = 1 / (wc - LOOP_DASH_HALF) + LOOP_VPY;
+        if (yBot < 40) continue;
+        var yc = (yTop + yBot) / 2;
+        var xc = LOOP_VPX + lane.s * (yc - LOOP_VPY);
+        var wid = lane.wScale * (yc - LOOP_VPY);
+        var len = wid * 1.47;
+        var vis = Math.min(1, Math.max(0, (yc - 100) / 170));
+        var near = Math.min(1, Math.max(0, (yc - 270) / 160));
+        var farDim = 1 - 0.12 * Math.min(1, Math.max(0, (yc - 650) / 350));
+        var la = vis * (0.50 + 0.50 * near) * farDim * 0.68;
+        if (la <= 0.004) continue;
+        c2.save();
+        c2.translate(xc, yc);
+        c2.rotate(lane.ang);
+        c2.globalAlpha = la;
+        c2.drawImage(loopDash, -wid / 2, -len / 2, wid, len);
+        c2.restore();
+      }
+    }
+    c2.restore();
+
+    /* 4) 차체는 제자리에서 미세하게 주행 진동(상하·좌우·살짝 기울기) */
+    var dy = 0.9 * Math.sin(2 * Math.PI * 11.0 * t) + 0.55 * Math.sin(2 * Math.PI * 17.3 * t + 1.1) + 0.35 * Math.sin(2 * Math.PI * 5.2 * t + 0.4);
+    var dx = 0.30 * Math.sin(2 * Math.PI * 13.0 * t + 2.0);
+    var rot = (0.12 * Math.PI / 180) * Math.sin(2 * Math.PI * 7.0 * t + 0.5);
+    var sh = LOOP_SHEET;
+    var ccx = sh.dx + sh.dw / 2, ccy = sh.dy + sh.dh / 2;
+    c2.save();
+    c2.translate(ccx + dx, ccy + dy);
+    c2.rotate(rot);
+    c2.drawImage(loopImg, sh.sx, sh.sy, sh.sw, sh.sh, -sh.dw / 2, -sh.dh / 2, sh.dw, sh.dh);
+    c2.restore();
+  }
+
+  function loopTick(ts) {
+    if (!loopActive) return;
+    if (!loopT0) loopT0 = ts;
+    loopRender(Math.max(0, (ts - loopT0) / 1000));
+    loopRaf = requestAnimationFrame(loopTick);
   }
 
   var sending = false;
@@ -708,7 +887,7 @@ padding:11px 12px;font-size:14px;outline:none}
 
   goBtn.addEventListener('click', function () {
     if (sending) return;
-    if (navLaunched || videoState === 'looping') {
+    if (navLaunched || videoState === 'loop') {
       // 이미 출발해 주행 루프 중이면 재발송 없이 대기 상태로 복귀
       revertTilt();
       setStatus('', '', '');
