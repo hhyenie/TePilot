@@ -52,8 +52,10 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 .cfg-btn{background:transparent;border:1px solid rgba(139,155,180,.32);color:var(--muted);border-radius:999px;padding:9px 16px;font-size:13px;cursor:pointer}
 .cfg{width:min(100%,380px);background:rgba(15,23,42,.85);border:1px solid rgba(100,116,139,.3);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left}
 .cfg label{font-size:12px;color:#9fb2cf}
-.cfg input{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);padding:11px 12px;font-size:14px;outline:none}
-.cfg input:focus{border-color:#60a5fa}
+.cfg input,.cfg select{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);padding:11px 12px;font-size:14px;outline:none}
+.cfg input:focus,.cfg select:focus{border-color:#60a5fa}
+.nav-open{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;padding:10px 18px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#6ee7b7;font-size:14px;font-weight:700;text-decoration:none}
+.nav-open[hidden]{display:none}
 .cfg .save{background:#1d4ed8;border:0;color:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
 .cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
 .cfg-msg.err{color:var(--err)}
@@ -67,8 +69,9 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
     <span id="goLabel" class="go-label">운전을<br>시작합니다</span>
   </button>
   <div id="status" class="status" role="status" aria-live="polite"></div>
+  <a id="navOpen" class="nav-open" href="#" hidden></a>
   <p id="hint" class="hint" hidden></p>
-  <p id="sub" class="sub">탭하면 텔레그램으로 ‘운전을 시작합니다’가 전송돼요.</p>
+  <p id="sub" class="sub">탭하면 텔레그램으로 ‘운전을 시작합니다’를 보내고 내비 앱을 열어요.</p>
   <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
 </main>
 <footer>
@@ -78,6 +81,14 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
     <input id="apiIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
     <label for="kIn">인증 키</label>
     <input id="kIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="인증 키">
+    <label for="navIn">출발 후 내비 앱 열기</label>
+    <select id="navIn">
+      <option value="naver">네이버지도 (기본)</option>
+      <option value="tmap">티맵 (Tmap)</option>
+      <option value="kakaonavi">카카오내비</option>
+      <option value="google">구글 지도</option>
+      <option value="none">열지 않음</option>
+    </select>
     <button id="save" class="save" type="button">저장</button>
     <div id="cfgMsg" class="cfg-msg" role="status"></div>
   </div>
@@ -88,17 +99,74 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
   var $ = function (id) { return document.getElementById(id); };
   var LS_API = 'tepilot_api';
   var LS_K = 'tepilot_start_k';
+  var LS_NAV = 'tepilot_start_nav';
   var DEF_LABEL = '운전을<br>시작합니다';
+  var NAV_APPS = {
+    naver: {
+      name: '네이버지도',
+      android: 'intent://map?appname=TePilot#Intent;scheme=nmap;package=com.nhn.android.nmap;end',
+      fallback: 'nmap://map?appname=TePilot'
+    },
+    tmap: {
+      name: '티맵',
+      android: 'intent://#Intent;scheme=tmap;package=com.skt.tmap.ku;end',
+      fallback: 'tmap://'
+    },
+    kakaonavi: {
+      name: '카카오내비',
+      android: 'intent://#Intent;scheme=kakaonavi;package=com.locnall.KimGiSa;end',
+      fallback: 'kakaonavi://'
+    },
+    google: {
+      name: '구글 지도',
+      android: 'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end',
+      fallback: 'https://maps.google.com/'
+    },
+    none: { name: '', android: '', fallback: '' }
+  };
 
   var q = new URLSearchParams(location.search);
   var apiParam = (q.get('api') || '').trim();
   var kParam = (q.get('k') || '').trim();
+  var navParam = (q.get('nav') || '').trim().toLowerCase();
   if (apiParam) { try { localStorage.setItem(LS_API, apiParam); } catch (e) {} }
   if (kParam) { try { localStorage.setItem(LS_K, kParam); } catch (e) {} }
+  if (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) {
+    try { localStorage.setItem(LS_NAV, navParam); } catch (e) {}
+  }
 
-  var api = apiParam, key = kParam;
+  var api = apiParam, key = kParam, navApp = (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) ? navParam : '';
   if (!api) { try { api = (localStorage.getItem(LS_API) || '').trim(); } catch (e) {} }
   if (!key) { try { key = (localStorage.getItem(LS_K) || '').trim(); } catch (e) {} }
+  if (!navApp) { try { navApp = (localStorage.getItem(LS_NAV) || '').trim().toLowerCase(); } catch (e) {} }
+  if (!Object.prototype.hasOwnProperty.call(NAV_APPS, navApp)) navApp = 'naver';
+
+  function getNavUrl(id) {
+    var info = NAV_APPS[id];
+    if (!info || !info.android) return '';
+    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    return isAndroid ? info.android : info.fallback;
+  }
+
+  function updateSub() {
+    var info = NAV_APPS[navApp];
+    $('sub').textContent = (info && info.name)
+      ? '탭하면 텔레그램으로 ‘운전을 시작합니다’를 보내고 ' + info.name + '를 열어요.'
+      : '탭하면 텔레그램으로 ‘운전을 시작합니다’가 전송돼요.';
+  }
+
+  function launchNav() {
+    var info = NAV_APPS[navApp];
+    var href = getNavUrl(navApp);
+    var link = $('navOpen');
+    if (!info || !href) { link.hidden = true; return; }
+    link.href = href;
+    link.textContent = info.name + ' 바로 열기';
+    link.hidden = false;
+    setTimeout(function () {
+      try { location.href = href; } catch (e) {}
+    }, 350);
+  }
 
   var sending = false;
 
@@ -132,7 +200,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
   function openCfg(open) {
     $('cfg').hidden = !open;
     $('cfgBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { $('apiIn').value = api || ''; $('kIn').value = key || ''; }
+    if (open) { $('apiIn').value = api || ''; $('kIn').value = key || ''; $('navIn').value = navApp; }
   }
 
   function updateConfigState() {
@@ -147,6 +215,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
       hint.hidden = true;
     }
     $('cfgBtn').textContent = missing ? '⚙ 설정 (필요)' : '⚙ 설정';
+    updateSub();
   }
 
   function setBusy(b) {
@@ -162,12 +231,14 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
   function saveConfig() {
     var a = $('apiIn').value.trim();
     var kk = $('kIn').value.trim();
+    var nv = ($('navIn').value || 'naver').trim().toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(NAV_APPS, nv)) nv = 'naver';
     var msg = $('cfgMsg');
     var e = apiError(a);
     if (e) { msg.className = 'cfg-msg err'; msg.textContent = e; return; }
     if (!kk) { msg.className = 'cfg-msg err'; msg.textContent = '인증 키를 입력해 주세요.'; return; }
-    api = a; key = kk;
-    try { localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); } catch (err) {}
+    api = a; key = kk; navApp = nv;
+    try { localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); localStorage.setItem(LS_NAV, navApp); } catch (err) {}
     msg.className = 'cfg-msg'; msg.textContent = '저장했어요.';
     updateConfigState();
     setTimeout(function () { if (msg.textContent === '저장했어요.') msg.textContent = ''; }, 1800);
@@ -182,6 +253,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
       return;
     }
     var url = new URL(api);
+    $('navOpen').hidden = true;
     setBusy(true);
     setStatus('', '텔레그램으로 보내는 중…', '');
 
@@ -203,7 +275,11 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
       if (errMsg) { setStatus('err', '전송하지 못했어요.', errMsg); return; }
       if (res && res.ok && res.sent) {
         var t = fmtAt(res.at);
-        setStatus('ok', '전송 완료!', t ? '전송 시각 ' + t : String(res.message || ''));
+        var info = NAV_APPS[navApp];
+        var small = t ? '전송 시각 ' + t : String(res.message || '');
+        if (info && info.name) small += (small ? ' · ' : '') + info.name + ' 여는 중…';
+        setStatus('ok', '전송 완료!', small);
+        launchNav();
         var btn = $('go');
         btn.disabled = true;
         setTimeout(function () { if (!sending) btn.disabled = false; }, 1800);
