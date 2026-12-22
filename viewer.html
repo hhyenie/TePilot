@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v073</div>
+    <div id="verBadge">v074</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -2270,7 +2270,7 @@ function setMode(mode, opts = {}) {
     ensureFrame();
     if (state.frameReady) {
       sendTripsTo3D();
-      postTo3D({ type: 'tepilot:setDur', dur: state.dur });
+      postTo3D({ type: 'tepilot:setDuration', sec: state.dur });
     }
   } else {
     // 평면모드 전환: 딱딱한 컷 대신 짧은 페이드 전환
@@ -2462,7 +2462,7 @@ function bindUI() {
     $('sp2').textContent = state.dur + '초';
     if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(state.p * state.dur) + ' / ' + fmtYtSec(state.dur);
     if (state.mode === '3d') {
-      postTo3D({ type: 'tepilot:setDur', dur: state.dur });
+      postTo3D({ type: 'tepilot:setDuration', sec: state.dur });
     }
   });
   $('tr2').addEventListener('click', () => {
