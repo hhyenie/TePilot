@@ -469,15 +469,15 @@ padding:11px 12px;font-size:14px;outline:none}
   var navSafetyTimer = 0;
   var navDelayTimer = 0;
   var sendOk = false;
-  var NAV_AFTER_TILT_MS = 3200;  /* 후면 틸트 완료 후 내비 실행까지 대기(3.2초 + launchNav 0.35초 = 약 3.55초) */
-  var TILT_PLAYBACK_RATE = 1.85; /* 2.1667초 ÷ 1.85 ≈ 1.17초 전환 */
+  var NAV_AFTER_TILT_MS = 2200;  /* 후면 틸트 완료 후 내비 실행까지 대기(2.2초 + launchNav 0.35초 = 약 2.55초) */
+  var TILT_PLAYBACK_RATE = 1.0;  /* 1배속 = 2.1667초 전환 */
 
   function scheduleNavAfterTilt() {
-    if (navLaunched || !sendOk) return;
+    if (navLaunched) return;
     if (videoState !== 'ended' && videoState !== 'loop' && videoState !== 'failed' && videoState !== 'skipped') return;
     clearTimeout(navDelayTimer);
     navDelayTimer = setTimeout(function () {
-      if (!navLaunched && sendOk) launchNav();
+      if (!navLaunched) launchNav();
     }, NAV_AFTER_TILT_MS);
   }
 
@@ -494,7 +494,7 @@ padding:11px 12px;font-size:14px;outline:none}
     setTimeout(function () { if (videoState === 'requested') videoFail(); }, 2500);
     clearTimeout(navSafetyTimer);
     navSafetyTimer = setTimeout(function () {
-      if (!navLaunched && sendOk) launchNav();
+      if (!navLaunched) launchNav();
     }, 8500);
   }
   function videoShow() {
