@@ -238,6 +238,11 @@ padding:11px 12px;font-size:14px;outline:none}
   var videoState = 'idle'; /* idle | requested | playing | ended | failed | skipped */
   var navPending = false;
   var navSafetyTimer = 0;
+  /* 출발 완료 뒤에는 문 닫힘·카메라 회전(0~2.9초)은 한 번만 재생하고,
+     리어 3/4 주행 구간(2.9~4.0초)만 끝없이 반복한다. 다시 탭하면 대기 화면으로. */
+  var started = false;
+  var LOOP_START = 2.9;
+  var LOOP_END_EPS = 0.06;
 
   function videoShow() {
     if (videoState === 'requested' || videoState === 'playing') {
@@ -259,8 +264,29 @@ padding:11px 12px;font-size:14px;outline:none}
       launchNav();
     }
   }
+  function loopDrive() {
+    if (!started) return;
+    if (videoState !== 'playing' && videoState !== 'ended') return;
+    videoState = 'playing';
+    vid.classList.add('show');
+    settleVideo();
+    var d = vid.duration;
+    if (!isFinite(d) || d <= LOOP_START + 0.1) return;
+    try { vid.currentTime = LOOP_START; } catch (e) {}
+    var p = null;
+    try { p = vid.play(); } catch (e) {}
+    if (p && typeof p.then === 'function') p.catch(function () {});
+  }
   vid.addEventListener('playing', videoShow);
-  vid.addEventListener('ended', function () { if (videoState === 'playing') { videoState = 'ended'; settleVideo(); } });
+  vid.addEventListener('ended', function () {
+    if (started) { loopDrive(); return; }
+    if (videoState === 'playing') { videoState = 'ended'; settleVideo(); }
+  });
+  vid.addEventListener('timeupdate', function () {
+    if (!started || videoState !== 'playing' || vid.seeking) return;
+    var d = vid.duration;
+    if (isFinite(d) && vid.currentTime >= d - LOOP_END_EPS) loopDrive();
+  });
   vid.addEventListener('error', videoFail);
   var vidSrc = vid.querySelector('source');
   if (vidSrc) vidSrc.addEventListener('error', videoFail);
@@ -284,6 +310,22 @@ padding:11px 12px;font-size:14px;outline:none}
     document.body.classList.remove('departing');
     videoState = 'idle';
     try { vid.currentTime = 0; } catch (e) {}
+  }
+  /* 달리는 중 다시 탭하면 텔레그램 재발송 없이 열린 문 대기 화면으로 되돌린다 */
+  function resetToIdle() {
+    started = false;
+    navPending = false;
+    clearTimeout(navSafetyTimer);
+    navSafetyTimer = 0;
+    try { vid.pause(); } catch (e) {}
+    try { vid.currentTime = 0; } catch (e) {}
+    vid.classList.remove('show');
+    document.body.classList.remove('departing');
+    videoState = 'idle';
+    navLaunched = false;
+    $('navOpen').hidden = true;
+    setStatus('', '', '');
+    setBusy(false);
   }
 
   var sending = false;
@@ -442,13 +484,14 @@ padding:11px 12px;font-size:14px;outline:none}
         if (info && info.name) small += ' · ' + info.name + ' 여는 중…';
         setStatus('ok', '전송 완료!', small);
         document.body.classList.add('departing');
-        goBtn.disabled = true;
+        started = true;
         goBtn.setAttribute('aria-busy', 'false');
-        goBtn.setAttribute('aria-label', '전송 완료');
+        goBtn.setAttribute('aria-label', '운전 중 — 탭하면 처음 화면으로');
         if (videoState === 'ended' || videoState === 'failed' || videoState === 'skipped' || videoState === 'idle') {
           launchNav();
+          if (videoState === 'ended') loopDrive(); /* 응답이 늦어 영상이 먼저 끝났으면 주행 구간으로 되감아 계속 */
         } else {
-          /* 영상이 끝나면(또는 실패하면) 내비 앱 실행. 영상이 멈춘 채 남으면 6초 안전장치 */
+          /* 문 닫힘·카메라 회전 뒤 한 바퀴가 끝나면 내비 앱 실행. 영상이 멈춘 채 남으면 6초 안전장치 */
           navPending = true;
           navSafetyTimer = setTimeout(function () {
             if (navPending) { navPending = false; launchNav(); }
@@ -472,7 +515,9 @@ padding:11px 12px;font-size:14px;outline:none}
   }
 
   goBtn.addEventListener('click', function () {
-    if (sending || navLaunched) return;
+    if (sending) return;                      /* 전송 중에는 중복 탭 무시(이중 발송 방지) */
+    if (started) { resetToIdle(); return; }    /* 달리는 중 다시 탭하면 재발송 없이 대기 화면으로 */
+    if (navLaunched) return;
     var e = apiError(api);
     if (e || !key) {
       setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
