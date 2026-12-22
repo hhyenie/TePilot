@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="운전 시작">
+<meta name="application-name" content="운전 시작">
+<meta name="format-detection" content="telephone=no">
+<title>운전을 시작합니다 · TePilot</title>
+<link rel="icon" type="image/png" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAEGklEQVR42u3csU4bQRSFYfsySMiN6ZAo0xDx/g+TNOnTUSEkFDkVaRIc29jszJnv74Hde/89PmvsXW+297tVB1zf3K4wLq8vT10cRyMwLrHPpQRvJMald/2ZcjcSI0nuRmQsIfelxG5ERpLYRWb0dDPZRUITGb2kdZEZSWldZEaS1I3ISKogRWYkpXWRGUlSF5mRJHUZF5Koc18hwJIpXWRGktRFZiRJrUNjjg4tnTFiSheZkSS1yoHsyiGdMXJKS2jkJrR0xugpLaGR3aGBCKHVDSTUDgkNlQPoWmh1Aym1Q0IjimYE5+P75tfJP/vwfGWAhB5P3GN/J9GPY729e9wZwzISS3EJPZ3E7x0PuQk9pMTkJnS0yPuOndiEHlpkYhM6UmRiTyx0ssjEnuw/hTPJPOt5NwuV1hKazOZBaMszF5XDwlSQuROazHPPqywHSXMrS0HS/MoykDTHsgQkzbMMH0lzLUNH0nzLsJE0Z48xQBTDCS2dzTtGaDKbe4zQZDZ/HRo6tHTAyHsoQ0TSPlQOqBzSQEoTGphZaOkspSU0JLSr/zDufnxjywB7ktBHSk1sCR3XnUnd774ktLSW0CA2oUPqBrH73puE1q8lNKQ1oYPrBrH72Z+EJraEhn5N6Mnqxoxp3cMeJTSxJTSITWjo14SW1iA0sQk9950xsXP2KaH1awkNaU1oEJvQIDah9WtCQ1oTGsTujkaDHH5++Tr9DAhNZJUDZJbQIDKhQWRCE1mHBpkl9Fl4eL7yEdIgkR+er1QOSGRCExk6NJklNIhMaBB5YqFneqcjWeSl3+HQocksoUFkQk9aO2YSuYe6IaGJHIcOTWaVQ+0gco91Q+UgsoQGkXXoQV++yDzeviQ0kaNYb+8edz0emA/9S+eIygFECj1Cl5bOhAbmFVpK24uEhoSWBkjZRxkikvagckDlkA7SmdCkJjOhSW3eOjR0aKmBjDmXYSNpvmXoSJprGT6S5lmWgKQ5lmUgaX5lKUiaW1kOmZNoyUvyRdv5LvyyNDIT2vLMQ+VQQYgsoS3VeUtoaT3vBTzts+2SxZ75vmH6hzUmie0GmNARYhOZ0AfJ0bPcJP436832fnd9c2sS/6EHuUm8n9eXJwnde3KTWOVYTLKPiE5cQuu1+It66x7A6P35j9BAVEIDcUKrHRi9bkhoqBzAMEKrHRi5bkho5FcOKY1R01lCY46bQimNEdN5b0KTGqPJrHJgjsohpTFiOh+U0KTGKDIfXDlIjRFk1qExV4eW0hgpnY9OaFKjZ5lPqhykRq8yr1Ynfkn27Q95ngd6EfksN4XSGj3J/GGhSY2eZD65cqgg6E3ksyW0tEZPzrRLHaC0xhLh1y59wMTGZ76Kt888AXKT+NK0pU6M3CQeXuh9J0xwAp+D3z7jA4SphIWfAAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAEGklEQVR42u3csU4bQRSFYfsySMiN6ZAo0xDx/g+TNOnTUSEkFDkVaRIc29jszJnv74Hde/89PmvsXW+297tVB1zf3K4wLq8vT10cRyMwLrHPpQRvJMald/2ZcjcSI0nuRmQsIfelxG5ERpLYRWb0dDPZRUITGb2kdZEZSWldZEaS1I3ISKogRWYkpXWRGUlSF5mRJHUZF5Koc18hwJIpXWRGktRFZiRJrUNjjg4tnTFiSheZkSS1yoHsyiGdMXJKS2jkJrR0xugpLaGR3aGBCKHVDSTUDgkNlQPoWmh1Aym1Q0IjimYE5+P75tfJP/vwfGWAhB5P3GN/J9GPY729e9wZwzISS3EJPZ3E7x0PuQk9pMTkJnS0yPuOndiEHlpkYhM6UmRiTyx0ssjEnuw/hTPJPOt5NwuV1hKazOZBaMszF5XDwlSQuROazHPPqywHSXMrS0HS/MoykDTHsgQkzbMMH0lzLUNH0nzLsJE0Z48xQBTDCS2dzTtGaDKbe4zQZDZ/HRo6tHTAyHsoQ0TSPlQOqBzSQEoTGphZaOkspSU0JLSr/zDufnxjywB7ktBHSk1sCR3XnUnd774ktLSW0CA2oUPqBrH73puE1q8lNKQ1oYPrBrH72Z+EJraEhn5N6Mnqxoxp3cMeJTSxJTSITWjo14SW1iA0sQk9950xsXP2KaH1awkNaU1oEJvQIDah9WtCQ1oTGsTujkaDHH5++Tr9DAhNZJUDZJbQIDKhQWRCE1mHBpkl9Fl4eL7yEdIgkR+er1QOSGRCExk6NJklNIhMaBB5YqFneqcjWeSl3+HQocksoUFkQk9aO2YSuYe6IaGJHIcOTWaVQ+0gco91Q+UgsoQGkXXoQV++yDzeviQ0kaNYb+8edz0emA/9S+eIygFECj1Cl5bOhAbmFVpK24uEhoSWBkjZRxkikvagckDlkA7SmdCkJjOhSW3eOjR0aKmBjDmXYSNpvmXoSJprGT6S5lmWgKQ5lmUgaX5lKUiaW1kOmZNoyUvyRdv5LvyyNDIT2vLMQ+VQQYgsoS3VeUtoaT3vBTzts+2SxZ75vmH6hzUmie0GmNARYhOZ0AfJ0bPcJP436832fnd9c2sS/6EHuUm8n9eXJwnde3KTWOVYTLKPiE5cQuu1+It66x7A6P35j9BAVEIDcUKrHRi9bkhoqBzAMEKrHRi5bkho5FcOKY1R01lCY46bQimNEdN5b0KTGqPJrHJgjsohpTFiOh+U0KTGKDIfXDlIjRFk1qExV4eW0hgpnY9OaFKjZ5lPqhykRq8yr1Ynfkn27Q95ngd6EfksN4XSGj3J/GGhSY2eZD65cqgg6E3ksyW0tEZPzrRLHaC0xhLh1y59wMTGZ76Kt888AXKT+NK0pU6M3CQeXuh9J0xwAp+D3z7jA4SphIWfAAAAAElFTkSuQmCC">
+<style>
+:root{color-scheme:dark;--fg:#e8eef8;--muted:#8b9bb4;--red:#e82127;--ok:#34d399;--err:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+background:radial-gradient(120% 80% at 50% 0%,#13203a 0%,#070b14 62%);color:var(--fg);
+font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+-webkit-font-smoothing:antialiased;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 12px)}
+.top{display:flex;justify-content:center;padding:2px 0}
+.brand{font-weight:800;letter-spacing:.2em;font-size:12px;color:#9fb2cf}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:10px 0}
+.go{position:relative;width:min(74vw,290px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;color:#fff;
+background:radial-gradient(circle at 32% 28%,#ff6a66 0%,#e82127 46%,#a3121a 100%);
+box-shadow:0 18px 50px rgba(232,33,39,.38),inset 0 2px 1px rgba(255,255,255,.34),inset 0 -10px 24px rgba(0,0,0,.28);
+display:flex;align-items:center;justify-content:center;touch-action:manipulation;
+transition:transform .12s ease,box-shadow .2s ease,filter .2s ease;user-select:none;-webkit-user-select:none}
+.go:active:not(:disabled){transform:scale(.965);box-shadow:0 8px 22px rgba(232,33,39,.34),inset 0 2px 1px rgba(255,255,255,.3)}
+.go:focus-visible{outline:3px solid #93c5fd;outline-offset:5px}
+.go::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px solid rgba(232,33,39,.42);animation:ring 2.4s ease-out infinite}
+.go:disabled{cursor:default;filter:saturate(.55) brightness(.82)}
+.go:disabled::before{animation:none;opacity:0}
+@keyframes ring{0%{transform:scale(.94);opacity:.85}70%{transform:scale(1.14);opacity:0}100%{transform:scale(1.14);opacity:0}}
+.go-label{font-size:clamp(22px,7.4vw,31px);font-weight:800;line-height:1.22;letter-spacing:-.02em;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.3);pointer-events:none}
+.go.sending .go-label{animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.55}}
+.sub{font-size:13px;color:var(--muted);text-align:center;line-height:1.5;margin:0}
+.status{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;font-size:15px;line-height:1.45}
+.status .big{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.status.ok .big{color:var(--ok)}
+.status.err{color:var(--err)}
+.status.err .big{font-size:17px}
+.status .time{font-size:14px;color:#c7d4e8;font-variant-numeric:tabular-nums}
+.hint{margin:0;font-size:13px;line-height:1.5;color:#fbbf24;text-align:center;max-width:330px}
+.hint[hidden],.cfg[hidden]{display:none}
+footer{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cfg-btn{background:transparent;border:1px solid rgba(139,155,180,.32);color:var(--muted);border-radius:999px;padding:9px 16px;font-size:13px;cursor:pointer}
+.cfg{width:min(100%,380px);background:rgba(15,23,42,.85);border:1px solid rgba(100,116,139,.3);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.cfg label{font-size:12px;color:#9fb2cf}
+.cfg input{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);padding:11px 12px;font-size:14px;outline:none}
+.cfg input:focus{border-color:#60a5fa}
+.cfg .save{background:#1d4ed8;border:0;color:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
+.cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
+.cfg-msg.err{color:var(--err)}
+@media (prefers-reduced-motion:reduce){.go::before,.go.sending .go-label{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><span class="brand">TEPILOT</span></header>
+<main>
+  <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
+    <span id="goLabel" class="go-label">운전을<br>시작합니다</span>
+  </button>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <p id="hint" class="hint" hidden></p>
+  <p id="sub" class="sub">탭하면 텔레그램으로 ‘운전을 시작합니다’가 전송돼요.</p>
+  <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
+</main>
+<footer>
+  <button id="cfgBtn" class="cfg-btn" type="button" aria-expanded="false" aria-controls="cfg">⚙ 설정</button>
+  <div id="cfg" class="cfg" hidden>
+    <label for="apiIn">Apps Script 주소 (/exec)</label>
+    <input id="apiIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="kIn">인증 키</label>
+    <input id="kIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="인증 키">
+    <button id="save" class="save" type="button">저장</button>
+    <div id="cfgMsg" class="cfg-msg" role="status"></div>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_API = 'tepilot_api';
+  var LS_K = 'tepilot_start_k';
+  var DEF_LABEL = '운전을<br>시작합니다';
+
+  var q = new URLSearchParams(location.search);
+  var apiParam = (q.get('api') || '').trim();
+  var kParam = (q.get('k') || '').trim();
+  if (apiParam) { try { localStorage.setItem(LS_API, apiParam); } catch (e) {} }
+  if (kParam) { try { localStorage.setItem(LS_K, kParam); } catch (e) {} }
+
+  var api = apiParam, key = kParam;
+  if (!api) { try { api = (localStorage.getItem(LS_API) || '').trim(); } catch (e) {} }
+  if (!key) { try { key = (localStorage.getItem(LS_K) || '').trim(); } catch (e) {} }
+
+  var sending = false;
+
+  function apiError(v) {
+    if (!v) return 'Apps Script 주소를 입력해 주세요.';
+    var u;
+    try { u = new URL(v); } catch (e) { return '주소 형식이 올바르지 않아요.'; }
+    if (u.protocol !== 'https:' || u.hostname !== 'script.google.com') return 'Apps Script 주소(https://script.google.com/…)만 사용할 수 있어요.';
+    return '';
+  }
+
+  function fmtAt(at) {
+    var d = new Date(at);
+    if (!isNaN(d.getTime())) {
+      try {
+        return new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(d);
+      } catch (e) {}
+    }
+    var m = String(at || '').match(/T(\d{2}:\d{2}:\d{2})/);
+    return m ? m[1] : '';
+  }
+
+  function setStatus(kind, big, small) {
+    var st = $('status');
+    st.className = 'status' + (kind ? ' ' + kind : '');
+    st.textContent = '';
+    if (big) { var b = document.createElement('div'); b.className = 'big'; b.textContent = big; st.appendChild(b); }
+    if (small) { var s = document.createElement('div'); s.className = 'time'; s.textContent = small; st.appendChild(s); }
+  }
+
+  function openCfg(open) {
+    $('cfg').hidden = !open;
+    $('cfgBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) { $('apiIn').value = api || ''; $('kIn').value = key || ''; }
+  }
+
+  function updateConfigState() {
+    var e = apiError(api);
+    var missing = e || !key;
+    var hint = $('hint');
+    if (missing) {
+      hint.hidden = false;
+      hint.textContent = e || (api ? '인증 키가 없어요. 아래 ⚙ 설정에서 입력해 주세요.' : 'Apps Script 주소와 인증 키를 아래 ⚙ 설정에서 입력해 주세요.');
+      openCfg(true);
+    } else {
+      hint.hidden = true;
+    }
+    $('cfgBtn').textContent = missing ? '⚙ 설정 (필요)' : '⚙ 설정';
+  }
+
+  function setBusy(b) {
+    sending = b;
+    var btn = $('go');
+    btn.disabled = b;
+    btn.classList.toggle('sending', b);
+    btn.setAttribute('aria-busy', b ? 'true' : 'false');
+    btn.setAttribute('aria-label', b ? '전송 중' : '운전을 시작합니다');
+    $('goLabel').innerHTML = b ? '전송 중…' : DEF_LABEL;
+  }
+
+  function saveConfig() {
+    var a = $('apiIn').value.trim();
+    var kk = $('kIn').value.trim();
+    var msg = $('cfgMsg');
+    var e = apiError(a);
+    if (e) { msg.className = 'cfg-msg err'; msg.textContent = e; return; }
+    if (!kk) { msg.className = 'cfg-msg err'; msg.textContent = '인증 키를 입력해 주세요.'; return; }
+    api = a; key = kk;
+    try { localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); } catch (err) {}
+    msg.className = 'cfg-msg'; msg.textContent = '저장했어요.';
+    updateConfigState();
+    setTimeout(function () { if (msg.textContent === '저장했어요.') msg.textContent = ''; }, 1800);
+  }
+
+  function send() {
+    if (sending) return;
+    var e = apiError(api);
+    if (e || !key) {
+      setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
+      openCfg(true);
+      return;
+    }
+    var url = new URL(api);
+    setBusy(true);
+    setStatus('', '텔레그램으로 보내는 중…', '');
+
+    var cb = '__tepilot_start_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
+    url.searchParams.set('action', 'start');
+    url.searchParams.set('k', key);
+    url.searchParams.set('callback', cb);
+
+    var done = false, sc = null, timer = 0;
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[cb]; } catch (err) { window[cb] = undefined; }
+      if (sc && sc.parentNode) sc.parentNode.removeChild(sc);
+    }
+    function finish(res, errMsg) {
+      if (done) return;
+      done = true; cleanup();
+      setBusy(false);
+      if (errMsg) { setStatus('err', '전송하지 못했어요.', errMsg); return; }
+      if (res && res.ok && res.sent) {
+        var t = fmtAt(res.at);
+        setStatus('ok', '전송 완료!', t ? '전송 시각 ' + t : String(res.message || ''));
+        var btn = $('go');
+        btn.disabled = true;
+        setTimeout(function () { if (!sending) btn.disabled = false; }, 1800);
+      } else if (res && res.error === 'unauthorized') {
+        setStatus('err', '인증 키가 올바르지 않아요.', '⚙ 설정에서 키를 확인해 주세요.');
+      } else {
+        setStatus('err', '전송에 실패했어요.', res && res.error ? String(res.error) : '잠시 후 다시 시도해 주세요.');
+      }
+    }
+    window[cb] = function (data) { finish(data, null); };
+    sc = document.createElement('script');
+    sc.src = url.toString();
+    sc.async = true;
+    sc.onerror = function () { finish(null, '응답을 불러오지 못했어요. 주소와 공개 범위를 확인해 주세요.'); };
+    timer = setTimeout(function () { finish(null, '응답 시간이 초과됐어요 (12초).'); }, 12000);
+    document.head.appendChild(sc);
+  }
+
+  $('go').addEventListener('click', send);
+  $('cfgBtn').addEventListener('click', function () { openCfg($('cfg').hidden); });
+  $('save').addEventListener('click', saveConfig);
+  ['apiIn', 'kIn'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); saveConfig(); }
+    });
+  });
+
+  updateConfigState();
+})();
+</script>
+</body>
+</html>
