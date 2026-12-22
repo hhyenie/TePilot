@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v068</div>
+    <div id="verBadge">v069</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1347,10 +1347,11 @@ function renderYtChapters2() {
     const meta = [(t.st || ''), fmtKm(t.displayKm) + 'km'].filter(Boolean).join(' · ');
     btn.innerHTML = `<span class="chIdx">${i + 1}</span><span class="chName">${escHtml2(label)}</span><span class="chMeta">${escHtml2(meta)}</span>`;
     btn.addEventListener('click', () => {
+      const wasPlaying = state.playing;
       state.p = seg.from;
       state.returning = false;
       draw2D(seg.from);
-      play2D();
+      if (wasPlaying) play2D();
     });
     box.appendChild(btn);
   });
