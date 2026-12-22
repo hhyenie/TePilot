@@ -222,7 +222,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v055</div>
+    <div id="verBadge">v056</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -287,9 +287,15 @@
             <span class="ytTime" id="ytTime2">0:00 / 0:10</span>
           </div>
           <div class="ytCenter">
-            <button id="prevSeg2" class="ytSkipBtn" type="button" aria-label="이전 구간">⏮</button>
-            <button id="pb2" class="btn ytPlayBtn" type="button" aria-label="재생">▶</button>
-            <button id="nextSeg2" class="ytSkipBtn" type="button" aria-label="다음 구간">⏭</button>
+            <button id="prevSeg2" class="ytSkipBtn" type="button" aria-label="이전 구간">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button id="pb2" class="btn ytPlayBtn" type="button" aria-label="재생">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button id="nextSeg2" class="ytSkipBtn" type="button" aria-label="다음 구간">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
           </div>
           <div class="ytRight">
             <button id="sp2" class="btn ghost" type="button">10초</button>
@@ -1259,17 +1265,31 @@ function initView2D() {
     if (img) img.style.transform = '';
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(0);
   }
-  $('pb2').textContent = '▶';
+  setPb2Icon('play');
   const sel = selectedTrips();
   if (sel.length && state.map) {
     try { applyFit2D(false); } catch { /* noop */ }
   }
   updateMeta();
 }
+function setPb2Icon(kind) {
+  const el = $('pb2');
+  if (!el) return;
+  if (kind === 'pause') {
+    el.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+    el.setAttribute('aria-label', '일시정지');
+  } else if (kind === 'replay') {
+    el.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>';
+    el.setAttribute('aria-label', '다시 재생');
+  } else {
+    el.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    el.setAttribute('aria-label', '재생');
+  }
+}
 function pause2D() {
   state.playing = false;
   cancelAnimationFrame(state.raf2);
-  if ($('pb2')) $('pb2').textContent = state.p >= 1 ? '↻' : '▶';
+  setPb2Icon(state.p >= 1 ? 'replay' : 'play');
   clearAutoHide2D();
   document.body.classList.remove('uiHidden');
 }
@@ -1316,7 +1336,7 @@ function play2D() {
   state.playing = true;
   state.returning = false;
   state.lastTs = performance.now();
-  $('pb2').textContent = '⏸';
+  setPb2Icon('pause');
   if (state.car) state.car.setOpacity(1);
   cancelAnimationFrame(state.raf2);
   const step = ts => {
@@ -1328,7 +1348,7 @@ function play2D() {
       draw2D(np);
       if (np >= 1) {
         state.playing = false;
-        $('pb2').textContent = '↻';
+        setPb2Icon('replay');
         if (state.track) returnToFit2D();
         return;
       }
