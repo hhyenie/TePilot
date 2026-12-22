@@ -2838,22 +2838,26 @@ if (EMBED) window.addEventListener('message', embedOnMessage);
   if (!el) return;
   el.style.touchAction = 'none';
   const pts = new Map();
-  let startDist = 0, startAdj = 0;
+  let startDist = 0, startAdj = 0, startFit = 0;
   const dist = () => {
     const [a, b] = [...pts.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   el.addEventListener('pointerdown', e => {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { startDist = dist(); startAdj = state.zoomAdj || 0; }
+    if (pts.size === 2) { startDist = dist(); startAdj = state.zoomAdj || 0; startFit = state.fitAdj || 0; }
   });
   el.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size !== 2 || !startDist || state.exporting) return;
-    const adj = Math.max(-3, Math.min(6, startAdj + Math.log2(dist() / startDist)));
+    const delta = Math.log2(dist() / startDist);
+    const adj = Math.max(-3, Math.min(6, startAdj + delta));
     if (Math.abs(adj - (state.zoomAdj || 0)) < 0.01) return;
     state.zoomAdj = adj;
+    // 멈춘 상태(전체 경로 화면)에서도 보이도록 전체 경로 줌도 함께 조절
+    state.fitAdj = Math.max(-1.5, Math.min(1.5, startFit + delta));
+    $('fitAdj').value = String(Math.round(state.fitAdj * 10));
     $('zoomAdj').value = String(Math.round(adj * 10));
     rebuildTimeline(); draw();
     if (EMBED) embedPostState(true);
