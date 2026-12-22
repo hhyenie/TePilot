@@ -469,7 +469,8 @@ padding:11px 12px;font-size:14px;outline:none}
   var navSafetyTimer = 0;
   var navDelayTimer = 0;
   var sendOk = false;
-  var NAV_AFTER_TILT_MS = 2200;  /* 후면 틸트 완료 후 내비 실행까지 여유 대기(ms) */
+  var NAV_AFTER_TILT_MS = 3200;  /* 후면 틸트 완료 후 내비 실행까지 대기(3.2초 + launchNav 0.35초 = 약 3.55초) */
+  var TILT_PLAYBACK_RATE = 1.85; /* 2.1667초 ÷ 1.85 ≈ 1.17초 전환 */
 
   function scheduleNavAfterTilt() {
     if (navLaunched || !sendOk) return;
@@ -485,7 +486,7 @@ padding:11px 12px;font-size:14px;outline:none}
     document.body.classList.add('tilting');
     if (reduced()) { videoState = 'skipped'; scheduleNavAfterTilt(); return; }
     videoState = 'requested';
-    try { vid.currentTime = 0; } catch (e) {}
+    try { vid.currentTime = 0; vid.playbackRate = TILT_PLAYBACK_RATE; } catch (e) {}
     var p = null;
     try { p = vid.play(); } catch (e) { videoFail(); return; }
     if (p && typeof p.then === 'function') { p.catch(function () { videoFail(); }); }
