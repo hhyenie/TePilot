@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v146</div>
+    <div id="verBadge">v147</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2153,14 +2153,17 @@ function fsdCumOf(t) {
   const raw = t && t.raw;
   if (!raw) return null;
   const val = raw['FSD누적'] ?? raw.fsdCum ?? raw.fc;
-  const n = Number(val);
+  if (val == null || (typeof val === 'string' && val.trim() === '')) return null;
+  const n = Number(typeof val === 'string' ? val.replace(/,/g, '') : val);
   return isFinite(n) ? n : null;
 }
-function fsdKmForSelection(sel) {
+function fsdInfoForSelection(sel) {
   if (!sel.length) return null;
-  // Apps Script가 계산한 구간 fsdKm 합산 우선
-  if (sel.every(t => t.fsdKm != null && isFinite(t.fsdKm))) {
-    return sel.reduce((s, t) => s + Number(t.fsdKm), 0);
+  // Apps Script가 계산한 구간 fsdKm 우선 합산 (일부만 유효하면 유효 건수 함께 반환)
+  const valid = sel.filter(t => t.fsdKm != null && isFinite(t.fsdKm));
+  if (valid.length > 0) {
+    const km = valid.reduce((s, t) => s + Number(t.fsdKm), 0);
+    return { km, exact: true, validCount: valid.length, totalCount: sel.length };
   }
   // 폴백: 선택 구간 마지막 누적 - 선택 직전 운행 누적
   const lastCum = fsdCumOf(sel[sel.length - 1]);
@@ -2172,8 +2175,11 @@ function fsdKmForSelection(sel) {
     if (prevCum != null) break;
   }
   if (prevCum == null) return null;
-  return Math.max(0, lastCum - prevCum);
+  const diff = lastCum - prevCum;
+  if (diff < 0) return null;
+  return { km: diff, exact: false, validCount: sel.length, totalCount: sel.length };
 }
+function clampPct(n) { return Math.max(0, Math.min(100, Math.round(n))); }
 function updateMeta() {
   const sel = selectedTrips();
   if (!sel.length) {
@@ -2200,11 +2206,12 @@ function updateMeta() {
     $('rt2').textContent = metaLine;
     const stats = [];
     if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '%');
-    const fsdKm1 = fsdKmForSelection([t]);
-    if (fsdKm1 != null) {
-      const pct1 = t.displayKm > 0 ? Math.round(fsdKm1 / t.displayKm * 100) : 0;
-      stats.push('🤖 FSD ≈' + fsdKm1.toFixed(1) + 'km (' + pct1 + '%) · 직접 ' +
-        Math.max(0, t.displayKm - fsdKm1).toFixed(1) + 'km' + (t.fv ? ' · v' + t.fv : ''));
+    const fsd1 = fsdInfoForSelection([t]);
+    if (fsd1 != null) {
+      const pct1 = t.displayKm > 0 ? clampPct(fsd1.km / t.displayKm * 100) : 0;
+      const prefix1 = fsd1.exact ? '' : '≈';
+      stats.push('🤖 FSD ' + prefix1 + fsd1.km.toFixed(1) + 'km (' + pct1 + '%) · 직접 ' +
+        Math.max(0, t.displayKm - fsd1.km).toFixed(1) + 'km' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fr != null && isFinite(t.fr)) {
       stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
@@ -2224,11 +2231,16 @@ function updateMeta() {
       totalMin > 0 ? ('총 ' + totalMin + '분') : ''
     ].filter(Boolean).join(' · ');
     $('rt2').textContent = metaLine;
-    const fsdKm = fsdKmForSelection(sel);
-    if (fsdKm != null) {
-      const pct = state.totalKm2 > 0 ? Math.round(fsdKm / state.totalKm2 * 100) : 0;
-      $('st2').textContent = '🤖 FSD ≈' + fsdKm.toFixed(1) + 'km (' + pct + '%) · 직접 ' +
-        Math.max(0, state.totalKm2 - fsdKm).toFixed(1) + 'km';
+    const fsd = fsdInfoForSelection(sel);
+    if (fsd != null) {
+      const validKm = fsd.validCount < fsd.totalCount
+        ? sel.filter(tr => tr.fsdKm != null && isFinite(tr.fsdKm)).reduce((s, tr) => s + tr.displayKm, 0)
+        : state.totalKm2;
+      const pct = validKm > 0 ? clampPct(fsd.km / validKm * 100) : 0;
+      const prefix = fsd.exact ? '' : '≈';
+      const partialNote = fsd.validCount < fsd.totalCount ? (' · ' + fsd.validCount + '/' + fsd.totalCount + '건 기준') : '';
+      $('st2').textContent = '🤖 FSD ' + prefix + fsd.km.toFixed(1) + 'km (' + pct + '%) · 직접 ' +
+        Math.max(0, validKm - fsd.km).toFixed(1) + 'km' + partialNote;
     } else {
       const lastFr = [...sel].reverse().find(tr => tr.fr != null && isFinite(tr.fr));
       $('st2').textContent = lastFr ? '🤖 FSD 누적 사용률 ' + lastFr.fr + '%' : '';
@@ -2898,7 +2910,7 @@ function bindUI() {
     const inv = Math.max(0, Math.min(1, 1 - ratio));
     panelEl.style.left = (10 * inv).toFixed(1) + 'px';
     panelEl.style.right = (10 * inv).toFixed(1) + 'px';
-    panelEl.style.borderRadius = (20 * inv).toFixed(1) + 'px';
+    panelEl.style.borderRadius = `20px 20px ${(20 * inv).toFixed(1)}px ${(20 * inv).toFixed(1)}px`;
     panelEl.style.bottom = `calc(${(10 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
   };
   const clearPanelMorph = () => {
