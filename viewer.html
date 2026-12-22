@@ -273,7 +273,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v106</div>
+    <div id="verBadge">v107</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -4960,7 +4960,7 @@ function waitMapIdle(timeoutMs = 1500) {
 async function preloadMap(onProgress, steps = 12) {
   if (!state.journey || !mlReady()) return;
   const keepT = state.t;
-  cv.style.opacity = '0'; // 타일 프리로드 스윕이 화면에 보이지 않게
+  // 프리로드 스윕은 blur 오버레이 뒤로 흐릿하게 보입니다.
   const tl = document.getElementById('threeLoading');
   if (tl) { tl.innerHTML = '<div><div class="spin"></div>지도 불러오는 중… <span id="tlPct">0%</span><div style="width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);margin:8px auto 0;overflow:hidden"><div id="tlBar" style="height:100%;width:0%;background:#fff;border-radius:3px;transition:width .2s"></div></div></div>'; tl.hidden = false; }
   for (let i = 0; i <= steps; i++) {
@@ -4975,7 +4975,6 @@ async function preloadMap(onProgress, steps = 12) {
   }
   state.t = keepT;
   drawML();
-  cv.style.opacity = '';
   if (tl) tl.hidden = true;
   await waitMapIdle(900);
 }
