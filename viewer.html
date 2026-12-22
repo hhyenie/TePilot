@@ -147,7 +147,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v013</div>
+    <div id="verBadge">v014</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -1131,8 +1131,9 @@ function ex2Snapshot() {
   const segs = (state.segs2 || []).filter(s => trips.includes(s.trip));
   if (!trips.length || segs.length !== trips.length) return null;
   const dur = Math.max(0.1, state.dur || 10);
-  const mapW = state.map ? state.map.getSize().x : 390;
-  const scale = Math.max(1, Math.min(6, EX2.W / Math.max(200, mapW)));
+  const mapSize = state.map ? state.map.getSize() : { x: 390, y: 520 };
+  const scale = Math.max(1, Math.min(6, EX2.W / Math.max(200, mapSize.x)));
+  const scaleY = Math.max(1, Math.min(6, EX2.H / Math.max(200, mapSize.y)));
   const labels = [{ ll: trips[0].points[0], text: '출발 · ' + stopName2(trips[0], 'from'), kind: 'start', segIdx: null, revealAt: 0 }];
   for (let i = 0; i < trips.length - 1; i++) {
     const pts = trips[i].points;
@@ -1141,7 +1142,7 @@ function ex2Snapshot() {
   const lp = trips[trips.length - 1].points;
   labels.push({ ll: lp[lp.length - 1], text: '도착 · ' + stopName2(trips[trips.length - 1], 'to'), kind: 'end', segIdx: null, revealAt: 0.999 });
   return {
-    trips, segs, labels, dur, scale,
+    trips, segs, labels, dur, scale, scaleY,
     totalKm: state.totalKm2 || trips.reduce((a, t) => a + (t.displayKm || 0), 0),
     // 같은 줌 값이라도 1920px 폭에서는 폰보다 약 scale배 넓은 지역이 보이므로,
     // 재생 화면과 같은 가로 범위가 보이도록 줌을 log2(scale)만큼 올립니다.
@@ -1226,7 +1227,8 @@ function ex2MakeMap(snap) {
   const all = [];
   snap.trips.forEach(t => { for (const p of t.points) all.push(p); });
   const bounds = L.latLngBounds(all);
-  snap.fitZ = clampZoom2D(map.getBoundsZoom(bounds, false, L.point(100 * s, 100 * s)) + snap.fitAdj);
+  // 여백도 가로·세로 비율을 따로 맞춰야 마지막 전체 경로가 위아래로 눌리지 않음
+  snap.fitZ = clampZoom2D(map.getBoundsZoom(bounds, false, L.point(100 * s, 100 * snap.scaleY)) + snap.fitAdj);
   const c = bounds.getCenter();
   snap.fitC = [c.lat, c.lng];
   map.setView(snap.fitC, snap.fitZ, { animate: false });
