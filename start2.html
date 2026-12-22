@@ -645,7 +645,7 @@ padding:11px 12px;font-size:14px;outline:none}
     /* 1) 영상 마지막 프레임에서 점선·차체를 뺀 정적 배경(도로·FSD 파란 경로·조명) */
     c2.drawImage(loopImg, 0, 0, LOOP_DW, LOOP_DH, 0, 0, LOOP_DW, LOOP_DH);
 
-    /* 2) 파란 FSD 경로 위를 아래(카메라 쪽)로 흐르는 은은한 전진 쉬머 */
+    /* 2) 파란 FSD 경로 위를 아래로 흐르는 단일 은은한 쉬머(겹침 없음) */
     c2.save();
     c2.beginPath();
     c2.moveTo(LOOP_VPX + LOOP_RIB_L * (0 - LOOP_VPY), 0);
@@ -655,24 +655,13 @@ padding:11px 12px;font-size:14px;outline:none}
     c2.closePath();
     c2.clip();
     c2.globalCompositeOperation = 'lighter';
-    var span = 560, bandSpeed = 300;
-    var base = (t * bandSpeed) % span;
-    for (var bi = -1; bi < 3; bi++) {
-      var by = base + bi * span;
-      var bg = c2.createLinearGradient(0, by - 130, 0, by + 130);
-      bg.addColorStop(0, 'rgba(150,205,255,0)');
-      bg.addColorStop(0.45, 'rgba(160,210,255,0.10)');
-      bg.addColorStop(0.5, 'rgba(190,225,255,0.17)');
-      bg.addColorStop(0.55, 'rgba(160,210,255,0.10)');
-      bg.addColorStop(1, 'rgba(150,205,255,0)');
-      c2.fillStyle = bg;
-      c2.fillRect(180, by - 130, 520, 260);
-    }
-    var br = 0.030 + 0.022 * Math.sin(t * 1.7);
-    if (br > 0) {
-      c2.fillStyle = 'rgba(120,190,255,' + br.toFixed(3) + ')';
-      c2.fillRect(180, 0, 520, 700);
-    }
+    var by = ((t * 300) % 960) - 160;
+    var bg = c2.createLinearGradient(0, by - 120, 0, by + 120);
+    bg.addColorStop(0, 'rgba(150,205,255,0)');
+    bg.addColorStop(0.5, 'rgba(180,220,255,0.12)');
+    bg.addColorStop(1, 'rgba(150,205,255,0)');
+    c2.fillStyle = bg;
+    c2.fillRect(180, by - 120, 520, 240);
     c2.restore();
 
     /* 3) 좌·우 한 줄씩, 원근감 있게 카메라 쪽으로 흘러오는 차선 점선 */
@@ -707,15 +696,11 @@ padding:11px 12px;font-size:14px;outline:none}
     }
     c2.restore();
 
-    /* 4) 차체는 제자리에서 미세하게 주행 진동(상하·좌우·살짝 기울기) */
-    var dy = 0.9 * Math.sin(2 * Math.PI * 11.0 * t) + 0.55 * Math.sin(2 * Math.PI * 17.3 * t + 1.1) + 0.35 * Math.sin(2 * Math.PI * 5.2 * t + 0.4);
-    var dx = 0.30 * Math.sin(2 * Math.PI * 13.0 * t + 2.0);
-    var rot = (0.12 * Math.PI / 180) * Math.sin(2 * Math.PI * 7.0 * t + 0.5);
+    /* 4) 차체 고정(주행 진동 제거) */
     var sh = LOOP_SHEET;
     var ccx = sh.dx + sh.dw / 2, ccy = sh.dy + sh.dh / 2;
     c2.save();
-    c2.translate(ccx + dx, ccy + dy);
-    c2.rotate(rot);
+    c2.translate(ccx, ccy);
     c2.drawImage(loopImg, sh.sx, sh.sy, sh.sw, sh.sh, -sh.dw / 2, -sh.dh / 2, sh.dw, sh.dh);
     c2.restore();
   }
