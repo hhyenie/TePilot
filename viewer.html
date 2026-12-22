@@ -198,8 +198,9 @@
   /* 지도 터치 시 UI 숨김/표시 */
   #tabsRow,.topRight,#panel,#verBadge{transition:opacity .35s ease,transform .35s ease}
   body.uiHidden #tabsRow,body.uiHidden .topRight,body.uiHidden #verBadge{
-    opacity:0;transform:translateY(-10px);pointer-events:none}
-  body.uiHidden #panel{opacity:0;transform:translateY(14px);pointer-events:none}
+    opacity:0;transform:translateY(-10px);pointer-events:none!important}
+  body.uiHidden #panel{opacity:0;transform:translateY(14px);pointer-events:none!important}
+  body.uiHidden #panel *{pointer-events:none!important}
   .setDrawer{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;
     background:rgba(241,245,249,.85);border:1px solid rgba(15,23,42,.08)}
   .setDrawer[hidden]{display:none!important}
@@ -214,7 +215,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v051</div>
+    <div id="verBadge">v052</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -2271,10 +2272,14 @@ function bindUI() {
     if (ytRow2) ytRow2.classList.toggle('scrubbing', on);
     if (on) { clearAutoHide2D(); document.body.classList.remove('uiHidden'); }
   };
-  rg2El.addEventListener('pointerdown', () => setScrub2(true));
+  rg2El.addEventListener('pointerdown', e => {
+    if (document.body.classList.contains('uiHidden')) { e.preventDefault(); return; }
+    setScrub2(true);
+  });
   ['pointerup', 'pointercancel', 'change'].forEach(ev =>
     rg2El.addEventListener(ev, () => setScrub2(false)));
   rg2El.addEventListener('input', e => {
+    if (document.body.classList.contains('uiHidden')) return;
     pause2D();
     state.p = Number(e.target.value) / 1000;
     draw2D(state.p);
