@@ -264,7 +264,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v095</div>
+    <div id="verBadge">v096</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2138,7 +2138,7 @@ function ensureFrame() {
   $('threeLoading').textContent = '입체 모드 불러오는 중…';
   $('threeFrame').style.opacity = '0';
   fr.addEventListener('load', () => { if (window.__attachUiToggleFrame) window.__attachUiToggleFrame(); });
-  fr.src = 'index.html?embed=1&v=94';
+  fr.src = 'index.html?embed=1&v=96';
   clearTimeout(state.frameTimer);
   state.frameTimer = setTimeout(() => {
     if (state.frame && !state.frameReady) {
