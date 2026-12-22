@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v069</div>
+    <div id="verBadge">v070</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1351,6 +1351,11 @@ function renderYtChapters2() {
       state.p = seg.from;
       state.returning = false;
       draw2D(seg.from);
+      if (state.map && t.points && t.points.length) {
+        state.progZoom = true;
+        try { state.map.setView(t.points[0], followZoom2D(), { animate: true }); }
+        finally { setTimeout(() => { state.progZoom = false; }, 350); }
+      }
       if (wasPlaying) play2D();
     });
     box.appendChild(btn);
