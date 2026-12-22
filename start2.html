@@ -390,7 +390,7 @@ padding:11px 12px;font-size:14px;outline:none}
       var blurA = Math.min(1, boost);
       for (var y = -period + off; y < H + period; y += period) {
         if (sharpA > 0.01) {
-          var sw = Math.max(5, Math.round(ln.w * 0.72));
+          var sw = Math.max(5, Math.round(W * 0.018));
           ctx.save();
           ctx.globalAlpha = sharpA * 0.92;
           ctx.fillStyle = '#f2f6ff';
