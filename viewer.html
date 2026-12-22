@@ -152,6 +152,11 @@
     background:rgba(15,23,42,.72);color:#e2e8f0;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.3px}
+  /* 지도 터치 시 UI 숨김/표시 */
+  #tabsRow,.topRight,#panel,#verBadge{transition:opacity .35s ease,transform .35s ease}
+  body.uiHidden #tabsRow,body.uiHidden .topRight,body.uiHidden #verBadge{
+    opacity:0;transform:translateY(-10px);pointer-events:none}
+  body.uiHidden #panel{opacity:0;transform:translateY(14px);pointer-events:none}
   .setDrawer{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;
     background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.22)}
   .setDrawer[hidden]{display:none!important}
@@ -166,7 +171,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v019</div>
+    <div id="verBadge">v020</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1703,6 +1708,7 @@ function ensureFrame() {
   $('threeLoading').hidden = false;
   $('threeLoading').textContent = '입체 모드 불러오는 중…';
   $('threeFrame').style.opacity = '0';
+  fr.addEventListener('load', () => { if (window.__attachUiToggleFrame) window.__attachUiToggleFrame(); });
   fr.src = 'index.html?embed=1';
   clearTimeout(state.frameTimer);
   state.frameTimer = setTimeout(() => {
@@ -1939,6 +1945,33 @@ function animatePanelBody(mode) {
     el.style.opacity = '1';
   });
 }
+function initUiToggle() {
+  // 지도 화면을 가볍게 터치하면 버튼·패널이 스스륵 사라지고, 다시 터치하면 떠오릅니다.
+  // 드래그/핀치와 구분하기 위해 짧고 거의 움직이지 않은 터치만 인정합니다.
+  const attach = (target, isControl) => {
+    if (!target || target.__uiToggle) return;
+    target.__uiToggle = true;
+    let sx = 0, sy = 0, st = 0, pid = null;
+    target.addEventListener('pointerdown', e => {
+      if (isControl && isControl(e.target)) { pid = null; return; }
+      sx = e.clientX; sy = e.clientY; st = performance.now(); pid = e.pointerId;
+    }, true);
+    target.addEventListener('pointerup', e => {
+      if (pid === null || e.pointerId !== pid) return;
+      pid = null;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.hypot(dx, dy) < 10 && performance.now() - st < 400)
+        document.body.classList.toggle('uiHidden');
+    }, true);
+  };
+  attach($('mapArea'), t => t.closest && t.closest('button,input,a,#banner'));
+  window.__attachUiToggleFrame = () => {
+    try {
+      const doc = state.frame && state.frame.contentDocument;
+      if (doc) attach(doc, t => t.closest && t.closest('button,input,a,select,textarea'));
+    } catch { /* 다른 출처면 무시 */ }
+  };
+}
 function initSwipe() {
   const panel = $('panel');
   let sx = 0, sy = 0, pid = null, tracking = false;
@@ -2091,6 +2124,7 @@ function bindUI() {
   $('bannerClose').addEventListener('click', hideBanner);
 
   initSwipe();
+  initUiToggle();
   updateTrackBtn();
 
   // 3D iframe 메시지
