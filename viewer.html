@@ -147,7 +147,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v009</div>
+    <div id="verBadge">v010</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -208,8 +208,8 @@
         <div id="setDrawer2" class="setDrawer" hidden>
           <div class="zGrid">
             <div class="zRow">
-              <label for="za2">주행 줌<b id="zv2">기본</b></label>
-              <input id="za2" type="range" min="-30" max="60" step="1" value="0">
+              <label for="za2">주행 줌<b id="zv2">12.0</b></label>
+              <input id="za2" type="range" min="70" max="180" step="1" value="120">
             </div>
             <div class="zRow">
               <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
@@ -623,10 +623,10 @@ function initMap() {
     state.zooming = false;
     // 사용자가 지도 화면을 직접 핀치/확대·축소한 경우에만 주행 줌 슬라이더에 반영
     if (!state.returning && !state.progZoom && (state.totalKm2 || 0) > 0) {
-      const adj = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round((map.getZoom() - baseFollowZoom2D()) * 10) / 10));
-      state.zoomAdj = adj;
-      if ($('za2')) $('za2').value = String(Math.round(adj * 10));
-      if ($('zv2')) $('zv2').textContent = fmtAdj(adj);
+      const absZ = Math.max(7, Math.min(18, Math.round(map.getZoom() * 10) / 10));
+      state.zoomAdj = absZ - baseFollowZoom2D();
+      if ($('za2')) $('za2').value = String(Math.round(absZ * 10));
+      if ($('zv2')) $('zv2').textContent = absZ.toFixed(1);
     }
     if (state.playing || state.p > 0) draw2D(state.p);
     layoutStopLabels2D();
@@ -659,13 +659,13 @@ function fitZoom2D(bounds) {
   return clampZoom2D(base + (Number(state.fitAdj) || 0));
 }
 function autoZoom2D(km) {
-  // 가로·세로 폭 기반 fitZoom + 1.5가 자동 기준을 잡으므로 초기 오프셋은 기본(0)으로 초기화
-  const za = 0, fa = 0;
-  state.zoomAdj = za; state.fitAdj = fa;
-  if ($('za2')) $('za2').value = String(Math.round(za * 10));
-  if ($('fa2')) $('fa2').value = String(Math.round(fa * 10));
-  if ($('zv2')) $('zv2').textContent = fmtAdj(za);
-  if ($('fv2')) $('fv2').textContent = fmtAdj(fa);
+  // 가로·세로 폭 기반 fitZoom + 1.5를 계산해 슬라이더에 실제 절대 줌 값을 바로 표시
+  state.zoomAdj = 0; state.fitAdj = 0;
+  const absZ = Math.max(7, Math.min(18, Math.round(baseFollowZoom2D() * 10) / 10));
+  if ($('za2')) $('za2').value = String(Math.round(absZ * 10));
+  if ($('fa2')) $('fa2').value = '0';
+  if ($('zv2')) $('zv2').textContent = absZ.toFixed(1);
+  if ($('fv2')) $('fv2').textContent = fmtAdj(0);
 }
 function applyFit2D(animate) {
   const sel = selectedTrips();
@@ -1981,8 +1981,9 @@ function bindUI() {
   $('terr3').addEventListener('change', () => postTo3D({ type: 'tepilot:setOpts', terrain: $('terr3').checked }));
   const za2 = $('za2'), fa2 = $('fa2');
   za2.addEventListener('input', () => {
-    state.zoomAdj = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number(za2.value) / 10));
-    $('zv2').textContent = fmtAdj(state.zoomAdj);
+    const absZ = Math.max(7, Math.min(18, Number(za2.value) / 10));
+    state.zoomAdj = absZ - baseFollowZoom2D();
+    $('zv2').textContent = absZ.toFixed(1);
     if (state.car && (state.playing || (state.p > 0 && state.p < 1))) {
       state.progZoom = true;
       try { state.map.setView(state.car.getLatLng(), followZoom2D(), { animate: false }); }
