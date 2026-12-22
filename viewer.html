@@ -164,7 +164,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v017</div>
+    <div id="verBadge">v018</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1232,13 +1232,6 @@ function ex2MakeMap(snap) {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true }).addTo(map);
   ex2.md = md; ex2.map = map; ex2.el = map.getContainer();
   const s = snap.scale;
-  ex2.layers = snap.trips.map(t => ({
-    trip: t,
-    full: L.polyline(t.points, { color: '#60a5fa', weight: 4.5 * s, opacity: 0.7, interactive: false }).addTo(map),
-    driven: L.polyline([], { color: '#1d4ed8', weight: 6 * s, opacity: 0.95, interactive: false }).addTo(map),
-    start: L.circleMarker(t.points[0], { radius: 6 * s, color: '#fff', weight: 2 * s, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(map),
-    end: L.circleMarker(t.points[t.points.length - 1], { radius: 6 * s, color: '#fff', weight: 2 * s, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map)
-  }));
   const all = [];
   snap.trips.forEach(t => { for (const p of t.points) all.push(p); });
   const bounds = L.latLngBounds(all);
@@ -1295,13 +1288,20 @@ function ex2SyncRenderer() {
 
 /* 저장 전에 카메라 경로를 훑어 타일을 캐시에 올림 */
 async function ex2PreloadTiles(snap) {
-  const steps = Math.max(8, Math.ceil(snap.total / 0.4));
-  for (let i = 0; i <= steps; i++) {
+  // 주행 구간은 0.4초, 줌인/줌아웃 구간은 0.1초 간격으로 훑어
+  // 마지막 전체 경로 화면의 넓은 범위 타일까지 미리 캐시에 올립니다.
+  const times = new Set();
+  for (let t = 0; t <= snap.total; t += 0.4) times.add(Math.round(t * 100) / 100);
+  const outroStart = snap.driveStart + snap.dur;
+  for (let t = 0; t <= snap.driveStart; t += 0.1) times.add(Math.round(t * 100) / 100);
+  for (let t = outroStart; t <= snap.total; t += 0.1) times.add(Math.round(t * 100) / 100);
+  const sorted = [...times].sort((a, b) => a - b);
+  for (let i = 0; i < sorted.length; i++) {
     if (ex2.cancel) throw new Error('cancelled');
-    const f = ex2FrameAt(snap, snap.total * i / steps);
+    const f = ex2FrameAt(snap, sorted[i]);
     ex2.map.setView(f.center, f.zoom, { animate: false });
-    await ex2WaitTiles(900);
-    setEx2Progress(0.15 * i / steps, '지도 타일 미리 불러오는 중');
+    await ex2WaitTiles(1500);
+    setEx2Progress(0.15 * (i + 1) / sorted.length, '지도 타일 미리 불러오는 중');
   }
 }
 
@@ -1366,20 +1366,47 @@ function ex2DrawLabels(snap, frame) {
             fontPx, padX, padY, 'rgba(255,255,255,.92)', '#111827', st.opacity, st.scale);
   }
 }
-async function ex2DrawFrame(snap, frame) {
-  const u = frame.u;
-  ex2.layers.forEach((lr, i) => {
+function ex2DrawRoute(snap, frame) {
+  // Leaflet 캔버스 레이어는 줌 변경 직후 한 프레임 비어 보일 수 있어 직접 그립니다.
+  const ctx = ex2.ctx, s = snap.scale, u = frame.u;
+  const stroke = (pts, color, weight, alpha) => {
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = weight;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const q = ex2.map.latLngToContainerPoint(p);
+      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  };
+  snap.trips.forEach((t, i) => {
+    stroke(t.points, '#60a5fa', 4.5 * s, 0.7);
     const seg = snap.segs[i];
-    if (u >= seg.to - 1e-12) lr.driven.setLatLngs(lr.trip.points);
+    if (u >= seg.to - 1e-12) stroke(t.points, '#1d4ed8', 6 * s, 0.95);
     else if (u > seg.from) {
-      const local = (u - seg.from) / Math.max(1e-9, seg.to - seg.from);
-      const e = ex2Ease(local);
-      lr.driven.setLatLngs(partialCoords(lr.trip.points, lr.trip.cum, lr.trip.computedKm * e));
-    } else lr.driven.setLatLngs([]);
+      const e = ex2Ease((u - seg.from) / Math.max(1e-9, seg.to - seg.from));
+      stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#1d4ed8', 6 * s, 0.95);
+    }
   });
+  snap.trips.forEach(t => {
+    [[t.points[0], '#16a34a'], [t.points[t.points.length - 1], '#dc2626']].forEach(([ll, color]) => {
+      const q = ex2.map.latLngToContainerPoint(ll);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 6 * s, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.restore();
+    });
+  });
+}
+async function ex2DrawFrame(snap, frame) {
   ex2.map.setView(frame.center, frame.zoom, { animate: false });
   ex2SyncRenderer();
-  await ex2WaitTiles(1200);
+  const zooming = frame.t < snap.driveStart || frame.t >= snap.driveStart + snap.dur;
+  await ex2WaitTiles(zooming ? 3000 : 1200);
   const ctx = ex2.ctx, o = ex2.el.getBoundingClientRect();
   ctx.fillStyle = '#e8ebe4'; ctx.fillRect(0, 0, EX2.W, EX2.H);
   for (const im of ex2.el.querySelectorAll('img.leaflet-tile')) {
@@ -1387,11 +1414,7 @@ async function ex2DrawFrame(snap, frame) {
     const r = im.getBoundingClientRect();
     ctx.drawImage(im, r.left - o.left, r.top - o.top, r.width, r.height);
   }
-  for (const cv of ex2.el.querySelectorAll('canvas')) {
-    if (!cv.width || !cv.height) continue;
-    const r = cv.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) ctx.drawImage(cv, r.left - o.left, r.top - o.top, r.width, r.height);
-  }
+  ex2DrawRoute(snap, frame);
   ex2DrawLabels(snap, frame);
   if (frame.carOpacity > 0.01 && frame.pos) {
     const s = snap.scale, cs = snap.carScale;
