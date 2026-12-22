@@ -271,7 +271,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v100</div>
+    <div id="verBadge">v101</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2454,7 +2454,10 @@ function setMode(mode, opts = {}) {
     ensureFrame();
     if (state.frameReady) {
       sendTripsTo3D();
+      postTo3D({ type: 'tepilot:resize' });
       postTo3D({ type: 'tepilot:setDuration', sec: state.dur });
+      // 공통 타임바 위치를 입체에도 그대로 이어받습니다.
+      postTo3D({ type: 'tepilot:scrub', ratio: state.p });
     }
   } else {
     // 평면모드 전환: 딱딱한 컷 대신 짧은 페이드 전환
