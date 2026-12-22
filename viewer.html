@@ -147,7 +147,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v011</div>
+    <div id="verBadge">v012</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -294,7 +294,7 @@ const DUR_CYCLE = [10, 20, 40, 60, 5];
 const DUR3D = [6, 10, 15, 20, 30];
 const ZOOM_MIN = -3.0, ZOOM_MAX = 6.0;
 const FIT_MIN = -1.5, FIT_MAX = 1.5;
-const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44, CAR_MP4_PX = 240;
+const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44;
 
 const state = {
   trips: [], selectedIds: null, title: '', api: '', k: '',
@@ -867,8 +867,8 @@ function build2DTimeline() {
   state.hSm = null;
   autoZoom2D(state.totalKm2);
 }
-function posAt2(u) {
-  const segs = state.segs2 || [];
+function posAtSegs(segs, u) {
+  segs = segs || [];
   if (!segs.length) return null;
   u = Math.max(0, Math.min(1, u));
   let idx = segs.length - 1;
@@ -882,6 +882,7 @@ function posAt2(u) {
   const km = seg.kmStart + t.displayKm * e;
   return { idx, seg, local, e, pt, km };
 }
+function posAt2(u) { return posAtSegs(state.segs2, u); }
 function bearingBetween(a, b) {
   const la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180;
   const dLng = (b[1] - a[1]) * Math.PI / 180;
@@ -934,8 +935,8 @@ function headingOfTripKm(trip, km) {
   const dLng = (pb[1] - pa[1]) * Math.cos(pa[0] * Math.PI / 180);
   return (Math.abs(dLat) + Math.abs(dLng)) > 1e-9 ? Math.atan2(dLng, dLat) : 0;
 }
-function rawHeading2At(u) {
-  const segs = state.segs2 || [];
+function rawHeadingAtSegs(segs, u) {
+  segs = segs || [];
   if (!segs.length) return 0;
   u = Math.max(0, Math.min(1, u));
   let idx = segs.length - 1;
@@ -946,6 +947,7 @@ function rawHeading2At(u) {
   const e = 0.5 - 0.5 * Math.cos(Math.PI * local);
   return headingOfTripKm(t, (t.computedKm || 0) * e);
 }
+function rawHeading2At(u) { return rawHeadingAtSegs(state.segs2, u); }
 function createHeadingSmoother(durSec, spanKm, rawHeadingAt) {
   const step = 1 / 30;
   const dur = Math.max(0.1, Number(durSec) || 0.1);
@@ -1095,30 +1097,21 @@ function updateTrackBtn() {
   b.setAttribute('aria-pressed', state.track ? 'true' : 'false');
 }
 
-/* ================= 평면모드 MP4 저장 (1920×1080 · 30fps, 318프레임 = 10.6초) =================
-   Apps Script v34 감상 모드 저장 로직을 그대로 옮겼습니다.
-   - 화면 뒤 전용 1920×1080 Leaflet 지도(OSM, crossOrigin, preferCanvas)에 프레임 단위로 그립니다.
-   - 출발지 줌인(0~1.2s) → 회전하는 회색 Model Y 탑뷰 SVG 주행(1.2~6.6s) + 빨간 누적 거리 배지
-     → 출발/중간/도착 라벨(0.15s 페이드인, 1.28배 확대, 풍선 상승 + 스프링 밀어올림)
-     → 도착 후 줌아웃(7.2~8.5s) → 우측 하단 빨간 총거리 배지 슬라이드인(8.75~) → 10.6s.
-   - 실제 경로/키/주소는 저장소에 넣지 않고 현재 선택된 주행(state.trips)을 런타임으로만 씁니다. */
-const EX2 = { W: 1920, H: 1080, FPS: 30, NF: 318, DUR: 10.6 };
-
-const rec2 = {
-  busy: false, on: false, img: null,
-  md: null, map: null, el: null, tl: [], canvas: null, ctx: null,
-  trips: [], N: 0, S: [], totalKm: 0,
-  fit: null, zStart: 0, ang: 0, dt: 1 / 30, pt: 0, nt: 0,
-  drv: 0, arr: 0, ls: 0, la: 0, labels: [], tot: 0, tm: 0,
-  carOpacity: 0, carLL: null, carText: '0.0km', si: -1, tr: [], ps: null, pe: null
-};
-const rCl = x => Math.min(1, Math.max(0, x));
-const rSm = x => x * x * (3 - 2 * x);
-const rLb = (el, h, D) => {
-  const u = rCl((el - h) / D);
-  return [rSm(u), rCl(el / 0.15) * (1 - rSm(rCl((u - 0.367) / 0.633)))];
-};
-const rEz = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+/* ================= 평면모드 MP4 저장 (재생 화면과 동일하게 통일) =================
+   - 재생(draw2D)과 같은 계산을 씁니다: 거리 기준 위치(posAtSegs), 운행 건별
+     코사인 이징, 대각선 폭 기준 헤딩 스무딩, fitZoom+1.5 절대 주행 줌,
+     연파랑 전체 경로 + 진파랑 주행선, 지도 위 출발·기착·도착 라벨.
+   - 영상 타임라인: 전체 경로 홀드 → 출발지로 줌인 → 재생 시간(state.dur)만큼
+     주행 → 도착 홀드 → 전체 경로로 줌아웃 → 홀드. 1920×1080 · 30fps 고정.
+   - 화면 비율(선 굵기·차·라벨 크기)은 현재 재생 지도 폭 대비 비율로 확대해
+     폰에서 보던 화면과 같은 비율로 저장됩니다.
+   - frameAt(t)는 순수 함수라 같은 t는 항상 같은 그림입니다. */
+const EX2 = { W: 1920, H: 1080, FPS: 30, INTRO_HOLD: 0.6, INTRO_ZOOM: 1.0,
+              OUTRO_HOLD: 0.6, OUTRO_ZOOM: 1.0, END_HOLD: 0.8 };
+const ex2 = { busy: false, cancel: false, img: null, md: null, map: null, el: null,
+              canvas: null, ctx: null, layers: [] };
+const ex2Clamp01 = x => Math.max(0, Math.min(1, x));
+const ex2Ease = u => 0.5 - 0.5 * Math.cos(Math.PI * ex2Clamp01(u));
 
 function setEx2Text(txt, err) {
   const el = $('exTxt2');
@@ -1132,296 +1125,286 @@ function setEx2Progress(frac, msg) {
   el.textContent = (msg || 'MP4 만드는 중') + ' · ' + Math.round(frac * 100) + '%';
 }
 
-function rPill2(txt, cx, top, fs, px, py, bg, fg, sc) {
-  const c = rec2.ctx;
-  c.font = '700 ' + fs + 'px -apple-system,"Apple SD Gothic Neo",sans-serif';
-  const w = c.measureText(txt).width + px * 2, h = fs + py * 2;
-  const x = Math.max(15, Math.min(1905 - w, Math.round(cx - w / 2)));
-  const y = Math.max(15, Math.min(1065 - h, Math.round(top)));
-  const r = Math.min(h / 2, 18), s = sc || 1;
-  c.save();
-  if (s !== 1) {
-    c.translate(x + w / 2, y + h / 2); c.scale(s, s); c.translate(-x - w / 2, -y - h / 2);
+/* ---- 저장 시작 시점의 재생 상태를 스냅샷으로 고정 ---- */
+function ex2Snapshot() {
+  const trips = selectedTrips().filter(t => t.points && t.points.length > 1);
+  const segs = (state.segs2 || []).filter(s => trips.includes(s.trip));
+  if (!trips.length || segs.length !== trips.length) return null;
+  const dur = Math.max(0.1, state.dur || 10);
+  const mapW = state.map ? state.map.getSize().x : 390;
+  const scale = Math.max(1, Math.min(6, EX2.W / Math.max(200, mapW)));
+  const labels = [{ ll: trips[0].points[0], text: '출발 · ' + stopName2(trips[0], 'from'), kind: 'start', segIdx: null, revealAt: 0 }];
+  for (let i = 0; i < trips.length - 1; i++) {
+    const pts = trips[i].points;
+    labels.push({ ll: pts[pts.length - 1], text: (i + 1) + '. ' + stopName2(trips[i], 'to'), kind: 'mid', segIdx: i, revealAt: segs[i].to });
   }
-  c.shadowColor = '#00000059'; c.shadowBlur = 12; c.shadowOffsetY = 3;
-  c.fillStyle = bg; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill();
-  c.shadowBlur = 0; c.shadowOffsetY = 0;
-  c.strokeStyle = '#00000026'; c.lineWidth = 1.5;
-  c.beginPath(); c.roundRect(x + .5, y + .5, w - 1, h - 1, r); c.stroke();
-  c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(txt, x + w / 2, y + h / 2 + 1);
-  c.restore();
+  const lp = trips[trips.length - 1].points;
+  labels.push({ ll: lp[lp.length - 1], text: '도착 · ' + stopName2(trips[trips.length - 1], 'to'), kind: 'end', segIdx: null, revealAt: 0.999 });
+  return {
+    trips, segs, labels, dur, scale,
+    totalKm: state.totalKm2 || trips.reduce((a, t) => a + (t.displayKm || 0), 0),
+    followZ: followZoom2D(),
+    fitAdj: Number(state.fitAdj) || 0,
+    carScale: carScale2(),
+    hSm: createHeadingSmoother(dur, selSpanKm2D(), t => rawHeadingAtSegs(segs, t / dur)),
+    driveStart: EX2.INTRO_HOLD + EX2.INTRO_ZOOM,
+    total: EX2.INTRO_HOLD + EX2.INTRO_ZOOM + dur + EX2.OUTRO_HOLD + EX2.OUTRO_ZOOM + EX2.END_HOLD,
+    fitC: null, fitZ: 0
+  };
 }
-function rCarImg() {
-  // 입체모드 차량 스프라이트의 0번 프레임(북쪽)에서 추출한 car_top.webp?v=4 1장
-  return rec2.img ? Promise.resolve(rec2.img) : new Promise(ok => {
-    const i = new Image();
-    i.onload = () => ok(rec2.img = i);
-    i.onerror = () => ok(null);
-    i.src = 'car_top.webp?v=4';
-  });
+
+/* ---- 순수 타임라인: t초 시점의 카메라·위치·라벨 상태 ---- */
+function ex2FrameAt(snap, t) {
+  const driveEnd = snap.driveStart + snap.dur;
+  const outroZoomStart = driveEnd + EX2.OUTRO_HOLD;
+  const u = t < snap.driveStart ? 0 : t >= driveEnd ? 1 : (t - snap.driveStart) / snap.dur;
+  const pos = posAtSegs(snap.segs, u);
+  const startLL = snap.trips[0].points[0];
+  const lp = snap.trips[snap.trips.length - 1].points;
+  const endLL = lp[lp.length - 1];
+  let center, zoom;
+  if (t < EX2.INTRO_HOLD) {
+    center = snap.fitC; zoom = snap.fitZ;
+  } else if (t < snap.driveStart) {
+    const k = ex2Ease((t - EX2.INTRO_HOLD) / EX2.INTRO_ZOOM);
+    center = [snap.fitC[0] + (startLL[0] - snap.fitC[0]) * k,
+              snap.fitC[1] + (startLL[1] - snap.fitC[1]) * k];
+    zoom = snap.fitZ + (snap.followZ - snap.fitZ) * k;
+  } else if (t < outroZoomStart) {
+    center = pos.pt; zoom = snap.followZ;
+  } else if (t < outroZoomStart + EX2.OUTRO_ZOOM) {
+    const k = ex2Ease((t - outroZoomStart) / EX2.OUTRO_ZOOM);
+    center = [endLL[0] + (snap.fitC[0] - endLL[0]) * k,
+              endLL[1] + (snap.fitC[1] - endLL[1]) * k];
+    zoom = snap.followZ + (snap.fitZ - snap.followZ) * k;
+  } else {
+    center = snap.fitC; zoom = snap.fitZ;
+  }
+  return {
+    t, u, pos, center, zoom,
+    heading: snap.hSm.at(u * snap.dur),
+    carOpacity: ex2Clamp01((t - EX2.INTRO_HOLD) / 0.4),
+    showAllLabels: t < EX2.INTRO_HOLD
+  };
 }
-function rec2MakeMap() {
+
+/* 재생 updateLabelVisibility2D와 같은 규칙을 순수 함수로 */
+function ex2LabelState(snap, label, frame) {
+  if (frame.showAllLabels) return { opacity: label.kind === 'mid' ? 0 : 1, lift: 0, scale: 1 };
+  const u = frame.u;
+  if (u < label.revealAt) return { opacity: 0, lift: 0, scale: 1 };
+  if (label.kind !== 'mid') return { opacity: 1, lift: 0, scale: 1 };
+  if (u >= 0.999) return { opacity: 0, lift: 0, scale: 1 };
+  const holdU = Math.min(0.25, 0.9 / snap.dur);
+  const fadeU = Math.min(0.35, 1.3 / snap.dur);
+  const elapsed = u - label.revealAt;
+  if (elapsed <= holdU) return { opacity: 1, lift: 0, scale: 1 };
+  const f = ex2Clamp01((elapsed - holdU) / Math.max(0.01, fadeU));
+  const ease = f * f * (3 - 2 * f);
+  return { opacity: f >= 1 ? 0 : 1 - ease, lift: -18 * ease * snap.scale, scale: 1 + 0.32 * ease };
+}
+
+/* ---- 전용 1920×1080 지도 (화면에 보이지 않음) ---- */
+function ex2MakeMap(snap) {
   const md = document.createElement('div');
   md.style.cssText = 'position:fixed;left:0;top:0;width:1920px;height:1080px;z-index:-1;opacity:.001;pointer-events:none';
   document.body.appendChild(md);
   const map = L.map(md, { zoomControl: false, preferCanvas: true, attributionControl: false, zoomSnap: 0,
                           fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true }).addTo(map);
-  rec2.md = md; rec2.map = map; rec2.el = map.getContainer(); rec2.tl = [];
-  map.eachLayer(l => { if (l instanceof L.TileLayer) rec2.tl.push(l); });
-}
-function rec2RemoveMap() {
-  if (!rec2.md) return;
-  try { rec2.map.remove(); } catch { /* noop */ }
-  rec2.md.remove();
-  rec2.md = null; rec2.map = null; rec2.el = null; rec2.tl = [];
-}
-function rec2Bounds() {
+  ex2.md = md; ex2.map = map; ex2.el = map.getContainer();
+  const s = snap.scale;
+  ex2.layers = snap.trips.map(t => ({
+    trip: t,
+    full: L.polyline(t.points, { color: '#60a5fa', weight: 4.5 * s, opacity: 0.7, interactive: false }).addTo(map),
+    driven: L.polyline([], { color: '#1d4ed8', weight: 6 * s, opacity: 0.95, interactive: false }).addTo(map),
+    start: L.circleMarker(t.points[0], { radius: 6 * s, color: '#fff', weight: 2 * s, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(map),
+    end: L.circleMarker(t.points[t.points.length - 1], { radius: 6 * s, color: '#fff', weight: 2 * s, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map)
+  }));
   const all = [];
-  rec2.trips.forEach(t => { for (const p of t.points) all.push(p); });
-  return L.latLngBounds(all);
+  snap.trips.forEach(t => { for (const p of t.points) all.push(p); });
+  const bounds = L.latLngBounds(all);
+  snap.fitZ = clampZoom2D(map.getBoundsZoom(bounds, false, L.point(100 * s, 100 * s)) + snap.fitAdj);
+  const c = bounds.getCenter();
+  snap.fitC = [c.lat, c.lng];
+  map.setView(snap.fitC, snap.fitZ, { animate: false });
 }
-function rec2Fit() {
-  // v34 rFitWrap: padding 대신 paddingTopLeft/BottomRight [60,60] + 평면모드 전체 경로 줌(fitAdj)
-  const b = rec2Bounds();
-  let z = rec2.map.getBoundsZoom(b, false, L.point(60, 60));
-  z = Math.max(3, Math.min(18, z + (Number(state.fitAdj) || 0)));
-  const c = b.getCenter();
-  rec2.map.setView(c, z, { animate: false });
-  return { c, z };
+function ex2RemoveMap() {
+  if (!ex2.md) return;
+  try { ex2.map.remove(); } catch { /* noop */ }
+  ex2.md.remove();
+  ex2.md = null; ex2.map = null; ex2.el = null; ex2.layers = [];
 }
-function rec2Zoom(km, ll) {
-  const z = Math.log2(156543 * Math.cos(ll[0] * Math.PI / 180) * EX2.W / Math.max(500, km * 1000 / 2.2));
-  return Math.max(8, Math.min(15, Math.round(z)));
-}
-function rec2SegPos(g) {
-  if (g >= 1) return { i: rec2.N - 1, u: 1 };
-  const x = Math.max(0, g);
-  let i = 0;
-  while (i < rec2.N - 1 && x >= rec2.S[i + 1]) i++;
-  const span = rec2.S[i + 1] - rec2.S[i] || 1e-9;
-  return { i, u: Math.max(0, Math.min(1, (x - rec2.S[i]) / span)) };
-}
-function rec2Pt(g) {
-  const s = rec2SegPos(g), p = rec2.trips[s.i].points, m = p.length - 1;
-  const k = Math.min(m, Math.floor(s.u * m)), f = s.u * m - k;
-  const a = p[k], b = p[Math.min(m, k + 1)];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-}
-function rec2Brg(g) {
-  const s = rec2SegPos(g), a = rec2.S[s.i], b = rec2.S[s.i + 1], L = b - a;
-  const x = rec2.map.project(rec2Pt(Math.max(a, g - 0.002 * L)), 18);
-  const y = rec2.map.project(rec2Pt(Math.min(b, g + 0.004 * L)), 18);
-  return Math.atan2(y.y - x.y, y.x - x.x) * 180 / Math.PI;
-}
-function rec2Hd(a, tg, dt) {
-  let d = tg - a;
-  while (d > 180) d -= 360;
-  while (d < -180) d += 360;
-  const v = d * (1 - Math.exp(-21 * dt)), m = 1020 * dt;
-  return a + (v > m ? m : v < -m ? -m : v);
-}
-function rec2InitLayers() {
-  const map = rec2.map, trips = rec2.trips;
-  const mk = (ll, c) => L.circleMarker(ll, { radius: 15, color: '#fff', weight: 4.5, fillColor: c, fillOpacity: 1 }).addTo(map);
-  rec2.ps = mk(trips[0].points[0], '#16a34a');
-  const lp = trips[trips.length - 1].points;
-  rec2.pe = mk(lp[lp.length - 1], '#dc2626').setStyle({ opacity: 0, fillOpacity: 0 });
-  rec2.tr = trips.map(() => L.polyline([], { color: '#ef4444', weight: 15, opacity: .95 }).addTo(map));
-}
-function rec2EAt(t) {
-  return 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, (t - 1.2) / 5.4)));
-}
-function rec2RawHeading(t) {
-  // MP4 주행 구간(1.2~6.6s) 진행 위치의 목표 방향(rad, 0=북, 시계방향)
-  const e = rec2EAt(t);
-  const s = rec2SegPos(e), trip = rec2.trips[s.i], pts = trip.points, m = pts.length - 1;
-  const k = Math.min(m, Math.floor(s.u * m)), f = s.u * m - k;
-  const km = k < m ? trip.cum[k] + (trip.cum[k + 1] - trip.cum[k]) * f : trip.cum[m];
-  return headingOfTripKm(trip, km);
-}
-function rec2ResetAnim() {
-  rec2.on = true;
-  Object.assign(rec2, { dt: 1 / 30, pt: 0, nt: 0, drv: 0, arr: 0, ls: 0, la: 0, labels: [],
-    tot: 0, tm: 0, carOpacity: 0, carLL: null, carText: '0.0km', si: -1 });
-  rec2.tr.forEach(l => l.setLatLngs([]));
-  if (rec2.pe) rec2.pe.setStyle({ opacity: 0, fillOpacity: 0 });
-  rec2.hSm = createHeadingSmoother(EX2.DUR, rec2.totalKm, rec2RawHeading);
-  rec2.ang = rec2.hSm.at(0);
-}
-function rec2Go(c, z) {
-  const u = rec2.map.getZoom() !== z;
-  rec2.map._move(c, z);
-  if (!u) rec2.map.fire('viewreset');
-}
-function rec2Draw(e) {
-  const s = rec2SegPos(e), i = s.i, u = s.u;
-  rec2.tr.forEach((ln, j) => {
-    if (j < i) ln.setLatLngs(rec2.trips[j].points);
-    else if (j > i) ln.setLatLngs([]);
-    else {
-      const t = rec2.trips[i], pts = t.points, m = pts.length - 1;
-      const k = Math.min(m, Math.floor(u * m));
-      const sub = pts.slice(0, k + 1);
-      let f = 0;
-      if (k < m) {
-        f = u * m - k;
-        sub.push([pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f,
-                  pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f]);
-      }
-      ln.setLatLngs(sub);
-      const q = sub[sub.length - 1];
-      rec2.carLL = q;
-      rec2.si = i;
-      rec2.ang = rec2.hSm ? rec2.hSm.at(rec2.nt) : rec2RawHeading(rec2.nt);
-      const distIn = k < m ? t.cum[k] + (t.cum[k + 1] - t.cum[k]) * f : t.cum[m];
-      const ratio = t.computedKm > 0 ? Math.max(0, Math.min(1, distIn / t.computedKm)) : 1;
-      let before = 0;
-      for (let j2 = 0; j2 < i; j2++) before += Number(rec2.trips[j2].displayKm) || 0;
-      rec2.carText = (before + (Number(t.displayKm) || 0) * ratio).toFixed(1) + 'km';
-      rec2.map.setView(q, rec2.zStart, { animate: false });
-    }
+function ex2CarImg() {
+  return ex2.img ? Promise.resolve(ex2.img) : new Promise(ok => {
+    const i = new Image();
+    i.onload = () => ok(ex2.img = i);
+    i.onerror = () => ok(null);
+    i.src = 'car_top.webp?v=4';
   });
 }
-function rec2At(t) {
-  rec2.nt = t;
-  rec2.dt = Math.min(.05, t - rec2.pt || 1 / 30);
-  rec2.pt = t;
-  const c0 = rec2.fit.c, f0 = rec2.trips[0].points[0];
-  const lastTrip = rec2.trips[rec2.N - 1], lp = lastTrip.points, eLL = lp[lp.length - 1];
-  if (t < 1.2) {
-    const u = Math.min(1, t / 1.2), k = .5 - .5 * Math.cos(Math.PI * u);
-    rec2Go(L.latLng(c0.lat + (f0[0] - c0.lat) * k, c0.lng + (f0[1] - c0.lng) * k),
-      rec2.fit.z + (rec2.zStart - rec2.fit.z) * k);
-    return;
-  }
-  if (t < 6.6) {
-    if (!rec2.drv) {
-      rec2.drv = 1;
-      const first = rec2.trips[0];
-      rec2.labels.push([first.aa || first.a || '출발', t, 0, 1.5, 0, 0]);
-      rec2.carOpacity = 1;
-      rec2.carText = '0.0km';
-    }
-    const e = .5 - .5 * Math.cos(Math.PI * Math.min(1, (t - 1.2) / 5.4));
-    while (rec2.ls < rec2.N - 1 && e >= rec2.S[rec2.ls + 1]) {
-      const p = rec2.trips[rec2.ls];
-      if (t - rec2.la >= .35) {
-        rec2.labels.push([p.ba || p.b || '도착', t, 0, 1.5, 0, 0]);
-        rec2.la = t;
+
+/* 타일이 실제로 그려질 수 있는 상태인지 확인 (깨진 타일은 한 번 재시도) */
+function ex2WaitTiles(ms) {
+  return new Promise(ok => {
+    const t0 = Date.now();
+    const check = () => {
+      const imgs = [...ex2.el.querySelectorAll('img.leaflet-tile')];
+      let pending = false;
+      for (const im of imgs) {
+        if (!im.complete) { pending = true; continue; }
+        if (!im.naturalWidth && !im.dataset.ex2Retry) {
+          im.dataset.ex2Retry = '1';
+          im.src = im.src + (im.src.includes('?') ? '&' : '?') + 'r=' + Date.now();
+          pending = true;
+        }
       }
-      rec2.ls++;
-    }
-    rec2Draw(e);
-    return;
-  }
-  if (!rec2.arr) {
-    rec2.arr = 1;
-    rec2Draw(1);
-    rec2.labels.push([lastTrip.ba || lastTrip.b || '도착', 6.6, .8, 1.2, 0, 0]);
-    if (rec2.pe) rec2.pe.setStyle({ opacity: 1, fillOpacity: 1 });
-  }
-  rec2.carOpacity = t < 7.4 ? Math.max(0, 1 - (t - 6.6) / .8) : 0;
-  if (t < 7.2) return;
-  if (t < 8.5) {
-    const k = rEz((t - 7.2) / 1.3);
-    rec2Go(L.latLng(eLL[0] + (c0.lat - eLL[0]) * k, eLL[1] + (c0.lng - eLL[1]) * k),
-      rec2.zStart + (rec2.fit.z - rec2.zStart) * k);
-    return;
-  }
-  if (!rec2.tot) rec2.tot = 1;
-  rec2.tm = t;
-  rec2Go(c0, rec2.fit.z);
+      if ((!pending && imgs.length) || Date.now() - t0 > ms) ok();
+      else setTimeout(check, 50);
+    };
+    check();
+  });
 }
-function rec2Sync() {
-  const rv = rec2.map && rec2.map._renderer;
+function ex2SyncRenderer() {
+  const rv = ex2.map && ex2.map._renderer;
   if (!rv || !rv._layers) return;
-  for (const k in rv._layers) {
-    const l = rv._layers[k];
-    if (l._project) l._project();
-  }
+  for (const k in rv._layers) { const l = rv._layers[k]; if (l._project) l._project(); }
   cancelAnimationFrame(rv._redrawRequest);
   rv._redrawRequest = null;
   rv._update();
 }
-function rec2WT(ms) {
-  return new Promise(ok => {
-    const t = Date.now();
-    const f = () => {
-      rec2.tl.forEach(l => l._update && l._update());
-      const a = [...rec2.el.querySelectorAll('img.leaflet-tile')];
-      if ((a.length && a.every(i => i.complete)) || Date.now() - t > ms) ok();
-      else setTimeout(f, 50);
-    };
-    setTimeout(f, 0);
-  });
-}
-function rec2Map() {
-  const c = rec2.ctx, o = rec2.el.getBoundingClientRect();
-  c.fillStyle = '#e5e7eb'; c.fillRect(0, 0, EX2.W, EX2.H);
-  for (const im of rec2.el.querySelectorAll('img.leaflet-tile')) {
-    if (!im.complete || !im.naturalWidth) continue;
-    const r = im.getBoundingClientRect();
-    c.drawImage(im, r.left - o.left, r.top - o.top, r.width, r.height);
+
+/* 저장 전에 카메라 경로를 훑어 타일을 캐시에 올림 */
+async function ex2PreloadTiles(snap) {
+  const steps = Math.max(8, Math.ceil(snap.total / 0.4));
+  for (let i = 0; i <= steps; i++) {
+    if (ex2.cancel) throw new Error('cancelled');
+    const f = ex2FrameAt(snap, snap.total * i / steps);
+    ex2.map.setView(f.center, f.zoom, { animate: false });
+    await ex2WaitTiles(900);
+    setEx2Progress(0.15 * i / steps, '지도 타일 미리 불러오는 중');
   }
-  for (const cv of rec2.el.querySelectorAll('canvas')) {
-    if (!cv.width || !cv.height) continue;
-    const r = cv.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) c.drawImage(cv, r.left - o.left, r.top - o.top, r.width, r.height);
-  }
-}
-function rec2Total() {
-  const c = rec2.ctx, t = '총 ' + rec2.totalKm.toFixed(1) + 'km';
-  c.font = '700 66px -apple-system,"Apple SD Gothic Neo",sans-serif';
-  const w = c.measureText(t).width + 66, h = 81;
-  const q = Math.min(1, Math.max(0, (rec2.tm - 8.75) / 0.2));
-  const x = EX2.W - w * q, y = EX2.H - 36 - h, r = 24;
-  c.fillStyle = '#f00';
-  c.beginPath();
-  c.moveTo(x + r, y); c.arcTo(x, y, x, y + r, r);
-  c.lineTo(x, y + h - r); c.arcTo(x, y + h, x + r, y + h, r);
-  c.lineTo(x + w, y + h); c.lineTo(x + w, y);
-  c.closePath(); c.fill();
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(t, x + w / 2, y + h / 2 + 2);
-}
-function rec2Ov() {
-  const c = rec2.ctx;
-  const P = ll => { const q = rec2.map.latLngToContainerPoint(ll); return [q.x, q.y]; };
-  if (rec2.drv && rec2.carLL) {
-    const op = rec2.arr ? rec2.carOpacity : 1;
-    if (op > .02) {
-      const cs = carScale2();
-      const p = P(rec2.carLL), x = p[0], y = p[1], size = CAR_MP4_PX * cs;
-      if (rec2.img) {
-        c.save(); c.globalAlpha = op; c.translate(x, y); c.rotate(rec2.ang);  // rad, 0=북, 시계방향
-        c.shadowColor = '#00000073'; c.shadowBlur = 15; c.shadowOffsetY = 7;
-        c.drawImage(rec2.img, -size / 2, -size / 2, size, size); c.restore();
-      }
-      const dt = String(rec2.carText || '').trim();
-      if (dt) {
-        c.save(); c.globalAlpha = op;
-        rPill2(dt, x, y + 78 * cs, 42, 27, 12, '#ef4444');
-        c.restore();
-      }
-    }
-  }
-  let m = 1e9, E = Math.exp(-16 * rec2.dt);
-  for (let k = rec2.labels.length - 1; k >= 0; k--) {
-    const L = rec2.labels[k], el = rec2.nt - L[1];
-    if (el >= L[2] + L[3]) continue;
-    const r = rLb(el, L[2], L[3]), q = r[0], o = 369 - 104 * q;
-    const tp = Math.max(0, o - m + 104), x = L[4] - tp, z = (L[5] + 16 * x) * rec2.dt;
-    L[5] = (L[5] - 16 * z) * E; L[4] = tp + (x + z) * E;
-    const y = o - L[4]; m = y;
-    c.save(); c.globalAlpha = r[1];
-    rPill2(L[0], 960, y, 45, 24, 15, 'rgba(255,255,255,.92)', '#111827', 1 + 0.28 * q);
-    c.restore();
-  }
-  if (rec2.tot) rec2Total();
 }
 
+/* ---- 프레임 합성: 타일 + 경로 캔버스 + 라벨·차·거리 배지 ---- */
+function ex2Pill(ctx, text, cx, bottom, fontPx, padX, padY, bg, fg, alpha, scaleMul) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = '700 ' + fontPx + 'px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  const w = ctx.measureText(text).width + padX * 2, h = fontPx * 1.35 + padY * 2;
+  const x = cx - w / 2, y = bottom - h;
+  if (scaleMul && scaleMul !== 1) {
+    ctx.translate(cx, y + h / 2); ctx.scale(scaleMul, scaleMul); ctx.translate(-cx, -(y + h / 2));
+  }
+  ctx.shadowColor = 'rgba(15,23,42,.22)';
+  ctx.shadowBlur = fontPx * 0.35; ctx.shadowOffsetY = fontPx * 0.17;
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(15,23,42,.14)'; ctx.lineWidth = Math.max(1, fontPx * 0.09);
+  ctx.beginPath(); ctx.roundRect(x + .5, y + .5, w - 1, h - 1, h / 2); ctx.stroke();
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, y + h / 2 + fontPx * 0.05);
+  ctx.restore();
+  return { l: x, r: x + w, t: y, b: y + h, w, h };
+}
+function ex2DrawLabels(snap, frame) {
+  const ctx = ex2.ctx, s = snap.scale;
+  const fontPx = 11.5 * s, padX = 9 * s, padY = 3 * s, gap = 4 * s;
+  const placed = [];
+  const hits = (a, b) => !(a.r + gap <= b.l || a.l >= b.r + gap || a.b + gap <= b.t || a.t >= b.b + gap);
+  for (const label of snap.labels) {
+    const st = ex2LabelState(snap, label, frame);
+    if (st.opacity <= 0.01) continue;
+    const pt = ex2.map.latLngToContainerPoint(label.ll);
+    ctx.font = '700 ' + fontPx + 'px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    const w = ctx.measureText(label.text).width + padX * 2, h = fontPx * 1.35 + padY * 2;
+    // 재생 layoutStopLabels2D와 같은 8방향 후보 (위 우선)
+    const cands = [
+      [0, -12], [0, h / s + 14],
+      [w / s / 2 + 12, h / s / 2], [-(w / s / 2 + 12), h / s / 2],
+      [w / s / 2 + 6, -12], [-(w / s / 2 + 6), -12],
+      [w / s / 2 + 6, h / s + 14], [-(w / s / 2 + 6), h / s + 14],
+      [0, -(h / s + 20)], [0, h / s * 2 + 22],
+      [0, -(h / s * 2 + 28)], [0, h / s * 3 + 30]
+    ];
+    let chosen = null;
+    for (const [dx, dy] of cands) {
+      const box = { l: pt.x + dx * s - w / 2, r: pt.x + dx * s + w / 2, t: pt.y + dy * s - h, b: pt.y + dy * s };
+      if (!placed.some(p => hits(box, p))) { chosen = box; break; }
+    }
+    if (!chosen) {
+      let dy = -12;
+      for (let step = 0; step < 8 && !chosen; step++) {
+        const box = { l: pt.x - w / 2, r: pt.x + w / 2, t: pt.y + dy * s - h, b: pt.y + dy * s };
+        if (!placed.some(p => hits(box, p))) chosen = box;
+        dy -= (h / s + 6);
+      }
+      if (!chosen) chosen = { l: pt.x - w / 2, r: pt.x + w / 2, t: pt.y - 12 * s - h, b: pt.y - 12 * s };
+    }
+    placed.push(chosen);
+    ex2Pill(ctx, label.text, (chosen.l + chosen.r) / 2, chosen.b + st.lift,
+            fontPx, padX, padY, 'rgba(255,255,255,.92)', '#111827', st.opacity, st.scale);
+  }
+}
+async function ex2DrawFrame(snap, frame) {
+  const u = frame.u;
+  ex2.layers.forEach((lr, i) => {
+    const seg = snap.segs[i];
+    if (u >= seg.to - 1e-12) lr.driven.setLatLngs(lr.trip.points);
+    else if (u > seg.from) {
+      const local = (u - seg.from) / Math.max(1e-9, seg.to - seg.from);
+      const e = ex2Ease(local);
+      lr.driven.setLatLngs(partialCoords(lr.trip.points, lr.trip.cum, lr.trip.computedKm * e));
+    } else lr.driven.setLatLngs([]);
+  });
+  ex2.map.setView(frame.center, frame.zoom, { animate: false });
+  ex2SyncRenderer();
+  await ex2WaitTiles(1200);
+  const ctx = ex2.ctx, o = ex2.el.getBoundingClientRect();
+  ctx.fillStyle = '#e8ebe4'; ctx.fillRect(0, 0, EX2.W, EX2.H);
+  for (const im of ex2.el.querySelectorAll('img.leaflet-tile')) {
+    if (!im.complete || !im.naturalWidth) continue;
+    const r = im.getBoundingClientRect();
+    ctx.drawImage(im, r.left - o.left, r.top - o.top, r.width, r.height);
+  }
+  for (const cv of ex2.el.querySelectorAll('canvas')) {
+    if (!cv.width || !cv.height) continue;
+    const r = cv.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) ctx.drawImage(cv, r.left - o.left, r.top - o.top, r.width, r.height);
+  }
+  ex2DrawLabels(snap, frame);
+  if (frame.carOpacity > 0.01 && frame.pos) {
+    const s = snap.scale, cs = snap.carScale;
+    const pt = ex2.map.latLngToContainerPoint(frame.pos.pt);
+    const size = CAR_BASE_PX * cs * s;
+    if (ex2.img) {
+      ctx.save();
+      ctx.globalAlpha = frame.carOpacity;
+      ctx.translate(pt.x, pt.y); ctx.rotate(frame.heading);
+      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 2 * s; ctx.shadowOffsetY = 2 * s;
+      ctx.drawImage(ex2.img, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+    const kmText = frame.pos.km.toFixed(1) + 'km';
+    const fontPx = 11 * s;
+    const h = fontPx * 1.35 + 2 * s;
+    ex2Pill(ctx, kmText, pt.x, pt.y + 18 * cs * s + h, fontPx, 7 * s, 1 * s,
+            'rgba(15,23,42,.88)', '#fff', frame.carOpacity, 1);
+  }
+  ctx.save();
+  ctx.font = '400 ' + Math.max(18, 9 * snap.scale) + 'px sans-serif';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  const attr = '© OpenStreetMap contributors';
+  const aw = ctx.measureText(attr).width;
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.fillRect(EX2.W - aw - 16, EX2.H - Math.max(26, 13 * snap.scale), aw + 16, Math.max(26, 13 * snap.scale));
+  ctx.fillStyle = '#333';
+  ctx.fillText(attr, EX2.W - 8, EX2.H - 4);
+  ctx.restore();
+}
+
+/* ---- 인코딩 (WebCodecs H.264 + mp4-muxer) ---- */
 let _softwareGL2 = null;
 function isSoftwareGL2() {
   if (_softwareGL2 !== null) return _softwareGL2;
@@ -1443,14 +1426,10 @@ function loadMuxerModule() {
   }
   return muxerModulePromise;
 }
-async function rec2EncodeWebCodecs() {
-  if (!(window.VideoEncoder && window.VideoFrame))
-    throw new Error('이 브라우저는 MP4 저장(WebCodecs H.264)을 지원하지 않습니다. Chrome/Edge에서 열어 주세요.');
-  let Muxer, ArrayBufferTarget;
-  try { ({ Muxer, ArrayBufferTarget } = await loadMuxerModule()); }
-  catch (e) { throw new Error('mp4-muxer를 불러오지 못했습니다: ' + (e.message || e)); }
-  const W = EX2.W, H = EX2.H, fps = EX2.FPS, frames = EX2.NF;
-  const bitrate = Math.round(W * H * fps * 0.2);
+async function ex2Encode(snap) {
+  const W = EX2.W, H = EX2.H, fps = EX2.FPS;
+  const frames = Math.round(snap.total * fps);
+  const bitrate = Math.round(W * H * fps * 0.15);
   const codecs = ['avc1.420028', 'avc1.42e028', 'avc1.4d4028', 'avc1.640028',
                   'avc1.42002a', 'avc1.4d402a', 'avc1.64002a'];
   const plans = [];
@@ -1462,16 +1441,15 @@ async function rec2EncodeWebCodecs() {
       if (hw) cfg.hardwareAcceleration = hw;
       try {
         const support = await VideoEncoder.isConfigSupported(cfg);
-        if (support && support.supported)
-          plans.push({ cfg, label: codec + (hw ? ' (prefer-software)' : '') });
+        if (support && support.supported) plans.push({ cfg, label: codec + (hw ? ' (prefer-software)' : '') });
       } catch { /* 다음 코덱 */ }
     }
   }
-  if (!plans.length) throw new Error(`${W}×${H} H.264 WebCodecs 인코딩을 지원하지 않습니다`);
-  const withTimeout2 = (p, ms, msg) => new Promise((res, rej) => {
-    const t = setTimeout(() => rej(new Error(msg)), ms);
-    Promise.resolve(p).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
-  });
+  if (!plans.length) throw new Error(W + '×' + H + ' H.264 WebCodecs 인코딩을 지원하지 않습니다');
+  let Muxer, ArrayBufferTarget;
+  try { ({ Muxer, ArrayBufferTarget } = await loadMuxerModule()); }
+  catch (e) { throw new Error('mp4-muxer를 불러오지 못했습니다: ' + (e.message || e)); }
+
   const runAttempt = async plan => {
     const muxer = new Muxer({
       target: new ArrayBufferTarget(),
@@ -1489,30 +1467,19 @@ async function rec2EncodeWebCodecs() {
     });
     try {
       encoder.configure(plan.cfg);
-      // 매 시도마다 애니메이션 상태를 처음으로 되돌립니다.
-      rec2ResetAnim();
-      rec2At(0); rec2Sync();
-      await rec2WT(2500);
       for (let i = 0; i < frames; i++) {
+        if (ex2.cancel) throw new Error('cancelled');
         if (encodeError) throw encodeError;
         if (muxError) throw muxError;
-        rec2At(i / fps);
-        rec2Sync();
-        if (i) await rec2WT(1200);
-        rec2Map();
-        rec2Ov();
-        if (rec2.canvas.width !== W || rec2.canvas.height !== H)
-          throw new Error(`캔버스 크기(${rec2.canvas.width}×${rec2.canvas.height})가 인코딩 설정(${W}×${H})과 다릅니다`);
-        const frame = new VideoFrame(rec2.canvas, {
+        await ex2DrawFrame(snap, ex2FrameAt(snap, i / fps));
+        const frame = new VideoFrame(ex2.canvas, {
           timestamp: Math.round(i * 1e6 / fps),
           duration: Math.round(1e6 / fps)
         });
-        try {
-          await withTimeout2(encoder.encode(frame, { keyFrame: i % 60 === 0 }), 15000,
-            '인코더가 프레임을 받지 않아 다른 설정으로 다시 시도합니다');
-        }
+        try { encoder.encode(frame, { keyFrame: i % 60 === 0 }); }
         finally { frame.close(); }
         while (encoder.encodeQueueSize > 4) {
+          if (ex2.cancel) throw new Error('cancelled');
           if (encodeError) throw encodeError;
           if (muxError) throw muxError;
           if (performance.now() - lastOutputTs > 15000)
@@ -1520,92 +1487,93 @@ async function rec2EncodeWebCodecs() {
           await new Promise(r => setTimeout(r, 8));
         }
         if (i % 6 === 0 || i === frames - 1) {
-          setEx2Progress(0.1 + 0.9 * (i + 1) / frames, `MP4 만드는 중 (${W}×${H} · ${fps}fps)`);
+          setEx2Progress(0.15 + 0.85 * (i + 1) / frames, 'MP4 만드는 중 (' + W + '×' + H + ' · ' + fps + 'fps)');
           await new Promise(r => setTimeout(r, 0));
         }
       }
-      await withTimeout2(encoder.flush(), 120000, '인코더 마무리(flush) 시간 초과');
+      await Promise.race([
+        encoder.flush(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('인코더 마무리(flush) 시간 초과')), 120000))
+      ]);
       if (encodeError) throw encodeError;
       if (muxError) throw muxError;
     } finally {
       try { if (encoder.state !== 'closed') encoder.close(); } catch { /* noop */ }
     }
-    if (encodedCount < Math.ceil(frames * 0.5))
-      throw new Error(`인코더가 ${frames}프레임 중 ${encodedCount}프레임만 기록해 영상이 손상되었습니다`);
     if (encodedCount < Math.ceil(frames * 0.9))
-      throw new Error(`인코더가 ${frames}프레임 중 ${encodedCount}프레임만 기록했습니다`);
+      throw new Error('인코더가 ' + frames + '프레임 중 ' + encodedCount + '프레임만 기록했습니다');
     muxer.finalize();
     return { buffer: muxer.target.buffer, encodedCount };
   };
+
   let lastErr = null;
   for (let pi = 0; pi < plans.length; pi++) {
-    if (pi > 0) setEx2Text(`인코더를 바꿔 다시 시도 중 (${pi + 1}/${plans.length})…`, false);
+    if (ex2.cancel) throw new Error('cancelled');
+    if (pi > 0) setEx2Text('인코더를 바꿔 다시 시도 중 (' + (pi + 1) + '/' + plans.length + ')…', false);
     try {
       const out = await runAttempt(plans[pi]);
       const blob = new Blob([out.buffer], { type: 'video/mp4' });
       if (!blob.size) throw new Error('빈 MP4 파일이 만들어졌습니다');
-      const d = new Date(), p2 = n => String(n).padStart(2, '0');
-      const sel = selectedTrips();
+      const sel = snap.trips;
       const base = (sel.length === 1 ? (sel[0].dt || 'route') : ('day-' + (sel[0].dt || 'route')))
         .replace(/[^0-9A-Za-z_-]+/g, '-').replace(/^-+|-+$/g, '') || 'route';
-      const name = `tepilot_${base}_${Date.now()}.mp4`;
-      const u = URL.createObjectURL(blob);
+      const name = 'tepilot_' + base + '_' + Date.now() + '.mp4';
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       $('exProg2').value = 1;
       const txt = $('exTxt2');
       txt.classList.remove('exErr');
-      txt.textContent = `MP4 저장 완료 (${W}×${H} · ${fps}fps, ${out.encodedCount}프레임, ${(blob.size / 1048576).toFixed(1)}MB)`;
+      txt.textContent = 'MP4 저장 완료 (' + W + '×' + H + ' · ' + fps + 'fps, ' +
+        snap.total.toFixed(1) + '초, ' + (blob.size / 1048576).toFixed(1) + 'MB)';
       return;
     } catch (e) {
+      if (e.message === 'cancelled') throw e;
       lastErr = e;
-      console.warn(`2D WebCodecs 인코딩 실패 (${plans[pi].label}):`, e);
+      console.warn('2D WebCodecs 인코딩 실패 (' + plans[pi].label + '):', e);
     }
   }
   throw lastErr || new Error('WebCodecs 인코딩에 실패했습니다');
 }
+
 async function exportViewer2D() {
-  if (rec2.busy || state.exporting2d || state.exporting) return;
-  const trips = selectedTrips().filter(t => t.points && t.points.length > 1);
-  if (!trips.length) { setEx2Text('저장할 경로가 없습니다', true); return; }
-  state.exporting2d = true; rec2.busy = true;
+  if (ex2.busy || state.exporting2d || state.exporting) return;
+  if (!(window.VideoEncoder && window.VideoFrame)) {
+    $('exWrap2').hidden = false;
+    setEx2Text('이 브라우저는 MP4 저장(WebCodecs H.264)을 지원하지 않습니다. Chrome/Edge에서 열어 주세요.', true);
+    return;
+  }
+  const snap = ex2Snapshot();
+  if (!snap) {
+    $('exWrap2').hidden = false;
+    setEx2Text('저장할 경로가 없습니다', true);
+    return;
+  }
+  ex2.busy = true; ex2.cancel = false; state.exporting2d = true;
   pause2D();
   const exBtn = $('ex2');
-  exBtn.disabled = true; exBtn.textContent = '저장 중…';
+  exBtn.textContent = '취소';
   $('exWrap2').hidden = false;
   $('exProg2').value = 0;
   setEx2Text('준비 중…', false);
   try {
-    rec2.trips = trips;
-    rec2.N = trips.length;
-    const weights = trips.map(t => Math.max(.5, Number(t.displayKm) || 0));
-    const TS = weights.reduce((a, b) => a + b, 0) || 1;
-    rec2.S = [0];
-    weights.forEach((w, i) => { rec2.S[i + 1] = rec2.S[i] + w / TS; });
-    rec2.S[rec2.N] = 1;
-    rec2.totalKm = trips.reduce((a, t) => a + (Number(t.displayKm) || 0), 0);
-    rec2.canvas = document.createElement('canvas');
-    rec2.canvas.width = EX2.W; rec2.canvas.height = EX2.H;
-    rec2.ctx = rec2.canvas.getContext('2d');
-    rec2MakeMap();
-    await rCarImg();
-    rec2InitLayers();
-    rec2.fit = rec2Fit();
-    rec2.zStart = Math.max(3, Math.min(18, rec2Zoom(rec2.totalKm, trips[0].points[0]) + (Number(state.zoomAdj) || 0)));
-    rec2ResetAnim();
-    rec2At(0); rec2Sync();
-    await rec2WT(2500);
-    await rec2EncodeWebCodecs();
+    ex2.canvas = document.createElement('canvas');
+    ex2.canvas.width = EX2.W; ex2.canvas.height = EX2.H;
+    ex2.ctx = ex2.canvas.getContext('2d');
+    ex2MakeMap(snap);
+    await ex2CarImg();
+    await ex2PreloadTiles(snap);
+    await ex2Encode(snap);
   } catch (e) {
     $('exProg2').value = 0;
-    setEx2Text('영상 저장에 실패했습니다: ' + (e.message || e), true);
+    if (e.message === 'cancelled') setEx2Text('MP4 저장을 취소했습니다', false);
+    else setEx2Text('영상 저장에 실패했습니다: ' + (e.message || e), true);
   } finally {
-    rec2RemoveMap();
-    rec2.busy = false; rec2.on = false; state.exporting2d = false;
-    exBtn.disabled = false; exBtn.textContent = '📥 MP4 저장';
-    rec2.canvas = null; rec2.ctx = null; rec2.trips = []; rec2.tr = []; rec2.labels = [];
-    rec2.ps = null; rec2.pe = null; rec2.img = rec2.img || null;
+    ex2RemoveMap();
+    ex2.busy = false; state.exporting2d = false;
+    exBtn.textContent = '📥 MP4 저장';
+    ex2.canvas = null; ex2.ctx = null;
   }
 }
 
@@ -2035,7 +2003,7 @@ function bindUI() {
   };
   $('setBtn2').addEventListener('click', () => toggleSet($('setBtn2'), $('setDrawer2')));
   $('setBtn3').addEventListener('click', () => toggleSet($('setBtn3'), $('setDrawer3')));
-  $('ex2').addEventListener('click', exportViewer2D);
+  $('ex2').addEventListener('click', () => { if (state.exporting2d) ex2.cancel = true; else exportViewer2D(); });
   $('ex3').addEventListener('click', () => {
     if (state.exporting) return;
     $('exWrap').hidden = false;
@@ -2109,7 +2077,7 @@ function bindUI() {
     else hideInitialOverlayWhen2DReady();
   });
   // 디버깅·검증용 참조 (비밀값 없음)
-  window.__tepilotViewer = { state, setMode, loadData, decodePolyline, encodePolyline, buildSampleTrips, exportViewer2D, rec2 };
+  window.__tepilotViewer = { state, setMode, loadData, decodePolyline, encodePolyline, buildSampleTrips, exportViewer2D, ex2Snapshot, ex2FrameAt };
 })();
 </script>
 </body>
