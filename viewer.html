@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v070</div>
+    <div id="verBadge">v071</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -348,6 +348,10 @@
             <label for="cs2">차 크기<b id="cv2">100%</b></label>
             <input id="cs2" type="range" min="50" max="160" step="5" value="100">
           </div>
+          <div id="set3dOnly" class="toggles" hidden>
+            <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
+            <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
+          </div>
         </div>
         <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
           <span class="title2" id="tt2"></span>
@@ -392,10 +396,6 @@
           <div class="zRow">
             <label for="cs3">차 크기<b id="cv3">100%</b></label>
             <input id="cs3" type="range" min="50" max="160" step="5" value="100">
-          </div>
-          <div class="toggles">
-            <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
-            <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
           </div>
         </div>
         <div id="exWrap" hidden>
@@ -1347,6 +1347,15 @@ function renderYtChapters2() {
     const meta = [(t.st || ''), fmtKm(t.displayKm) + 'km'].filter(Boolean).join(' · ');
     btn.innerHTML = `<span class="chIdx">${i + 1}</span><span class="chName">${escHtml2(label)}</span><span class="chMeta">${escHtml2(meta)}</span>`;
     btn.addEventListener('click', () => {
+      if (state.mode === '3d') {
+        state.p = seg.from;
+        state.pendingScrub3 = { ratio: seg.from, until: performance.now() + 900 };
+        const ytR = $('ytProgRow2');
+        if (ytR) ytR.style.setProperty('--yt-pct', (seg.from * 100).toFixed(2) + '%');
+        $('rg2').value = String(Math.round(seg.from * 1000));
+        postTo3D({ type: 'tepilot:scrub', ratio: seg.from });
+        return;
+      }
       const wasPlaying = state.playing;
       state.p = seg.from;
       state.returning = false;
@@ -2049,6 +2058,31 @@ function update3DPanel(st) {
   if (!state.dragging3d.rg && !staleScrub) {
     if (ps) state.pendingScrub3 = null;
     $('rg3').value = String(Math.round(ratio * 1000));
+    if (state.mode === '3d') {
+      state.p = ratio;
+      $('rg2').value = String(Math.round(ratio * 1000));
+      const ytRow = $('ytProgRow2');
+      if (ytRow) ytRow.style.setProperty('--yt-pct', (ratio * 100).toFixed(2) + '%');
+      const ytTime = $('ytTime2');
+      if (ytTime) ytTime.textContent = fmtYtSec(st.t || 0) + ' / ' + fmtYtSec(st.duration || 0);
+      const stPos = posAt2(ratio);
+      const segsAll = state.segs2 || [];
+      const ytChap = $('ytChapNow2');
+      if (ytChap) {
+        if (segsAll.length > 1 && stPos && stPos.seg) {
+          const tr = stPos.seg.trip;
+          ytChap.textContent = (stPos.idx + 1) + '/' + segsAll.length + ' · ' + stopName2(tr, 'from') + ' → ' + stopName2(tr, 'to');
+        } else ytChap.textContent = '';
+      }
+      const chBox = $('ytChapters2');
+      if (chBox && !chBox.hidden && stPos) {
+        chBox.querySelectorAll('.ytCh').forEach((b, idx) => b.classList.toggle('on', idx === stPos.idx));
+      }
+    }
+  }
+  if (state.mode === '3d') {
+    setPb2Icon(st.playing ? 'pause' : (ratio >= 0.999 ? 'replay' : 'play'));
+    if ($('sp2') && st.duration) $('sp2').textContent = Math.round(Number(st.duration)) + '초';
   }
   $('pb3').textContent = st.playing ? '⏸' : '▶';
   $('t3label').textContent = (st.t || 0).toFixed(1) + ' / ' + (st.duration || 0).toFixed(1) + '초';
@@ -2073,9 +2107,12 @@ function update3DPanel(st) {
   }
 }
 function updateExportProgress(d) {
-  const wrap = $('exWrap');
+  // 공통 패널 진행바(#exWrap2)와 입체 백업(#exWrap) 모두 동기화
+  const wrap = state.mode === '3d' ? $('exWrap2') : $('exWrap');
+  const prog = state.mode === '3d' ? $('exProg2') : $('exProg');
+  const el = state.mode === '3d' ? $('exTxt2') : $('exTxt');
   wrap.hidden = false;
-  if (typeof d.value === 'number') $('exProg').value = d.value;
+  if (typeof d.value === 'number') prog.value = d.value;
   let s = d.status || '';
   if (d.error) {
     s = s && s.includes(d.error) ? s : ('실패: ' + d.error);
@@ -2084,7 +2121,6 @@ function updateExportProgress(d) {
   } else if (typeof d.value === 'number') {
     s = (s ? s + ' · ' : '') + Math.round(d.value * 100) + '%';
   }
-  const el = $('exTxt');
   el.textContent = s;
   el.classList.toggle('exErr', !!d.error);
   if (d.done) {
@@ -2205,11 +2241,14 @@ function setMode(mode, opts = {}) {
   $('tab3d').classList.toggle('active', mode === '3d');
   $('tab2d').querySelector('.dot').textContent = mode === '2d' ? '●' : '○';
   $('tab3d').querySelector('.dot').textContent = mode === '3d' ? '●' : '○';
-  $('pane2d').hidden = mode !== '2d';
-  const drawerOpen = !$(mode === '3d' ? 'setDrawer3' : 'setDrawer2').hidden;
+  // 단일 공통 패널: 평면·입체 모두 #pane2d를 그대로 공유하고 모드별 전용 버튼만 표시/숨김
+  $('pane2d').hidden = false;
+  $('pane3d').hidden = true;
+  if ($('tr2')) $('tr2').hidden = mode === '3d';
+  if ($('set3dOnly')) $('set3dOnly').hidden = mode !== '3d';
+  const drawerOpen = !$('setDrawer2').hidden;
   $('setTop').classList.toggle('setOn', drawerOpen);
   $('setTop').setAttribute('aria-expanded', drawerOpen ? 'true' : 'false');
-  $('pane3d').hidden = mode !== '3d';
   if (mode === '3d') {
     pause2D();
     if (!state.frameReady || !state.mlReadySeen) {
@@ -2337,6 +2376,10 @@ function bindUI() {
     }, true);
   });
   $('pb2').addEventListener('click', () => {
+    if (state.mode === '3d') {
+      postTo3D({ type: 'tepilot:playPause' });
+      return;
+    }
     if (state.playing) pause2D();
     else { play2D(); scheduleAutoHide2D(); }
   });
@@ -2354,8 +2397,17 @@ function bindUI() {
     } else {
       targetU = curIdx < segs.length - 1 ? segs[curIdx + 1].from : 1;
     }
+    targetU = Math.max(0, Math.min(1, targetU));
+    state.p = targetU;
+    if (state.mode === '3d') {
+      state.pendingScrub3 = { ratio: targetU, until: performance.now() + 900 };
+      const ytR = $('ytProgRow2');
+      if (ytR) ytR.style.setProperty('--yt-pct', (targetU * 100).toFixed(2) + '%');
+      $('rg2').value = String(Math.round(targetU * 1000));
+      postTo3D({ type: 'tepilot:scrub', ratio: targetU });
+      return;
+    }
     state.returning = false;
-    state.p = Math.max(0, Math.min(1, targetU));
     draw2D(state.p);
     if (targetU >= 1 && state.playing) pause2D();
   };
@@ -2364,6 +2416,7 @@ function bindUI() {
   const rg2El = $('rg2'), ytRow2 = $('ytProgRow2');
   const setScrub2 = on => {
     state.scrubbing2 = on;
+    state.dragging3d.rg = state.mode === '3d' ? on : false;
     if (ytRow2) ytRow2.classList.toggle('scrubbing', on);
     if (on) { clearAutoHide2D(); document.body.classList.remove('uiHidden'); }
   };
@@ -2375,8 +2428,23 @@ function bindUI() {
     rg2El.addEventListener(ev, () => setScrub2(false)));
   rg2El.addEventListener('input', e => {
     if (document.body.classList.contains('uiHidden')) return;
+    const ratio = Number(e.target.value) / 1000;
+    state.p = ratio;
+    if (state.mode === '3d') {
+      const ytR = $('ytProgRow2');
+      if (ytR) ytR.style.setProperty('--yt-pct', (ratio * 100).toFixed(2) + '%');
+      const d3 = (state.threeState && state.threeState.duration) || state.dur3 || state.dur || 10;
+      if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(ratio * d3) + ' / ' + fmtYtSec(d3);
+      const stPos = posAt2(ratio);
+      if ($('ytTip2') && stPos && stPos.seg) {
+        const _tc = currentClock2D(stPos);
+        $('ytTip2').textContent = [_tc, stPos.km.toFixed(1) + 'km', stopName2(stPos.seg.trip, 'to')].filter(Boolean).join(' · ');
+      }
+      state.pendingScrub3 = { ratio, until: performance.now() + 800 };
+      postTo3D({ type: 'tepilot:scrub', ratio });
+      return;
+    }
     pause2D();
-    state.p = Number(e.target.value) / 1000;
     draw2D(state.p);
   });
   $('sp2').addEventListener('click', () => {
@@ -2384,6 +2452,10 @@ function bindUI() {
     state.dur = DUR_CYCLE[(i + 1) % DUR_CYCLE.length];
     state.hSm = null;   // 재생 시간이 바뀌면 방향 스무딩 격자 다시 계산
     $('sp2').textContent = state.dur + '초';
+    if (state.mode === '3d') {
+      state.dur3 = state.dur;
+      postTo3D({ type: 'tepilot:setDur', dur: state.dur });
+    }
   });
   $('tr2').addEventListener('click', () => {
     state.track = !state.track;
@@ -2444,7 +2516,7 @@ function bindUI() {
     if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
   };
   $('setTop').addEventListener('click', () =>
-    toggleSet($('setTop'), $(state.mode === '3d' ? 'setDrawer3' : 'setDrawer2')));
+    toggleSet($('setTop'), $('setDrawer2')));
   const d2 = $('details2'), panelEl = $('panel');
   let d2Open = false;
   const applyPanelMorph = ratio => {
@@ -2504,7 +2576,6 @@ function bindUI() {
   if (sh && d2) {
     let startY = 0, startH = 0, maxH = 220, tracking = false, pid = null, lastDy = 0;
     sh.addEventListener('pointerdown', e => {
-      if (state.mode !== '2d') return;
       tracking = true; pid = e.pointerId; startY = e.clientY; lastDy = 0;
       maxH = measureDetails2();
       startH = d2Open ? (d2.getBoundingClientRect().height || maxH) : 0;
