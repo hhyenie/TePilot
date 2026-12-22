@@ -125,9 +125,14 @@
   .chip{flex:0 0 auto;border:0;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
+  /* 패널 상단 바텀시트 드래그 핸들 */
+  .sheetHandle{display:flex;align-items:center;justify-content:center;height:20px;margin:-2px 0 2px;
+    cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+  .sheetHandle span{width:38px;height:4px;border-radius:999px;background:rgba(15,23,42,.22);transition:background .15s ease,width .15s ease}
+  .sheetHandle.active span{background:rgba(15,23,42,.48);width:48px}
   .summaryBtn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;
     color:#0f172a;padding:4px 2px;cursor:pointer;text-align:left}
-  .summaryBtn .chev{margin-left:auto;color:var(--muted);font-size:11px;flex:0 0 auto}
+  .summaryBtn .chev{display:none}
   .details2{padding:2px 2px 4px}
   .metaRow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}
   .title2{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -223,7 +228,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v058</div>
+    <div id="verBadge">v059</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -270,6 +275,7 @@
   </div>
 
   <div id="panel">
+    <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
     <div id="panelBody">
       <!-- 평면모드 패널 -->
       <div id="pane2d" class="pane">
@@ -325,7 +331,7 @@
           </div>
         </div>
         <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
-          <span class="title2" id="tt2"></span><span class="chev" id="chev2">상세 ▾</span>
+          <span class="title2" id="tt2"></span>
         </button>
         <div id="details2" class="details2" hidden>
           <div class="metaRow"><div class="time2" id="tm2"></div></div>
@@ -2414,13 +2420,41 @@ function bindUI() {
   };
   $('setTop').addEventListener('click', () =>
     toggleSet($('setTop'), $(state.mode === '3d' ? 'setDrawer3' : 'setDrawer2')));
-  $('summary2').addEventListener('click', () => {
-    const d = $('details2'), open = d.hidden;
+  const setDetails2Open = open => {
+    const d = $('details2');
+    if (!d) return;
     d.hidden = !open;
-    $('summary2').setAttribute('aria-expanded', open ? 'true' : 'false');
-    $('chev2').textContent = open ? '접기 ▴' : '상세 ▾';
+    const exp = open ? 'true' : 'false';
+    if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
+    if ($('sheetHandle')) $('sheetHandle').setAttribute('aria-expanded', exp);
     if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
-  });
+  };
+  $('summary2').addEventListener('click', () => setDetails2Open($('details2').hidden));
+  const sh = $('sheetHandle');
+  if (sh) {
+    let startY = 0, tracking = false, pid = null;
+    sh.addEventListener('pointerdown', e => {
+      if (state.mode !== '2d') return;
+      tracking = true; pid = e.pointerId; startY = e.clientY;
+      sh.classList.add('active');
+      try { sh.setPointerCapture(pid); } catch { /* noop */ }
+    });
+    const finishDrag = e => {
+      if (!tracking || (pid !== null && e.pointerId !== pid)) return;
+      tracking = false;
+      sh.classList.remove('active');
+      const dy = e.clientY - startY;
+      pid = null;
+      if (dy < -24) setDetails2Open(true);
+      else if (dy > 24) setDetails2Open(false);
+      else if (Math.abs(dy) < 10) setDetails2Open($('details2').hidden);
+    };
+    sh.addEventListener('pointerup', finishDrag);
+    sh.addEventListener('pointercancel', finishDrag);
+    sh.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetails2Open($('details2').hidden); }
+    });
+  }
   $('exTop').addEventListener('click', () => {
     if (state.mode === '2d') {
       if (state.exporting2d) ex2.cancel = true; else exportViewer2D();
