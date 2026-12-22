@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v136</div>
+    <div id="verBadge">v137</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2318,7 +2318,7 @@ function updateExportProgress(d) {
   if (d.done) {
     state.exporting = false;
     $('exTop').disabled = false;
-    showExportOverlay(d.cancelled ? '영상 저장을 취소했습니다' : d.error ? '영상 저장 실패' : 'MP4 저장 완료!', d.error || d.cancelled ? 0 : 1, false);
+    showExportOverlay(d.cancelled ? '영상 저장을 취소했습니다' : d.error ? ('영상 저장 실패: ' + d.error) : 'MP4 저장 완료!', d.error || d.cancelled ? 0 : 1, false);
     hideExportOverlay(d.error || d.cancelled ? 1200 : 700);
   } else {
     state.exporting = true;
@@ -5335,9 +5335,10 @@ async function exportVideo() {
     cv.width = prevW; cv.height = prevH;
     if (EMBED) embedFitCanvas();
     if (!expMap) resizeMap();
+    state._freezeComposite = false;
     rebuildTimeline();
     state.t = prevT; // 저장 전 재생 위치로 복귀
-    draw();
+    draw(); compositeFrame();
     setExportUI(false, null, EXPORT_HINT);
     seek(prevT);
     if (EMBED) {
