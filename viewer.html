@@ -189,7 +189,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v047</div>
+    <div id="verBadge">v048</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1123,11 +1123,11 @@ function draw2D(u) {
   const st = posAt2(u);
   if (st && state.car) {
     state.car.setLatLng(st.pt);
-    state.car.setOpacity(1);
+    state.car.setOpacity(u >= 1 ? 0 : 1);
     const _clk = currentClock2D();
     state.car.setTooltipContent(st.km.toFixed(1) + 'km' + (_clk ? ' · ' + _clk : ''));
     if (!state.car.isTooltipOpen()) state.car.openTooltip();
-    if (state.car.getTooltip()) state.car.getTooltip().setOpacity(1);
+    if (state.car.getTooltip()) state.car.getTooltip().setOpacity(u >= 1 ? 0 : 1);
     const deg = heading2DAt(u) * 180 / Math.PI;
     state.carAng = deg;
     // Leaflet은 지도 load 전에 추가한 마커의 DOM을 늦게 붙이므로 캐시 대신 매번 현재 img를 찾습니다.
@@ -1303,7 +1303,7 @@ function ex2FrameAt(snap, t) {
   return {
     t, u, pos, center, zoom,
     heading: snap.hSm.at(u * snap.dur),
-    carOpacity: ex2Clamp01((t - EX2.INTRO_HOLD) / 0.4),
+    carOpacity: ex2Clamp01((t - EX2.INTRO_HOLD) / 0.4) * (1 - ex2Clamp01((t - driveEnd) / 0.4)),
     showAllLabels: t < EX2.INTRO_HOLD
   };
 }
