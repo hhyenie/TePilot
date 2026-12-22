@@ -1487,6 +1487,7 @@ function draw() {
     return;
   }
   if (mlReady()) drawML();
+  else if (EMBED && !state.ml.failed) drawPlaceholder('입체 지도 불러오는 중…');
   else drawRaster();
 }
 function drawRaster() {
@@ -1990,6 +1991,7 @@ async function initMapLibre() {
     applyTerrain();
     state.ml.active = true;
     state.ml.ready = true;
+    if (EMBED) embedPost({ type: 'tepilot:mlReady' });
     mapNotice('');
     resizeMap();
     rebuildTimeline();
@@ -1998,6 +2000,7 @@ async function initMapLibre() {
     state.ml.active = false;
     state.ml.ready = false;
     state.ml.failed = true;
+    if (EMBED) embedPost({ type: 'tepilot:mlReady' });
     if (state.ml.map) { try { state.ml.map.remove(); } catch { /* noop */ } state.ml.map = null; }
     mapNotice('3D 지도(MapLibre)를 불러오지 못해 기본 지도로 표시합니다. (' + e.message + ')');
     rebuildTimeline();

@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v024</div>
+    <div id="verBadge">v025</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1924,7 +1924,7 @@ function setMode(mode, opts = {}) {
   $('pane3d').hidden = mode !== '3d';
   if (mode === '3d') {
     pause2D();
-    if (!state.frameReady) {
+    if (!state.frameReady || !state.mlReadySeen) {
       // 아직 iframe이 준비되지 않았으면 ready 수신(또는 안전 타임아웃)까지 로딩 오버레이 표시
       showLoadOverlay('입체 지도 불러오는 중…', false);
       clearTimeout(state.loadOverlayTimer);
@@ -2159,7 +2159,7 @@ function bindUI() {
     const d = ev.data;
     if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
     if (d.type === 'tepilot:ready') {
-      if (!state.frameReady) {
+      if (!state.frameReady || !state.mlReadySeen) {
         state.frameReady = true;
         clearTimeout(state.frameTimer);
         $('threeLoading').hidden = true;
@@ -2171,6 +2171,9 @@ function bindUI() {
         sendTripsTo3D();
         if (state.dur3 != null) postTo3D({ type: 'tepilot:setDuration', sec: state.dur3 });
       }
+      if (state.mode === '3d' && state.mlReadySeen) hideLoadOverlay(false);
+    } else if (d.type === 'tepilot:mlReady') {
+      state.mlReadySeen = true;
       if (state.mode === '3d') hideLoadOverlay(false);
     } else if (d.type === 'tepilot:state') {
       update3DPanel(d);
