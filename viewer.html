@@ -58,8 +58,14 @@
 
   /* ---------- 하단 패널 ---------- */
   #panel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
-    background:rgba(255,255,255,.92);border:1px solid rgba(15,23,42,.08);border-radius:20px;
+    background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.08);border-radius:20px;
     box-shadow:0 8px 32px rgba(15,23,42,.22);padding:6px 14px 10px;
+    transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
+      bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
+      padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  #panel.docked{left:0;right:0;bottom:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;
+    padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
+  #panel.dragging{transition:none!important}
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
     touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     max-height:58vh;display:flex;flex-direction:column;z-index:900}
@@ -210,7 +216,7 @@
     padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.3px}
   /* 지도 터치 시 UI 숨김/표시 */
-  #tabsRow,.topRight,#panel,#verBadge{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  #tabsRow,.topRight,#verBadge{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
   body.uiHidden #tabsRow,body.uiHidden .topRight,body.uiHidden #verBadge{
     opacity:0;transform:translateY(-10px);pointer-events:none!important;visibility:hidden;
     transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
@@ -231,7 +237,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v060</div>
+    <div id="verBadge">v061</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -2423,8 +2429,23 @@ function bindUI() {
   };
   $('setTop').addEventListener('click', () =>
     toggleSet($('setTop'), $(state.mode === '3d' ? 'setDrawer3' : 'setDrawer2')));
-  const d2 = $('details2');
+  const d2 = $('details2'), panelEl = $('panel');
   let d2Open = false;
+  const applyPanelMorph = ratio => {
+    if (!panelEl) return;
+    const inv = Math.max(0, Math.min(1, 1 - ratio));
+    panelEl.style.left = (10 * inv).toFixed(1) + 'px';
+    panelEl.style.right = (10 * inv).toFixed(1) + 'px';
+    panelEl.style.borderRadius = (20 * inv).toFixed(1) + 'px';
+    panelEl.style.bottom = `calc(${(10 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
+  };
+  const clearPanelMorph = () => {
+    if (!panelEl) return;
+    panelEl.style.left = '';
+    panelEl.style.right = '';
+    panelEl.style.borderRadius = '';
+    panelEl.style.bottom = '';
+  };
   const measureDetails2 = () => {
     if (!d2) return 0;
     const prevMax = d2.style.maxHeight, prevTr = d2.style.transition;
@@ -2439,6 +2460,11 @@ function bindUI() {
     if (!d2) return;
     d2Open = !!open;
     d2.classList.remove('dragging');
+    if (panelEl) {
+      panelEl.classList.remove('dragging');
+      clearPanelMorph();
+      panelEl.classList.toggle('docked', d2Open);
+    }
     const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
     if ($('sheetHandle')) $('sheetHandle').setAttribute('aria-expanded', exp);
@@ -2464,6 +2490,7 @@ function bindUI() {
       startH = d2Open ? (d2.getBoundingClientRect().height || maxH) : 0;
       sh.classList.add('active');
       d2.classList.add('dragging');
+      if (panelEl) panelEl.classList.add('dragging');
       try { sh.setPointerCapture(pid); } catch { /* noop */ }
     });
     sh.addEventListener('pointermove', e => {
@@ -2474,6 +2501,7 @@ function bindUI() {
       d2.style.maxHeight = h.toFixed(1) + 'px';
       d2.style.opacity = ratio.toFixed(3);
       d2.classList.toggle('open', h > 8);
+      applyPanelMorph(ratio);
     });
     const finishDrag = e => {
       if (!tracking || (pid !== null && e.pointerId !== pid)) return;
