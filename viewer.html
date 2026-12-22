@@ -76,7 +76,7 @@
     transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
       bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
       padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
-  #panel.docked{left:0;right:0;bottom:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;
+  #panel.docked{left:0;right:0;bottom:0;border-radius:20px 20px 0 0;border-left:0;border-right:0;border-bottom:0;
     padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
   #panel.dragging{transition:none!important}
   #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:960;display:flex;gap:2px;padding:3px;
@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v144</div>
+    <div id="verBadge">v145</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
