@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v026</div>
+    <div id="verBadge">v027</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -652,7 +652,7 @@ function applyData(trips, title) {
 /* ================= 평면모드 (Leaflet 2D) ================= */
 function initMap() {
   if (state.map) return;
-  const map = L.map('leafletMap', { zoomControl: false, preferCanvas: true, attributionControl: true, zoomSnap: 0.1 });
+  const map = L.map('leafletMap', { zoomControl: false, renderer: L.canvas({ padding: 0.6 }), attributionControl: true, zoomSnap: 0.1 });
   map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap contributors', crossOrigin: true
@@ -720,9 +720,24 @@ function applyFit2D(animate) {
   const c = state.map.unproject(L.point(cPt.x, cPt.y + panelReservePx() / 2), z);
   state.progZoom = true;
   if (animate) {
-    state.map.once('zoomend', () => { state.progZoom = false; });
-    state.map.flyTo(c, z, { duration: 0.9 });
-    setTimeout(() => { state.progZoom = false; }, 1200);
+    // flyTo는 줌 애니메이션 동안 캔버스 경로를 다시 그리지 않아
+    // 화면 밖에 있던 경로가 마지막에 갑자기 나타납니다.
+    // 매 프레임 setView로 직접 애니메이션해 경로가 계속 보이게 합니다.
+    const map = state.map;
+    const c0 = map.getCenter(), z0 = map.getZoom();
+    const p0 = map.project(c0, z), p1 = map.project(c, z);
+    const t0 = performance.now(), dur = 950;
+    cancelAnimationFrame(state.fitRaf);
+    const step = ts => {
+      const k = Math.min(1, (ts - t0) / dur);
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * k);
+      const pt = L.point(p0.x + (p1.x - p0.x) * e, p0.y + (p1.y - p0.y) * e);
+      map.setView(map.unproject(pt, z), z0 + (z - z0) * e, { animate: false });
+      if (k < 1) state.fitRaf = requestAnimationFrame(step);
+      else { state.progZoom = false; map.fire('moveend'); }
+    };
+    state.fitRaf = requestAnimationFrame(step);
+    setTimeout(() => { state.progZoom = false; }, 1300);
   } else {
     try { state.map.setView(c, z, { animate: false }); }
     finally { state.progZoom = false; }
