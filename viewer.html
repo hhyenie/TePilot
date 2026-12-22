@@ -274,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v108</div>
+    <div id="verBadge">v109</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2551,7 +2551,8 @@ function initPinch3D() {
       const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
       if (dx || dy) {
         state.pan3 = state.pan3 || { x: 0, y: 0 };
-        const k = 1280 / Math.max(1, el.clientWidth);
+        const cvEl = document.getElementById('cv');
+        const k = (cvEl ? cvEl.width : 800) / Math.max(1, el.clientWidth);
         state.pan3.x += dx * k; state.pan3.y += dy * k;
         postTo3D({ type: 'tepilot:setZoom', panX: state.pan3.x, panY: state.pan3.y });
       }
@@ -2620,6 +2621,8 @@ function bindUI() {
   });
   $('pb2').addEventListener('click', () => {
     if (state.mode === '3d') {
+      state.pan3 = { x: 0, y: 0 }; state.pinchAdj3 = 0;
+      postTo3D({ type: 'tepilot:setZoom', panX: 0, panY: 0, pinchAdj: 0 });
       postTo3D({ type: 'tepilot:playPause' });
       return;
     }
