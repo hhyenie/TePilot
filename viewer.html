@@ -269,7 +269,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v089</div>
+    <div id="verBadge">v090</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -376,19 +376,19 @@
           <div class="stats2" id="st2"></div>
           <div class="ytChapters" id="ytChapters2" hidden></div>
           <div id="setDrawer2" class="setDrawer" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(15,23,42,.08)">
+            <div class="zRow">
+              <label for="za2">주행 줌<b id="zv2">12.0</b></label>
+              <input id="za2" type="range" min="70" max="180" step="1" value="120">
+            </div>
             <div class="zGrid">
-              <div class="zRow">
-                <label for="za2">주행 줌<b id="zv2">12.0</b></label>
-                <input id="za2" type="range" min="70" max="180" step="1" value="120">
-              </div>
               <div class="zRow">
                 <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
                 <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
               </div>
-            </div>
-            <div class="zRow">
-              <label for="cs2">차 크기<b id="cv2">100%</b></label>
-              <input id="cs2" type="range" min="50" max="160" step="5" value="100">
+              <div class="zRow">
+                <label for="cs2">차 크기<b id="cv2">100%</b></label>
+                <input id="cs2" type="range" min="50" max="160" step="5" value="100">
+              </div>
             </div>
             <div id="set3dOnly" class="toggles" hidden>
               <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
