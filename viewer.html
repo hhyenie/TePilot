@@ -79,6 +79,7 @@
   #panel.docked{left:0;right:0;bottom:0;border-radius:20px 20px 0 0;border-left:0;border-right:0;border-bottom:0;
     padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
   #panel.dragging{transition:none!important}
+  #panel.fullTop{top:0;height:100dvh}
   #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:960;display:flex;gap:2px;padding:3px;
     background:rgba(255,255,255,.92);border:1px solid rgba(15,23,42,.08);border-radius:999px;
     box-shadow:0 2px 10px rgba(15,23,42,.18);
@@ -277,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v146</div>
+    <div id="verBadge">v147</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2934,6 +2935,7 @@ function bindUI() {
       panelEl.classList.remove('dragging');
       clearPanelMorph();
       panelEl.classList.toggle('docked', d2Open);
+      panelEl.classList.toggle('fullTop', sheetStage === 2);
     }
     const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
