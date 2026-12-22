@@ -147,7 +147,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v012</div>
+    <div id="verBadge">v013</div>
     <div id="leafletMap" aria-label="평면 지도"></div>
 
     <div id="threeLayer" hidden>
@@ -1143,7 +1143,9 @@ function ex2Snapshot() {
   return {
     trips, segs, labels, dur, scale,
     totalKm: state.totalKm2 || trips.reduce((a, t) => a + (t.displayKm || 0), 0),
-    followZ: followZoom2D(),
+    // 같은 줌 값이라도 1920px 폭에서는 폰보다 약 scale배 넓은 지역이 보이므로,
+    // 재생 화면과 같은 가로 범위가 보이도록 줌을 log2(scale)만큼 올립니다.
+    followZ: clampZoom2D(followZoom2D() + Math.log2(scale)),
     fitAdj: Number(state.fitAdj) || 0,
     carScale: carScale2(),
     hSm: createHeadingSmoother(dur, selSpanKm2D(), t => rawHeadingAtSegs(segs, t / dur)),
