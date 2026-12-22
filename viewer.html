@@ -189,7 +189,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v048</div>
+    <div id="verBadge">v049</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -740,20 +740,19 @@ function preloadFitTiles2D() {
     const sel = selectedTrips();
     if (!sel.length || !state.map) return;
     const bounds = selBounds(sel);
-    const b = bounds.pad(0.6);
-    const zFit = Math.round(fitZoom2D(bounds));
-    [zFit - 1, zFit, zFit + 1].forEach(z0 => {
-      const z = Math.max(3, Math.min(19, z0));
-      const nw = state.map.project(b.getNorthWest(), z), se = state.map.project(b.getSouthEast(), z);
-      const x0 = Math.floor(nw.x / 256), x1 = Math.floor(se.x / 256);
-      const y0 = Math.floor(nw.y / 256), y1 = Math.floor(se.y / 256);
-      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 220) return;
-      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.src = `https://tile.openstreetmap.org/${z}/${((x % 2 ** z) + 2 ** z) % 2 ** z}/${y}.png`;
-      }
-    });
+    const b = bounds.pad(0.25);
+    const zFit = Math.max(3, Math.min(19, Math.round(fitZoom2D(bounds))));
+    const nTiles = 2 ** zFit;
+    const nw = state.map.project(b.getNorthWest(), zFit), se = state.map.project(b.getSouthEast(), zFit);
+    const x0 = Math.floor(nw.x / 256), x1 = Math.floor(se.x / 256);
+    const y0 = Math.max(0, Math.floor(nw.y / 256));
+    const y1 = Math.min(nTiles - 1, Math.floor(se.y / 256));
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = `https://tile.openstreetmap.org/${zFit}/${((x % nTiles) + nTiles) % nTiles}/${y}.png`;
+    }
   } catch { /* noop */ }
 }
 function returnToFit2D() {
@@ -762,9 +761,15 @@ function returnToFit2D() {
   if (!sel.length || !state.map) return;
   state.returning = true;
   let done = false;
-  const finish = () => { if (done) return; done = true; state.returning = false; };
-  state.map.once('moveend', finish);
-  state.map.once('zoomend', finish);
+  const finish = () => {
+    if (done) return;
+    done = true;
+    state.returning = false;
+    state.map.off('moveend', finish);
+    state.map.off('zoomend', finish);
+  };
+  state.map.on('moveend', finish);
+  state.map.on('zoomend', finish);
   applyFit2D(true);
   setTimeout(finish, 1400);
 }
@@ -945,7 +950,8 @@ function build2DTimeline() {
     segs.slice(0, -1).forEach(seg => {
       const tick = document.createElement('span');
       tick.className = 'rgTick';
-      tick.style.left = (seg.to * 100).toFixed(2) + '%';
+      // input[type=range] 썸 반지름(약 9px)을 보정해 썸 중심과 눈금 위치가 일치하도록 계산
+      tick.style.left = `calc(9px + (100% - 18px) * ${seg.to.toFixed(4)})`;
       tickBox.appendChild(tick);
     });
   }
@@ -1122,12 +1128,15 @@ function draw2D(u) {
   });
   const st = posAt2(u);
   if (st && state.car) {
+    const dur = Math.max(0.1, state.dur || 10);
+    const fadeTail = Math.min(0.08, 0.4 / dur);
+    const carOp = u >= 1 ? 0 : u > 1 - fadeTail ? Math.max(0, (1 - u) / fadeTail) : 1;
     state.car.setLatLng(st.pt);
-    state.car.setOpacity(u >= 1 ? 0 : 1);
+    state.car.setOpacity(carOp);
     const _clk = currentClock2D();
     state.car.setTooltipContent(st.km.toFixed(1) + 'km' + (_clk ? ' · ' + _clk : ''));
     if (!state.car.isTooltipOpen()) state.car.openTooltip();
-    if (state.car.getTooltip()) state.car.getTooltip().setOpacity(u >= 1 ? 0 : 1);
+    if (state.car.getTooltip()) state.car.getTooltip().setOpacity(carOp);
     const deg = heading2DAt(u) * 180 / Math.PI;
     state.carAng = deg;
     // Leaflet은 지도 load 전에 추가한 마커의 DOM을 늦게 붙이므로 캐시 대신 매번 현재 img를 찾습니다.
@@ -1772,7 +1781,8 @@ function currentClock2D(pos) {
     durMin = (+e[1] * 60 + +e[2]) - (+m[1] * 60 + +m[2]);
     if (durMin < 0) durMin += 1440;
   }
-  const cur = (+m[1] * 60 + +m[2] + durMin * st.e) % 1440;
+  const rawCur = +m[1] * 60 + +m[2] + durMin * Math.max(0, Math.min(1, st.e));
+  const cur = ((rawCur % 1440) + 1440) % 1440;
   const hh = String(Math.floor(cur / 60)).padStart(2, '0');
   const mm = String(Math.floor(cur % 60)).padStart(2, '0');
   return hh + ':' + mm;
