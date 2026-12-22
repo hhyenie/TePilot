@@ -29,6 +29,9 @@
   #map .maplibregl-canvas{outline:none}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
   #pinchLayer{position:absolute;inset:0;z-index:2;touch-action:none;background:transparent}
+  #stageWrap{position:absolute;inset:0;overflow:hidden;background:#000}
+  #map{position:fixed;left:-10000px;top:0;width:1920px;height:1080px}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
   #threeLoading{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;
     padding:24px;background:#0f172a;color:#cbd5e1;font-size:13.5px;line-height:1.6}
   .leaflet-container{background:#e8ebe4;font-family:inherit}
@@ -268,7 +271,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v099</div>
+    <div id="verBadge">v100</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
