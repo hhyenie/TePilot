@@ -217,11 +217,6 @@
   #loadOverlay.paused .ldCar,#loadOverlay.paused .ldWheel,#loadOverlay.paused .ldRoadDash,#loadOverlay.paused .ldDot{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){.ldDot,.ldCar,.ldWheel,.ldRoadDash{animation-duration:3s}}
   .topRight{position:absolute;top:10px;right:10px;z-index:960;display:flex;gap:6px}
-  #setTop{border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.92);color:#0f172a;
-    border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer;
-    box-shadow:0 2px 10px rgba(0,0,0,.35);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  #setTop.setOn{background:var(--accent)}
   #exTop{border:1px solid rgba(15,23,42,.08);
     background:rgba(255,255,255,.92);color:#0f172a;border-radius:999px;
     width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
@@ -269,7 +264,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v091</div>
+    <div id="verBadge">v092</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -680,7 +675,9 @@ function loadJsonp(api, params, timeoutMs = 12000) {
     let url;
     try { url = new URL(api, location.href); }
     catch { reject(new Error('Apps Script 주소 형식이 올바르지 않습니다')); return; }
-    if (!/^https?:$/.test(url.protocol)) { reject(new Error('http(s) 주소만 사용할 수 있습니다')); return; }
+    if (url.protocol !== 'https:' || url.hostname !== 'script.google.com') {
+      reject(new Error('Apps Script 주소(https://script.google.com/…)만 사용할 수 있습니다')); return;
+    }
     const cb = '__tepilot_cb_' + (++jsonpSeq) + '_' + Date.now();
     url.searchParams.set('format', 'json');
     url.searchParams.set('callback', cb);
@@ -821,17 +818,17 @@ function panelReservePx() {
   return p ? p.offsetHeight + 20 : 0;
 }
 function fitZoom2D(bounds) {
-  const base = state.map.getBoundsZoom(bounds, false, L.point(100, 100 + panelReservePx()));
+  const base = state.map.getBoundsZoom(bounds, false, L.point(100, 170 + panelReservePx()));
   return clampZoom2D(base + (Number(state.fitAdj) || 0));
 }
 function autoZoom2D(km) {
   // 가로·세로 폭 기반 fitZoom + 1.5를 계산해 슬라이더에 실제 절대 줌 값을 바로 표시
-  state.zoomAdj = 0; state.fitAdj = 0;
+  state.zoomAdj = 0; // fitAdj(전체 경로 줌 조정)는 구간을 바꿔도 유지
   const absZ = Math.max(7, Math.min(18, Math.round(baseFollowZoom2D() * 10) / 10));
   if ($('za2')) $('za2').value = String(Math.round(absZ * 10));
-  if ($('fa2')) $('fa2').value = '0';
+  if ($('fa2')) $('fa2').value = String(Math.round((Number(state.fitAdj) || 0) * 10));
   if ($('zv2')) $('zv2').textContent = absZ.toFixed(1);
-  if ($('fv2')) $('fv2').textContent = fmtAdj(0);
+  if ($('fv2')) $('fv2').textContent = fmtAdj(Number(state.fitAdj) || 0);
 }
 function applyFit2D(animate) {
   const sel = selectedTrips();
@@ -840,7 +837,7 @@ function applyFit2D(animate) {
   const z = fitZoom2D(b);
   // 패널에 가리지 않도록 경로 중심을 화면 위쪽으로 이동
   const cPt = state.map.project(b.getCenter(), z);
-  const c = state.map.unproject(L.point(cPt.x, cPt.y + panelReservePx() / 2), z);
+  const c = state.map.unproject(L.point(cPt.x, cPt.y + (panelReservePx() - 70) / 2), z);
   state.progZoom = true;
   if (animate) {
     state.map.once('zoomend', () => { state.progZoom = false; });
@@ -2114,7 +2111,7 @@ function ensureFrame() {
   $('threeLoading').textContent = '입체 모드 불러오는 중…';
   $('threeFrame').style.opacity = '0';
   fr.addEventListener('load', () => { if (window.__attachUiToggleFrame) window.__attachUiToggleFrame(); });
-  fr.src = 'index.html?embed=1&v=27';
+  fr.src = 'index.html?embed=1&v=92';
   clearTimeout(state.frameTimer);
   state.frameTimer = setTimeout(() => {
     if (state.frame && !state.frameReady) {
@@ -2123,8 +2120,15 @@ function ensureFrame() {
     }
   }, 15000);
 }
-function sendTripsTo3D() {
+function sendTripsTo3D(force) {
   if (!state.frameReady || !state.trips.length) return;
+  const sig = state.trips.map(t => t.id).join(',') + '|' +
+    (state.selectedIds ? state.selectedIds.join(',') : 'all');
+  if (!force && state.lastSent3DSig === sig) {
+    postTo3D({ type: 'tepilot:setOpts', tilt: $('tilt3').checked, terrain: $('terr3').checked, carSize: state.carSize });
+    return;
+  }
+  state.lastSent3DSig = sig;
   state.send3DTs = performance.now();
   const sel = state.trips.length > 1 ? selectedTrips() : state.trips;
   postTo3D({
@@ -2221,12 +2225,12 @@ function updateExportProgress(d) {
   if (d.done) {
     state.exporting = false;
     $('exTop').disabled = false;
-    showExportOverlay(d.error ? '영상 저장 실패' : 'MP4 저장 완료!', d.error ? 0 : 1, false);
-    hideExportOverlay(d.error ? 1200 : 700);
+    showExportOverlay(d.cancelled ? '영상 저장을 취소했습니다' : d.error ? '영상 저장 실패' : 'MP4 저장 완료!', d.error || d.cancelled ? 0 : 1, false);
+    hideExportOverlay(d.error || d.cancelled ? 1200 : 700);
   } else {
     state.exporting = true;
     $('exTop').disabled = true;
-    showExportOverlay(s || '영상 저장 중…', typeof d.value === 'number' ? d.value : 0, false);
+    showExportOverlay(s || '영상 저장 중…', typeof d.value === 'number' ? d.value : 0, true);
   }
 }
 let scrub3Timer = 0;
@@ -2342,11 +2346,6 @@ function setMode(mode, opts = {}) {
   $('pane3d').hidden = true;
   if ($('tr2')) $('tr2').hidden = mode === '3d';
   if ($('set3dOnly')) $('set3dOnly').hidden = mode !== '3d';
-  if ($('setTop')) {
-    const drawerOpen = !$('setDrawer2').hidden;
-    $('setTop').classList.toggle('setOn', drawerOpen);
-    $('setTop').setAttribute('aria-expanded', drawerOpen ? 'true' : 'false');
-  }
   if (mode === '3d') {
     pause2D();
     if (!state.frameReady || !state.mlReadySeen) {
@@ -2621,8 +2620,6 @@ function bindUI() {
     if (state.mode === '2d' && state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
     if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
   };
-  if ($('setTop')) $('setTop').addEventListener('click', () =>
-    toggleSet($('setTop'), $('setDrawer2')));
   const d2 = $('details2'), panelEl = $('panel'), setD2 = $('setDrawer2');
   // 0: 접힘(플로팅 카드), 1: 중간(상세+챕터까지만), 2: 전체(슬라이더·3D 옵션까지)
   let sheetStage = 0, d2Open = false;
@@ -2774,6 +2771,7 @@ function bindUI() {
   }
   if ($('ldCancelBtn')) $('ldCancelBtn').addEventListener('click', () => {
     if (ex2.busy) ex2.cancel = true;
+    else if (state.exporting) postTo3D({ type: 'tepilot:cancelExport' });
   });
   const startExportNow = () => {
     if ($('ldConfirmBtns')) $('ldConfirmBtns').hidden = true;
@@ -2785,7 +2783,7 @@ function bindUI() {
     $('exWrap').hidden = false;
     $('exProg').value = 0;
     $('exTxt').textContent = '시작하는 중…';
-    showExportOverlay('영상 저장 준비 중…', 0, false);
+    showExportOverlay('영상 저장 준비 중…', 0, true);
     postTo3D({ type: 'tepilot:exportMp4' });
   };
   if ($('ldNoBtn')) $('ldNoBtn').addEventListener('click', () => hideExportOverlay(0));
@@ -2800,7 +2798,7 @@ function bindUI() {
     clearTimeout(state.loadOverlayTimer);
     const dur = state.mode === '3d'
       ? Math.round(Number((state.threeState && state.threeState.duration) || state.dur3 || state.dur || 10))
-      : state.dur;
+      : state.dur + 4; // 평면 영상은 인트로·아웃트로 포함 주행시간+4초
     if ($('loadTxt')) $('loadTxt').textContent = `MP4 영상을 저장할까요?\n(${dur}초 · 1920×1080 · 30fps)`;
     if ($('ldProgWrap')) $('ldProgWrap').hidden = true;
     if ($('ldCancelBtn')) $('ldCancelBtn').hidden = true;
@@ -2813,7 +2811,7 @@ function bindUI() {
   // 배너
   $('apiSave').addEventListener('click', () => {
     const v = $('apiInput').value.trim();
-    if (!/^https?:\/\/\S+$/i.test(v)) {
+    if (!/^https:\/\/script\.google\.com\/\S+$/i.test(v)) {
       $('bannerMsg').textContent = 'Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 입력해 주세요.';
       $('bannerMsg').style.color = '#fecaca';
       return;
@@ -2856,7 +2854,7 @@ function bindUI() {
       // 첫 ready와, iframe이 다시 로드된 경우의 ready 모두 현재 주행·설정을 다시 보냅니다.
       // (load 이벤트의 중복 ready는 1.5초 간격으로 걸러냅니다)
       if (!state.send3DTs || performance.now() - state.send3DTs > 1500) {
-        sendTripsTo3D();
+        sendTripsTo3D(true);
         if (state.dur3 != null) postTo3D({ type: 'tepilot:setDuration', sec: state.dur3 });
       }
       if (state.mode === '3d' && state.mlReadySeen) hideLoadOverlay(false);
@@ -2893,7 +2891,7 @@ function bindUI() {
     else hideInitialOverlayWhen2DReady();
   });
   // 디버깅·검증용 참조 (비밀값 없음)
-  window.__tepilotViewer = { state, setMode, loadData, decodePolyline, encodePolyline, buildSampleTrips, exportViewer2D, ex2Snapshot, ex2FrameAt };
+  window.__tepilotViewer = { setMode, loadData, decodePolyline, encodePolyline, buildSampleTrips, exportViewer2D, ex2Snapshot, ex2FrameAt };
 })();
 </script>
 </body>
