@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v074</div>
+    <div id="verBadge">v075</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -417,7 +417,7 @@
      ?api=·?k= 는 런타임 URL 로만 받고, api 주소만 localStorage('tepilot_api')에 저장.
    ================================================================ */
 const $ = id => document.getElementById(id);
-const DUR_CYCLE = [10, 20, 40, 60, 5];
+const DUR_CYCLE = [6, 10, 15, 20, 30];
 const DUR3D = [6, 10, 15, 20, 30];
 const ZOOM_MIN = -3.0, ZOOM_MAX = 6.0;
 const FIT_MIN = -1.5, FIT_MAX = 1.5;
@@ -2082,7 +2082,11 @@ function update3DPanel(st) {
   }
   if (state.mode === '3d') {
     setPb2Icon(st.playing ? 'pause' : (ratio >= 0.999 ? 'replay' : 'play'));
-    if ($('sp2') && st.duration) $('sp2').textContent = Math.round(Number(st.duration)) + '초';
+    // 평면에서 막 변경하고 넘어온 직후 stale state 응답으로 되돌아가지 않게 방어
+    if ($('sp2') && st.duration) {
+      const ds = Math.round(Number(st.duration));
+      if (!state.dur3 || ds === state.dur3) $('sp2').textContent = ds + '초';
+    }
   }
   $('pb3').textContent = st.playing ? '⏸' : '▶';
   $('t3label').textContent = (st.t || 0).toFixed(1) + ' / ' + (st.duration || 0).toFixed(1) + '초';
