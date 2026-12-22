@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v032</div>
+    <div id="verBadge">v033</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -722,8 +722,8 @@ function applyFit2D(animate) {
   state.progZoom = true;
   if (animate) {
     state.map.once('zoomend', () => { state.progZoom = false; });
-    state.map.flyTo(c, z, { duration: 0.9 });
-    setTimeout(() => { state.progZoom = false; }, 1200);
+    state.map.flyTo(c, z, { duration: 1.6 });
+    setTimeout(() => { state.progZoom = false; }, 2000);
   } else {
     try { state.map.setView(c, z, { animate: false }); }
     finally { state.progZoom = false; }
@@ -1129,6 +1129,7 @@ function initView2D() {
   const sel = selectedTrips();
   if (sel.length && state.map) {
     try { applyFit2D(false); } catch { /* noop */ }
+    preloadFitTiles2D();
   }
   updateMeta();
 }
