@@ -255,13 +255,12 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v084</div>
+    <div id="verBadge">v085</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
     </div>
     <div class="topRight">
-      <button id="setTop" type="button" aria-label="설정" aria-expanded="false">⚙️</button>
       <button id="exTop" type="button" aria-label="영상 저장" title="영상 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
     </div>
     <div id="leafletMap" aria-label="평면 지도"></div>
@@ -354,26 +353,6 @@
           <progress id="exProg2" max="1" value="0"></progress>
           <span id="exTxt2"></span>
         </div>
-        <div id="setDrawer2" class="setDrawer" hidden>
-          <div class="zGrid">
-            <div class="zRow">
-              <label for="za2">주행 줌<b id="zv2">12.0</b></label>
-              <input id="za2" type="range" min="70" max="180" step="1" value="120">
-            </div>
-            <div class="zRow">
-              <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
-              <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
-            </div>
-          </div>
-          <div class="zRow">
-            <label for="cs2">차 크기<b id="cv2">100%</b></label>
-            <input id="cs2" type="range" min="50" max="160" step="5" value="100">
-          </div>
-          <div id="set3dOnly" class="toggles" hidden>
-            <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
-            <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
-          </div>
-        </div>
         <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
           <span class="title2" id="tt2"></span>
         </button>
@@ -382,6 +361,26 @@
           <div class="route2" id="rt2"></div>
           <div class="stats2" id="st2"></div>
           <div class="ytChapters" id="ytChapters2" hidden></div>
+          <div id="setDrawer2" class="setDrawer" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(15,23,42,.08)">
+            <div class="zGrid">
+              <div class="zRow">
+                <label for="za2">주행 줌<b id="zv2">12.0</b></label>
+                <input id="za2" type="range" min="70" max="180" step="1" value="120">
+              </div>
+              <div class="zRow">
+                <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
+                <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
+              </div>
+            </div>
+            <div class="zRow">
+              <label for="cs2">차 크기<b id="cv2">100%</b></label>
+              <input id="cs2" type="range" min="50" max="160" step="5" value="100">
+            </div>
+            <div id="set3dOnly" class="toggles" hidden>
+              <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
+              <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2323,9 +2322,11 @@ function setMode(mode, opts = {}) {
   $('pane3d').hidden = true;
   if ($('tr2')) $('tr2').hidden = mode === '3d';
   if ($('set3dOnly')) $('set3dOnly').hidden = mode !== '3d';
-  const drawerOpen = !$('setDrawer2').hidden;
-  $('setTop').classList.toggle('setOn', drawerOpen);
-  $('setTop').setAttribute('aria-expanded', drawerOpen ? 'true' : 'false');
+  if ($('setTop')) {
+    const drawerOpen = !$('setDrawer2').hidden;
+    $('setTop').classList.toggle('setOn', drawerOpen);
+    $('setTop').setAttribute('aria-expanded', drawerOpen ? 'true' : 'false');
+  }
   if (mode === '3d') {
     pause2D();
     if (!state.frameReady || !state.mlReadySeen) {
@@ -2600,7 +2601,7 @@ function bindUI() {
     if (state.mode === '2d' && state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
     if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
   };
-  $('setTop').addEventListener('click', () =>
+  if ($('setTop')) $('setTop').addEventListener('click', () =>
     toggleSet($('setTop'), $('setDrawer2')));
   const d2 = $('details2'), panelEl = $('panel');
   let d2Open = false;
