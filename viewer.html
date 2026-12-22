@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v143</div>
+    <div id="verBadge">v144</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2149,6 +2149,27 @@ function currentClock2D(pos) {
   const mm = String(Math.floor(cur % 60)).padStart(2, '0');
   return hh + ':' + mm;
 }
+function fsdCumOf(t) {
+  const raw = t && t.raw;
+  if (!raw) return null;
+  const val = raw['FSD누적'] ?? raw.fsdCum ?? raw.fc;
+  const n = Number(val);
+  return isFinite(n) ? n : null;
+}
+function fsdKmForSelection(sel) {
+  // 선택 구간 마지막 누적 - 선택 직전 운행 누적 = 구간 FSD 거리
+  if (!sel.length) return null;
+  const lastCum = fsdCumOf(sel[sel.length - 1]);
+  if (lastCum == null) return null;
+  const idx = state.trips.indexOf(sel[0]);
+  let prevCum = null;
+  for (let i = idx - 1; i >= 0; i--) {
+    prevCum = fsdCumOf(state.trips[i]);
+    if (prevCum != null) break;
+  }
+  if (prevCum == null) return null;
+  return Math.max(0, lastCum - prevCum);
+}
 function updateMeta() {
   const sel = selectedTrips();
   if (!sel.length) {
@@ -2175,10 +2196,13 @@ function updateMeta() {
     $('rt2').textContent = metaLine;
     const stats = [];
     if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '%');
-    if (t.fr != null && isFinite(t.fr)) {
-      const fsdKm = t.displayKm * Number(t.fr) / 100;
-      stats.push('🤖 FSD ≈' + fsdKm.toFixed(1) + 'km (' + t.fr + '%) · 직접 ' +
-        Math.max(0, t.displayKm - fsdKm).toFixed(1) + 'km' + (t.fv ? ' · v' + t.fv : ''));
+    const fsdKm1 = fsdKmForSelection([t]);
+    if (fsdKm1 != null) {
+      const pct1 = t.displayKm > 0 ? Math.round(fsdKm1 / t.displayKm * 100) : 0;
+      stats.push('🤖 FSD ≈' + fsdKm1.toFixed(1) + 'km (' + pct1 + '%) · 직접 ' +
+        Math.max(0, t.displayKm - fsdKm1).toFixed(1) + 'km' + (t.fv ? ' · v' + t.fv : ''));
+    } else if (t.fr != null && isFinite(t.fr)) {
+      stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
     if (state.trips.length > 1 && state.selectedIds) stats.push('📅 ' + (t.dt || ''));
     $('st2').textContent = stats.join(' · ');
@@ -2196,13 +2220,15 @@ function updateMeta() {
       totalMin > 0 ? ('총 ' + totalMin + '분') : ''
     ].filter(Boolean).join(' · ');
     $('rt2').textContent = metaLine;
-    const fsdTrips = sel.filter(tr => tr.fr != null && isFinite(tr.fr));
-    if (fsdTrips.length) {
-      const fsdKm = fsdTrips.reduce((s, tr) => s + tr.displayKm * Number(tr.fr) / 100, 0);
+    const fsdKm = fsdKmForSelection(sel);
+    if (fsdKm != null) {
       const pct = state.totalKm2 > 0 ? Math.round(fsdKm / state.totalKm2 * 100) : 0;
       $('st2').textContent = '🤖 FSD ≈' + fsdKm.toFixed(1) + 'km (' + pct + '%) · 직접 ' +
         Math.max(0, state.totalKm2 - fsdKm).toFixed(1) + 'km';
-    } else $('st2').textContent = '';
+    } else {
+      const lastFr = [...sel].reverse().find(tr => tr.fr != null && isFinite(tr.fr));
+      $('st2').textContent = lastFr ? '🤖 FSD 누적 사용률 ' + lastFr.fr + '%' : '';
+    }
   }
 }
 
