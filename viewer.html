@@ -264,7 +264,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v092</div>
+    <div id="verBadge">v093</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2122,7 +2122,10 @@ function ensureFrame() {
 }
 function sendTripsTo3D(force) {
   if (!state.frameReady || !state.trips.length) return;
-  const sig = state.trips.map(t => t.id).join(',') + '|' +
+  const sig = state.trips.map(t => [t.id, t.dt, t.st, t.et,
+    t.enc ? t.enc.length + ':' + t.enc.slice(0, 12) + t.enc.slice(-12)
+          : (t.points && t.points.length ? t.points.length + ':' + t.points[0] + ':' + t.points[t.points.length - 1] : ''),
+    t.displayKm].join('/')).join(',') + '|' +
     (state.selectedIds ? state.selectedIds.join(',') : 'all');
   if (!force && state.lastSent3DSig === sig) {
     postTo3D({ type: 'tepilot:setOpts', tilt: $('tilt3').checked, terrain: $('terr3').checked, carSize: state.carSize });
