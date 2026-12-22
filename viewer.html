@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v028</div>
+    <div id="verBadge">v029</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -655,7 +655,8 @@ function initMap() {
   const map = L.map('leafletMap', { zoomControl: false, renderer: L.canvas({ padding: 0.6 }), attributionControl: true, zoomSnap: 0.1 });
   map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '© OpenStreetMap contributors', crossOrigin: true
+    maxZoom: 19, attribution: '© OpenStreetMap contributors', crossOrigin: true,
+    keepBuffer: 8, updateWhenZooming: false
   }).addTo(map);
   map.on('zoomstart', () => { state.zooming = true; });
   map.on('zoomend', () => {
@@ -726,7 +727,7 @@ function applyFit2D(animate) {
     const map = state.map;
     const c0 = map.getCenter(), z0 = map.getZoom();
     const p0 = map.project(c0, z), p1 = map.project(c, z);
-    const t0 = performance.now(), dur = 950;
+    const t0 = performance.now(), dur = 1400;
     cancelAnimationFrame(state.fitRaf);
     const step = ts => {
       const k = Math.min(1, (ts - t0) / dur);
@@ -737,7 +738,7 @@ function applyFit2D(animate) {
       else { state.progZoom = false; map.fire('moveend'); }
     };
     state.fitRaf = requestAnimationFrame(step);
-    setTimeout(() => { state.progZoom = false; }, 1300);
+    setTimeout(() => { state.progZoom = false; }, 1800);
   } else {
     try { state.map.setView(c, z, { animate: false }); }
     finally { state.progZoom = false; }
