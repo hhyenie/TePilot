@@ -29,6 +29,7 @@
   #map .maplibregl-canvas{outline:none}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
   #pinchLayer{position:absolute;inset:0;z-index:3;touch-action:none;background:transparent}
+  #freezeImg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:1;display:none}
   #stageWrap{position:absolute;inset:0;overflow:hidden;background:#000}
   #map{position:fixed;left:-10000px;top:0;width:1920px;height:1080px}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
@@ -273,7 +274,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v107</div>
+    <div id="verBadge">v108</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -288,6 +289,7 @@
         <div id="map"></div>
         <canvas id="cv" width="1920" height="1080"></canvas>
       </div>
+      <img id="freezeImg" alt="">
       <div id="pinchLayer"></div>
       <div id="threeLoading">입체 모드 불러오는 중…</div>
     </div>
@@ -4960,22 +4962,25 @@ function waitMapIdle(timeoutMs = 1500) {
 async function preloadMap(onProgress, steps = 12) {
   if (!state.journey || !mlReady()) return;
   const keepT = state.t;
-  // 프리로드 스윕은 blur 오버레이 뒤로 흐릿하게 보입니다.
-  const tl = document.getElementById('threeLoading');
-  if (tl) { tl.innerHTML = '<div><div class="spin"></div>지도 불러오는 중… <span id="tlPct">0%</span><div style="width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);margin:8px auto 0;overflow:hidden"><div id="tlBar" style="height:100%;width:0%;background:#fff;border-radius:3px;transition:width .2s"></div></div></div>'; tl.hidden = false; }
+  // 재생 시작 시점 화면을 캡처해 멈춘 것처럼 보여주고, 자동차 로딩 모달을 띄웁니다.
+  const fz = document.getElementById('freezeImg');
+  try { if (fz) { fz.src = cv.toDataURL('image/jpeg', 0.85); fz.style.display = 'block'; } } catch { /* noop */ }
+  if (window.showLoadOverlay) window.showLoadOverlay('지도 불러오는 중… 0%', false);
+  const pw = document.getElementById('ldProgWrap'); if (pw) pw.hidden = false;
   for (let i = 0; i <= steps; i++) {
     state.t = state.timeline.duration * i / steps;
     drawML();
     await waitMapIdle(250);
     onProgress?.(i / steps);
     const pct = Math.round(i / steps * 100);
-    const pe = document.getElementById('tlPct'), be = document.getElementById('tlBar');
-    if (pe) pe.textContent = pct + '%';
+    const lt = document.getElementById('loadTxt'), be = document.getElementById('ldProgBar');
+    if (lt) lt.textContent = '지도 불러오는 중… ' + pct + '%';
     if (be) be.style.width = pct + '%';
   }
   state.t = keepT;
   drawML();
-  if (tl) tl.hidden = true;
+  if (fz) fz.style.display = 'none';
+  if (window.hideLoadOverlay) window.hideLoadOverlay(false);
   await waitMapIdle(900);
 }
 async function preloadActive(onProgress, steps) {
