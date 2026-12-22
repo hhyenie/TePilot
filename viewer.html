@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v138</div>
+    <div id="verBadge">v139</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2235,7 +2235,9 @@ function sendTripsTo3D(force) {
 function update3DPanel(st) {
   state.threeState = st;
   const now = performance.now();
-  const ratio = st.duration ? (st.t || 0) / st.duration : 0;
+  const ratio = st.outroStart > st.introEnd
+    ? Math.max(0, Math.min(1, ((st.t || 0) - st.introEnd) / (st.outroStart - st.introEnd)))
+    : (st.duration ? (st.t || 0) / st.duration : 0);
   const ps = state.pendingScrub3;
   const staleScrub = ps && now < ps.until && Math.abs(ratio - ps.ratio) > 0.008;
   if (!state.dragging3d.rg && !staleScrub) {
@@ -5616,6 +5618,8 @@ function embedStateMsg() {
     playing: !!state.playing,
     t: Number(state.t) || 0,
     duration: state.timeline ? state.timeline.duration : 0,
+    introEnd: state.timeline ? state.timeline.introEnd : 0,
+    outroStart: state.timeline ? state.timeline.outroStart : 0,
     zoomAdj: state.zoomAdj ?? 0,
     fitAdj: state.fitAdj ?? 0,
     followZoom: state.views ? Math.round((state.views.followZoom - (state.zoomAdj || 0)) * 10) / 10 : null,
@@ -5730,7 +5734,8 @@ function embedOnMessage(ev) {
       const r = +d.ratio;
       if (!isFinite(r)) break;
       setPlaying(false);
-      seek(Math.max(0, Math.min(1, r)) * state.timeline.duration);
+      const tlS = state.timeline;
+      seek(tlS.introEnd + Math.max(0, Math.min(1, r)) * (tlS.outroStart - tlS.introEnd));
       embedPostState(true);
       break;
     }
