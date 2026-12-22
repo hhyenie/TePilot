@@ -40,6 +40,7 @@ background:
 .top{position:absolute;top:0;left:0;right:0;z-index:12;display:flex;justify-content:center;
 padding:calc(env(safe-area-inset-top) + 18px) 16px 0;pointer-events:none}
 .brand{font-weight:800;letter-spacing:.28em;font-size:12px;color:#c6d3e8;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.ver{font-weight:700;letter-spacing:.08em;font-size:11px;color:#8b9bb4;opacity:.9;margin-left:2px;text-shadow:0 1px 8px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
 
 /* 화면 전체를 덮는 탭 버튼 */
 .go{position:absolute;inset:0;z-index:5;margin:0;padding:0;border:0;background:transparent;
@@ -105,7 +106,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.001</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
