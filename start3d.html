@@ -1013,7 +1013,7 @@ body.ready .loader{opacity:0;visibility:hidden}
 
         /* model_y.glb Glasshouse(531개)·Roof(81개)의 뒤집힌 법선(ny < -0.3)으로 인한
            뒷유리·지붕 톱니 반사 왜곡 제거: 차체 타원체 기반 매끈한 외향 법선으로 재계산 */
-        car.traverse(function (o) {
+        root.traverse(function (o) {
           if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
           const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || '');
           const isRoof = /\bRoof\b/.test(nm);
