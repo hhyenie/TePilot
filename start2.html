@@ -468,9 +468,11 @@ padding:11px 12px;font-size:14px;outline:none}
   var videoState = 'idle'; /* idle | requested | playing | ended | loop | failed | skipped */
   var navSafetyTimer = 0;
   var navDelayTimer = 0;
+  var tiltDelayTimer = 0;
   var sendOk = false;
-  var NAV_AFTER_TILT_MS = 2200;  /* 후면 틸트 완료 후 내비 실행까지 대기(2.2초 + launchNav 0.35초 = 약 2.55초) */
-  var TILT_PLAYBACK_RATE = 1.0;  /* 1배속 = 2.1667초 전환 */
+  var TILT_START_DELAY_MS = 2000; /* 탭 후 탑뷰 주행 감상 대기(2초) 뒤 후면 틸트 시작 */
+  var NAV_AFTER_TILT_MS = 2200;   /* 후면 틸트 완료 후 내비 실행까지 대기(2.2초 + launchNav 0.35초 = 약 2.55초) */
+  var TILT_PLAYBACK_RATE = 1.0;   /* 1배속 = 2.1667초 전환 */
 
   function scheduleNavAfterTilt() {
     if (navLaunched) return;
@@ -524,6 +526,7 @@ padding:11px 12px;font-size:14px;outline:none}
   function revertTilt() {
     clearTimeout(navSafetyTimer);
     clearTimeout(navDelayTimer);
+    clearTimeout(tiltDelayTimer);
     sendOk = false;
     stopLoopStage();
     try { vid.pause(); } catch (e) {}
@@ -812,7 +815,10 @@ padding:11px 12px;font-size:14px;outline:none}
     $('navOpen').hidden = true;
     sendOk = false;
     setBusy(true);
-    startTilt();  /* 터치 즉시 후면 틸트 전환 시작 (GPS/전송 응답 기다리지 않음) */
+    clearTimeout(tiltDelayTimer);
+    tiltDelayTimer = setTimeout(function () {
+      if (!navLaunched) startTilt();
+    }, TILT_START_DELAY_MS);  /* 탭 후 2초 탑뷰 주행 뒤 후면 틸트 전환 시작 */
     if (!(navigator.geolocation && navigator.geolocation.getCurrentPosition)) {
       doSend(null);
       return;
