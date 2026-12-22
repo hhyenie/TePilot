@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v031</div>
+    <div id="verBadge">v032</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -652,7 +652,7 @@ function applyData(trips, title) {
 /* ================= 평면모드 (Leaflet 2D) ================= */
 function initMap() {
   if (state.map) return;
-  const map = L.map('leafletMap', { zoomControl: false, renderer: L.canvas({ padding: 0.6 }), attributionControl: true, zoomSnap: 0.1 });
+  const map = L.map('leafletMap', { zoomControl: false, preferCanvas: true, attributionControl: true, zoomSnap: 0.1 });
   map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap contributors', crossOrigin: true,
@@ -721,59 +721,9 @@ function applyFit2D(animate) {
   const c = state.map.unproject(L.point(cPt.x, cPt.y + panelReservePx() / 2), z);
   state.progZoom = true;
   if (animate) {
-    // 지도 타일은 flyTo 네이티브 줌 애니메이션에 맡기고(타일이 사라지지 않음),
-    // 경로는 오버레이 캔버스에 매 프레임 직접 그려 화면 밖 경로도 계속 보이게 합니다.
-    const map = state.map;
-    const c0 = map.getCenter(), z0 = map.getZoom();
-    const p0 = map.project(c0, z), p1 = map.project(c, z);
-    const size = map.getSize();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const cv = document.createElement('canvas');
-    cv.width = size.x * dpr; cv.height = size.y * dpr;
-    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:650;pointer-events:none';
-    $('mapArea').appendChild(cv);
-    const ctx = cv.getContext('2d');
-    (state.layers || []).forEach(l => {
-      try { l.full.setStyle({ opacity: 0 }); l.driven.setStyle({ opacity: 0 }); } catch { /* noop */ }
-    });
-    map.flyTo(c, z, { duration: 1.15 });
-    const t0 = performance.now(), dur = 1150;
-    cancelAnimationFrame(state.fitRaf);
-    const step = ts => {
-      const k = Math.min(1, (ts - t0) / dur);
-      const e = 1 - (1 - k) * (1 - k); // flyTo와 같은 easeOutQuad 계열
-      const zz = z0 + (z - z0) * e;
-      const pt = L.point(p0.x + (p1.x - p0.x) * e, p0.y + (p1.y - p0.y) * e);
-      const center = map.unproject(pt, z);
-      const cp = map.project(center, zz);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, size.x, size.y);
-      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      const stroke = (pts, color, weight, alpha) => {
-        if (pts.length < 2) return;
-        ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = weight;
-        ctx.beginPath();
-        pts.forEach((p, i) => {
-          const q = map.project(p, zz);
-          const x = q.x - cp.x + size.x / 2, y = q.y - cp.y + size.y / 2;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke(); ctx.restore();
-      };
-      sel.forEach(t => {
-        stroke(t.points, '#60a5fa', 4.5, 0.7);
-        stroke(t.points, '#1d4ed8', 6, 0.95);
-      });
-      if (k < 1) state.fitRaf = requestAnimationFrame(step);
-      else {
-        cv.remove();
-        state.fullRouteShown = null; setFullRouteVisible2D(true);
-        (state.layers || []).forEach(l => { try { l.driven.setStyle({ opacity: 0.95 }); } catch { /* noop */ } });
-        state.progZoom = false; map.fire('moveend');
-      }
-    };
-    state.fitRaf = requestAnimationFrame(step);
-    setTimeout(() => { state.progZoom = false; }, 1700);
+    state.map.once('zoomend', () => { state.progZoom = false; });
+    state.map.flyTo(c, z, { duration: 0.9 });
+    setTimeout(() => { state.progZoom = false; }, 1200);
   } else {
     try { state.map.setView(c, z, { animate: false }); }
     finally { state.progZoom = false; }
