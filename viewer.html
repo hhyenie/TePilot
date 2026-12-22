@@ -189,7 +189,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v046</div>
+    <div id="verBadge">v047</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1537,7 +1537,8 @@ async function ex2DrawFrame(snap, frame) {
       ctx.drawImage(ex2.img, -size / 2, -size / 2, size, size);
       ctx.restore();
     }
-    const kmText = frame.pos.km.toFixed(1) + 'km';
+    const _clk2 = currentClock2D(frame.pos);
+    const kmText = frame.pos.km.toFixed(1) + 'km' + (_clk2 ? ' · ' + _clk2 : '');
     const fontPx = 11 * s;
     const h = fontPx * 1.35 + 2 * s;
     ex2Pill(ctx, kmText, pt.x, pt.y + 18 * cs * s + h, fontPx, 7 * s, 1 * s,
@@ -1757,9 +1758,9 @@ function refreshSelection() {
   initView2D();
   sendTripsTo3D();
 }
-function currentClock2D() {
+function currentClock2D(pos) {
   // 재생 위치 기준 운행 당시 현재 시각 (구간 시작 시각 + 운행시간 × 진행률)
-  const st = posAt2(state.p);
+  const st = pos || posAt2(state.p);
   if (!st || !st.seg) return '';
   const t = st.seg.trip;
   const m = /^(\d{1,2}):(\d{2})/.exec(t.st || '');
