@@ -275,9 +275,24 @@ padding:11px 12px;font-size:14px;outline:none}
     for (i = 0; i < redCols.length; i++) {
       fxRed.push({ x: redCols[i] + (rnd() - 0.5) * 8, u0: rnd(), w: 4 + rnd() * 9, len: 0.00045 + rnd() * 0.0005, a: 0.05 + rnd() * 0.06, sp: 0.45 + rnd() * 0.35 });
     }
-    var mistAt = [[222, 716], [252, 736], [466, 724], [502, 744], [298, 752], [418, 754], [168, 800], [556, 790]];
-    for (i = 0; i < mistAt.length; i++) {
-      fxMist.push({ x: mistAt[i][0] + (rnd() - 0.5) * 18, y: mistAt[i][1] + (rnd() - 0.5) * 10, r: 26 + rnd() * 26, ph: rnd(), sp: 0.32 + rnd() * 0.22, a: 0.05 + rnd() * 0.05 });
+    var mistAt = [
+      [212, 718], [228, 728], [244, 738], [206, 732], [254, 744], [218, 748],
+      [482, 722], [500, 732], [516, 742], [472, 736], [528, 748], [492, 750],
+      [268, 756], [446, 756], [192, 768], [534, 766]
+    ];
+    for (i = 0; i < 26; i++) {
+      var anchor = mistAt[i % mistAt.length];
+      var side = anchor[0] < 360 ? -1 : 1;
+      fxMist.push({
+        x: anchor[0] + (rnd() - 0.5) * 20,
+        y: anchor[1] + (rnd() - 0.5) * 12,
+        vx: side * (16 + rnd() * 28),
+        vy: 78 + rnd() * 92,
+        r: 22 + rnd() * 34,
+        ph: rnd(),
+        sp: 0.48 + rnd() * 0.44,
+        a: 0.08 + rnd() * 0.11
+      });
     }
   })();
 
@@ -346,18 +361,29 @@ padding:11px 12px;font-size:14px;outline:none}
       ctx.beginPath(); ctx.moveTo(p.x, yt); ctx.lineTo(p.x, yh); ctx.stroke();
     }
     ctx.restore();
-    /* 3) 타이어 뒤 안개·물보라 (부풀며 아래로 흐름) */
+    /* 3) 뒷바퀴 물보라·연기 플룸 (바퀴 뒤에서 바깥으로 뿜어지며 흩어짐) */
     for (i = 0; i < fxMist.length; i++) {
       p = fxMist[i];
       q = (p.ph + t * p.sp) % 1;
-      var mx = p.x + q * 16, my = p.y + q * 52, mr = p.r * (0.75 + q * 0.8);
-      a = p.a * Math.sin(Math.PI * q);
-      if (a < 0.003) continue;
+      var mx = p.x + q * p.vx, my = p.y + q * p.vy, mr = p.r * (0.62 + q * 1.45);
+      a = p.a * Math.pow(Math.sin(Math.PI * q), 0.75);
+      if (a < 0.004) continue;
       var g = ctx.createRadialGradient(mx, my, 0, mx, my, mr);
-      g.addColorStop(0, 'rgba(196,208,224,' + a.toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(196,208,224,0)');
+      g.addColorStop(0, 'rgba(214,224,238,' + a.toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(182,196,214,' + (a * 0.48).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(170,186,208,0)');
       ctx.fillStyle = g;
       ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+    }
+    /* 3b) 양쪽 뒷타이어 회전·접지면 물보라 모션 스트릭 */
+    ctx.strokeStyle = 'rgba(220,232,248,0.16)';
+    for (i = 0; i < 6; i++) {
+      var tp = (t * 3.8 + i * 0.167) % 1;
+      var tSide = i % 2 === 0 ? 202 : 504;
+      var ty = 716 + tp * 48;
+      var tx = tSide + (i % 2 === 0 ? -1 : 1) * (tp * 14);
+      ctx.lineWidth = 2.2 - tp * 1.1;
+      ctx.beginPath(); ctx.moveTo(tx, ty - 12); ctx.lineTo(tx, ty + 6); ctx.stroke();
     }
     ctx.restore();
 
