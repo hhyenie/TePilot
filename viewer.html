@@ -240,7 +240,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v075</div>
+    <div id="verBadge">v076</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -417,8 +417,8 @@
      ?api=·?k= 는 런타임 URL 로만 받고, api 주소만 localStorage('tepilot_api')에 저장.
    ================================================================ */
 const $ = id => document.getElementById(id);
-const DUR_CYCLE = [6, 10, 15, 20, 30];
-const DUR3D = [6, 10, 15, 20, 30];
+const DUR_CYCLE = [10, 20, 30, 60, 5];
+const DUR3D = [5, 10, 20, 30, 60];
 const ZOOM_MIN = -3.0, ZOOM_MAX = 6.0;
 const FIT_MIN = -1.5, FIT_MAX = 1.5;
 const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44;
@@ -2023,7 +2023,7 @@ function ensureFrame() {
   $('threeLoading').textContent = '입체 모드 불러오는 중…';
   $('threeFrame').style.opacity = '0';
   fr.addEventListener('load', () => { if (window.__attachUiToggleFrame) window.__attachUiToggleFrame(); });
-  fr.src = 'index.html?embed=1&v=26';
+  fr.src = 'index.html?embed=1&v=27';
   clearTimeout(state.frameTimer);
   state.frameTimer = setTimeout(() => {
     if (state.frame && !state.frameReady) {
