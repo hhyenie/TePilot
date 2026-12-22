@@ -229,6 +229,18 @@
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #exTop svg{width:18px;height:18px;display:block}
   #exTop:disabled{opacity:.6;cursor:default}
+  #tr2.navFloat{position:absolute;right:10px;bottom:calc(100% + 10px);z-index:910;
+    width:40px;height:40px;padding:0;border-radius:999px;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.08);
+    color:#475569;box-shadow:0 4px 14px rgba(15,23,42,.22);cursor:pointer;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    transition:color .2s ease,background .2s ease,border-color .2s ease,transform .15s ease}
+  #tr2.navFloat:active{transform:scale(.94)}
+  #tr2.navFloat svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+  #tr2.navFloat.on{color:#2563eb;border-color:rgba(37,99,235,.28)}
+  #tr2.navFloat.on svg{fill:#2563eb;stroke:#2563eb}
+  #tr2.navFloat[hidden]{display:none}
   #verBadge{position:absolute;top:17px;left:10px;z-index:950;pointer-events:none;
     background:rgba(255,255,255,.85);color:#475569;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
@@ -257,7 +269,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v087</div>
+    <div id="verBadge">v088</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -316,6 +328,7 @@
   </div>
 
   <div id="panel">
+    <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></button>
     <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
     <div id="panelBody">
       <!-- 평면모드 패널 -->
@@ -347,7 +360,6 @@
           </div>
           <div class="ytRight">
             <button id="sp2" class="btn ghost" type="button">10초</button>
-            <button id="tr2" class="btn track on" type="button" title="차량 추적">추적</button>
           </div>
         </div>
         <div class="ytChapNow" id="ytChapNow2"></div>
