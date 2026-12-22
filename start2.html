@@ -626,8 +626,7 @@ padding:11px 12px;font-size:14px;outline:none}
     if (!loopRaf) loopRaf = requestAnimationFrame(loopTick);
     clearTimeout(loopHideTimer);
     loopHideTimer = setTimeout(function () {
-      /* 크로스페이드가 끝나면 정지한 영상 레이어는 숨겨 이중 합성을 피한다 */
-      if (loopActive) { try { vid.style.visibility = 'hidden'; } catch (e) {} }
+      /* 투명 오버레이 모드에서는 바로 아래 정지한 영상 마지막 프레임을 그대로 유지한다 */
     }, 1200);
   }
 
@@ -646,41 +645,19 @@ padding:11px 12px;font-size:14px;outline:none}
   }
 
   function loopRender(t) {
-    if (!loopCtx || !loopReady || !loopW || !loopH) return;
+    if (!loopCtx || !loopW || !loopH) return;
     var c2 = loopCtx;
     c2.setTransform(1, 0, 0, 1, 0, 0);
     c2.globalCompositeOperation = 'source-over';
     c2.globalAlpha = 1;
-    c2.fillStyle = '#05070b';
-    c2.fillRect(0, 0, loopCv.width, loopCv.height);
-    /* 영상과 동일한 object-fit: cover(중앙) 배치 */
+    /* 캔버스는 투명하게 비워 두고 바로 아래 start2_tilt.mp4 마지막 프레임을 그대로 사용
+       → 컷아웃 파란 테두리(halo)·이중 FSD 리본·차체 흔들림 0% */
+    c2.clearRect(0, 0, loopCv.width, loopCv.height);
     var sc = Math.max(loopW / LOOP_DW, loopH / LOOP_DH);
     var ox = (loopW - LOOP_DW * sc) / 2, oy = (loopH - LOOP_DH * sc) / 2;
     c2.setTransform(loopDPR * sc, 0, 0, loopDPR * sc, loopDPR * ox, loopDPR * oy);
 
-    /* 1) 영상 마지막 프레임에서 점선·차체를 뺀 정적 배경(도로·FSD 파란 경로·조명) */
-    c2.drawImage(loopImg, 0, 0, LOOP_DW, LOOP_DH, 0, 0, LOOP_DW, LOOP_DH);
-
-    /* 2) 파란 FSD 경로 위를 아래로 흐르는 단일 은은한 쉬머(겹침 없음) */
-    c2.save();
-    c2.beginPath();
-    c2.moveTo(LOOP_VPX + LOOP_RIB_L * (0 - LOOP_VPY), 0);
-    c2.lineTo(LOOP_VPX + LOOP_RIB_L * (700 - LOOP_VPY), 700);
-    c2.lineTo(LOOP_VPX + LOOP_RIB_R * (700 - LOOP_VPY), 700);
-    c2.lineTo(LOOP_VPX + LOOP_RIB_R * (0 - LOOP_VPY), 0);
-    c2.closePath();
-    c2.clip();
-    c2.globalCompositeOperation = 'lighter';
-    var by = ((t * 300) % 960) - 160;
-    var bg = c2.createLinearGradient(0, by - 120, 0, by + 120);
-    bg.addColorStop(0, 'rgba(150,205,255,0)');
-    bg.addColorStop(0.5, 'rgba(180,220,255,0.12)');
-    bg.addColorStop(1, 'rgba(150,205,255,0)');
-    c2.fillStyle = bg;
-    c2.fillRect(180, by - 120, 520, 240);
-    c2.restore();
-
-    /* 3) 좌·우 한 줄씩, 원근감 있게 카메라 쪽으로 흘러오는 차선 점선 */
+    /* 좌·우 바깥 차선만 원근감 있게 흐르게(차체·FSD 파란 리본 영역은 손대지 않음) */
     c2.save();
     c2.globalCompositeOperation = 'lighter';
     var wMod = (LOOP_PHASE - LOOP_SPEED * t) % LOOP_PERIOD;
@@ -700,7 +677,7 @@ padding:11px 12px;font-size:14px;outline:none}
         var vis = Math.min(1, Math.max(0, (yc - 100) / 170));
         var near = Math.min(1, Math.max(0, (yc - 270) / 160));
         var farDim = 1 - 0.12 * Math.min(1, Math.max(0, (yc - 650) / 350));
-        var la = vis * (0.50 + 0.50 * near) * farDim * 0.68;
+        var la = vis * (0.50 + 0.50 * near) * farDim * 0.65;
         if (la <= 0.004) continue;
         c2.save();
         c2.translate(xc, yc);
@@ -710,14 +687,6 @@ padding:11px 12px;font-size:14px;outline:none}
         c2.restore();
       }
     }
-    c2.restore();
-
-    /* 4) 차체 고정(주행 진동 제거) */
-    var sh = LOOP_SHEET;
-    var ccx = sh.dx + sh.dw / 2, ccy = sh.dy + sh.dh / 2;
-    c2.save();
-    c2.translate(ccx, ccy);
-    c2.drawImage(loopImg, sh.sx, sh.sy, sh.sw, sh.sh, -sh.dw / 2, -sh.dh / 2, sh.dw, sh.dh);
     c2.restore();
   }
 
