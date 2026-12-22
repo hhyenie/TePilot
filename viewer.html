@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v135</div>
+    <div id="verBadge">v136</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2523,7 +2523,7 @@ function initUiToggle() {
       }
     }, true);
   };
-  attach($('mapArea'), t => t.closest && t.closest('button,input,a,#banner'));
+  attach($('mapArea'), t => t.closest && t.closest('button,input,a,#banner,#loadOverlay'));
 }
 function initPinch3D() {
   // iframe 위 투명 레이어에서 핀치를 받아 입체 줌을 조절합니다.
