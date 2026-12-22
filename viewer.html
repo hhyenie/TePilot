@@ -277,7 +277,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v133</div>
+    <div id="verBadge">v134</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3025,7 +3025,7 @@ function bindUI() {
     clearTimeout(state.loadOverlayShowT);
     clearTimeout(state.loadOverlayTimer);
     if ($('loadTxt')) $('loadTxt').textContent =
-      `어떤 영상을 저장할까요?\n(2D ${state.dur + 4}초 · 3D ${state.dur}초 · 1920×1080 · 30fps)`;
+      `어떤 영상을 저장할까요?\n(2D ${state.dur + 4}초 · 3D 10.6초 · 1920×1080 · 30fps)`;
     if ($('ldProgWrap')) $('ldProgWrap').hidden = true;
     if ($('ldCancelBtn')) $('ldCancelBtn').hidden = true;
     if ($('ldConfirmBtns')) $('ldConfirmBtns').hidden = false;
@@ -4103,7 +4103,7 @@ function suggestDuration(n) {
 }
 function rebuildTimeline() {
   if (!state.journey) return;
-  const duration = parseFloat($('duration').value);
+  const duration = state.exporting ? 10.6 : parseFloat($('duration').value);
   state.timeline = PURE.buildTimeline(state.journey, duration);
   const b = state.journey.bounds;
   const tiltOn = $('tilt').checked;
@@ -5267,7 +5267,7 @@ async function exportVideo() {
   state.exportCancel = false;
   state._wcError = null;
   let exportErr = null;
-  const fps = EXPORT_FPS, duration = state.timeline.duration;
+  const fps = EXPORT_FPS, duration = 10.6; // 기준 영상과 동일 구조: 총 10.6초 고정
   const frames = Math.max(1, Math.round(duration * fps));
   const prevW = cv.width, prevH = cv.height, prevT = state.t;
   const liveMap = state.ml.map || null;
