@@ -17,65 +17,104 @@
 <style>
 :root{color-scheme:dark;--fg:#e8eef8;--muted:#8b9bb4;--red:#e82127;--ok:#34d399;--err:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{min-height:100%}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
-background:radial-gradient(120% 80% at 50% 0%,#13203a 0%,#070b14 62%);color:var(--fg);
+html,body{height:100%;margin:0;background:#070b14}
+body{position:fixed;inset:0;overflow:hidden;color:var(--fg);
 font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
--webkit-font-smoothing:antialiased;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 12px)}
-.top{display:flex;justify-content:center;padding:2px 0}
-.brand{font-weight:800;letter-spacing:.2em;font-size:12px;color:#9fb2cf}
-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:10px 0}
-.go{position:relative;width:min(74vw,290px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;color:#fff;
-background:radial-gradient(circle at 32% 28%,#ff6a66 0%,#e82127 46%,#a3121a 100%);
-box-shadow:0 18px 50px rgba(232,33,39,.38),inset 0 2px 1px rgba(255,255,255,.34),inset 0 -10px 24px rgba(0,0,0,.28);
-display:flex;align-items:center;justify-content:center;touch-action:manipulation;
-transition:transform .12s ease,box-shadow .2s ease,filter .2s ease;user-select:none;-webkit-user-select:none}
-.go:active:not(:disabled){transform:scale(.965);box-shadow:0 8px 22px rgba(232,33,39,.34),inset 0 2px 1px rgba(255,255,255,.3)}
-.go:focus-visible{outline:3px solid #93c5fd;outline-offset:5px}
-.go::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px solid rgba(232,33,39,.42);animation:ring 2.4s ease-out infinite}
-.go:disabled{cursor:default;filter:saturate(.55) brightness(.82)}
-.go:disabled::before{animation:none;opacity:0}
-@keyframes ring{0%{transform:scale(.94);opacity:.85}70%{transform:scale(1.14);opacity:0}100%{transform:scale(1.14);opacity:0}}
-.go-label{font-size:clamp(22px,7.4vw,31px);font-weight:800;line-height:1.22;letter-spacing:-.02em;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.3);pointer-events:none}
-.go.sending .go-label{animation:blink 1s ease-in-out infinite}
+-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+
+/* ── 풀스크린 다크 스튜디오 ── */
+.stage{position:absolute;inset:0;background:#070b14;overflow:hidden}
+.hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
+.depart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:0;
+transition:opacity .28s ease;pointer-events:none;background:#070b14}
+.depart.show{opacity:1}
+.shade{position:absolute;inset:0;pointer-events:none;
+background:linear-gradient(to bottom,rgba(7,11,20,.72) 0%,rgba(7,11,20,0) 15%,rgba(7,11,20,0) 60%,rgba(7,11,20,.78) 86%,#070b14 100%)}
+
+/* 상단 미니멀 로고 */
+.top{position:absolute;top:0;left:0;right:0;z-index:12;display:flex;justify-content:center;
+padding:calc(env(safe-area-inset-top) + 18px) 16px 0;pointer-events:none}
+.brand{font-weight:800;letter-spacing:.28em;font-size:12px;color:#c6d3e8;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+
+/* 차/문 영역 전체를 덮는 버튼 */
+.go{position:absolute;left:0;right:0;top:12%;bottom:27%;z-index:5;margin:0;padding:0;border:0;background:transparent;
+cursor:pointer;color:#fff;touch-action:manipulation;outline:none}
+.go:disabled{cursor:default}
+.go:focus-visible{outline:none}
+.go:focus-visible .dot{outline:2px solid #93c5fd;outline-offset:7px}
+
+/* 열린 운전석 문 위치의 은은한 펄스 터치 포인트 + 라벨 */
+.touch{position:fixed;left:70%;top:49%;transform:translate(-50%,-50%);z-index:6;display:flex;flex-direction:column;
+align-items:center;gap:14px;pointer-events:none;transition:opacity .3s ease}
+body.departing .touch{opacity:0}
+.dot{position:relative;width:16px;height:16px;border-radius:50%;background:#fff;
+box-shadow:0 0 0 6px rgba(255,255,255,.16),0 0 22px rgba(255,255,255,.6),0 0 38px rgba(232,33,39,.5)}
+.dot::before,.dot::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;
+border-radius:50%;border:1.5px solid rgba(255,255,255,.8);animation:pulse 2.6s cubic-bezier(.22,.61,.36,1) infinite}
+.dot::after{animation-delay:1.3s}
+@keyframes pulse{0%{transform:scale(1);opacity:.85}70%{transform:scale(4.4);opacity:0}100%{transform:scale(4.4);opacity:0}}
+.touch-label{font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;white-space:nowrap;
+padding:8px 15px;border-radius:999px;background:rgba(7,11,20,.6);border:1px solid rgba(255,255,255,.24);
+-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.go.sending .touch-label{animation:blink 1s ease-in-out infinite}
 @keyframes blink{50%{opacity:.55}}
-.sub{font-size:13px;color:var(--muted);text-align:center;line-height:1.5;margin:0}
-.status{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;font-size:15px;line-height:1.45}
+
+/* 하단 상태 + 설정 */
+.bottom{position:absolute;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;align-items:center;
+gap:8px;padding:0 18px calc(env(safe-area-inset-bottom) + 14px);text-align:center}
+.status{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;line-height:1.45;
+text-shadow:0 1px 10px rgba(0,0,0,.75)}
+.status:empty{display:none}
 .status .big{font-size:24px;font-weight:800;letter-spacing:-.01em}
 .status.ok .big{color:var(--ok)}
 .status.err{color:var(--err)}
 .status.err .big{font-size:17px}
 .status .time{font-size:14px;color:#c7d4e8;font-variant-numeric:tabular-nums}
-.hint{margin:0;font-size:13px;line-height:1.5;color:#fbbf24;text-align:center;max-width:330px}
-.hint[hidden],.cfg[hidden]{display:none}
-footer{display:flex;flex-direction:column;align-items:center;gap:10px}
-.cfg-btn{background:transparent;border:1px solid rgba(139,155,180,.32);color:var(--muted);border-radius:999px;padding:9px 16px;font-size:13px;cursor:pointer}
-.cfg{width:min(100%,380px);background:rgba(15,23,42,.85);border:1px solid rgba(100,116,139,.3);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.sub{margin:0;font-size:13px;color:var(--muted);line-height:1.5;max-width:340px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.hint{margin:0;font-size:13px;line-height:1.5;color:#fbbf24;max-width:330px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.hint[hidden],.cfg[hidden],.nav-open[hidden]{display:none}
+.nav-open{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:999px;
+background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.5);color:#6ee7b7;font-size:14px;font-weight:700;text-decoration:none}
+.cfg-btn{background:rgba(7,11,20,.5);border:1px solid rgba(139,155,180,.34);color:#9fb2cf;border-radius:999px;
+padding:9px 16px;font-size:13px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cfg{width:min(100%,380px);background:rgba(12,18,32,.95);border:1px solid rgba(100,116,139,.32);border-radius:16px;
+padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;max-height:56vh;overflow:auto}
 .cfg label{font-size:12px;color:#9fb2cf}
-.cfg input,.cfg select{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);padding:11px 12px;font-size:14px;outline:none}
+.cfg input,.cfg select{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);
+padding:11px 12px;font-size:14px;outline:none}
 .cfg input:focus,.cfg select:focus{border-color:#60a5fa}
-.nav-open{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;padding:10px 18px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#6ee7b7;font-size:14px;font-weight:700;text-decoration:none}
-.nav-open[hidden]{display:none}
 .cfg .save{background:#1d4ed8;border:0;color:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
 .cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
 .cfg-msg.err{color:var(--err)}
-@media (prefers-reduced-motion:reduce){.go::before,.go.sending .go-label{animation:none}}
+@media (prefers-reduced-motion:reduce){
+  .dot::before,.dot::after{animation:none;opacity:0}
+  .go.sending .touch-label{animation:none}
+  .depart,.touch{transition:none}
+}
 </style>
 </head>
 <body>
+<div class="stage" aria-hidden="true">
+  <img id="hero" class="hero" src="start_hero.webp" alt="" width="756" height="1344" decoding="async" fetchpriority="high">
+  <video id="departVid" class="depart" muted playsinline webkit-playsinline preload="auto" poster="start_hero.webp" disablepictureinpicture>
+    <source src="start_depart.mp4" type="video/mp4">
+  </video>
+  <div class="shade"></div>
+</div>
 <header class="top"><span class="brand">TEPILOT</span></header>
-<main>
-  <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
-    <span id="goLabel" class="go-label">운전을<br>시작합니다</span>
-  </button>
+
+<button id="go" class="go" type="button" aria-label="운전을 시작합니다">
+  <span id="touch" class="touch">
+    <span class="dot"></span>
+    <span id="goLabel" class="touch-label">운전을 시작합니다</span>
+  </span>
+</button>
+
+<div class="bottom">
   <div id="status" class="status" role="status" aria-live="polite"></div>
   <a id="navOpen" class="nav-open" href="#" hidden></a>
   <p id="hint" class="hint" hidden></p>
   <p id="sub" class="sub">탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 내비 앱을 열어요.</p>
-  <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
-</main>
-<footer>
-  <button id="cfgBtn" class="cfg-btn" type="button" aria-expanded="false" aria-controls="cfg">⚙ 설정</button>
   <div id="cfg" class="cfg" hidden>
     <label for="apiIn">Apps Script 주소 (/exec)</label>
     <input id="apiIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
@@ -92,7 +131,9 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
     <button id="save" class="save" type="button">저장</button>
     <div id="cfgMsg" class="cfg-msg" role="status"></div>
   </div>
-</footer>
+  <button id="cfgBtn" class="cfg-btn" type="button" aria-expanded="false" aria-controls="cfg">⚙ 설정</button>
+  <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
+</div>
 <script>
 (function () {
   'use strict';
@@ -100,7 +141,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
   var LS_API = 'tepilot_api';
   var LS_K = 'tepilot_start_k';
   var LS_NAV = 'tepilot_start_nav';
-  var DEF_LABEL = '운전을<br>시작합니다';
+  var DEF_LABEL = '운전을 시작합니다';
   var NAV_APPS = {
     naver: {
       name: '네이버지도',
@@ -155,7 +196,11 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
       : '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
   }
 
+  var goBtn = $('go');
+  var navLaunched = false;
   function launchNav() {
+    if (navLaunched) return;
+    navLaunched = true;
     var info = NAV_APPS[navApp];
     var href = getNavUrl(navApp);
     var link = $('navOpen');
@@ -166,6 +211,75 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
     setTimeout(function () {
       try { location.href = href; } catch (e) {}
     }, 350);
+  }
+
+  /* ── 히어로 위 터치 포인트(열린 운전석 문 위치) 배치 ── */
+  var HERO_W = 756, HERO_H = 1344, DOOR_U = 0.705, DOOR_V = 0.49;
+  function placeTouch() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var scale = Math.max(w / HERO_W, h / HERO_H);
+    var dw = HERO_W * scale, dh = HERO_H * scale;
+    var ox = (w - dw) / 2, oy = (h - dh) / 2;
+    var t = $('touch');
+    t.style.left = Math.round(ox + DOOR_U * dw) + 'px';
+    t.style.top = Math.round(oy + DOOR_V * dh) + 'px';
+  }
+  placeTouch();
+  window.addEventListener('resize', placeTouch);
+  window.addEventListener('orientationchange', placeTouch);
+
+  /* ── 출발 전환 영상 ── */
+  var vid = $('departVid');
+  var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduced() { return !!(mqReduce && mqReduce.matches); }
+  var videoState = 'idle'; /* idle | requested | playing | ended | failed | skipped */
+  var navPending = false;
+  var navSafetyTimer = 0;
+
+  function videoShow() {
+    if (videoState === 'requested' || videoState === 'playing') {
+      videoState = 'playing';
+      vid.classList.add('show');
+    }
+  }
+  function videoFail() {
+    if (videoState !== 'requested' && videoState !== 'playing') return;
+    videoState = 'failed';
+    vid.classList.remove('show');
+    settleVideo();
+  }
+  function settleVideo() {
+    if (navPending && !navLaunched) {
+      navPending = false;
+      clearTimeout(navSafetyTimer);
+      launchNav();
+    }
+  }
+  vid.addEventListener('playing', videoShow);
+  vid.addEventListener('ended', function () { if (videoState === 'playing') { videoState = 'ended'; settleVideo(); } });
+  vid.addEventListener('error', videoFail);
+  var vidSrc = vid.querySelector('source');
+  if (vidSrc) vidSrc.addEventListener('error', videoFail);
+
+  function startVideo() {
+    if (reduced()) { videoState = 'skipped'; return; }
+    videoState = 'requested';
+    document.body.classList.add('departing');
+    try { vid.currentTime = 0; } catch (e) {}
+    var p = null;
+    try { p = vid.play(); } catch (e) { videoFail(); return; }
+    if (p && typeof p.then === 'function') { p.catch(function () { videoFail(); }); }
+    /* 로드가 늦어 2.5초 안에 시작하지 못하면 영상 때문에 출발이 늦어지지 않게 넘어간다 */
+    setTimeout(function () { if (videoState === 'requested') videoFail(); }, 2500);
+  }
+  function revertVideo() {
+    clearTimeout(navSafetyTimer);
+    navPending = false;
+    try { vid.pause(); } catch (e) {}
+    vid.classList.remove('show');
+    document.body.classList.remove('departing');
+    videoState = 'idle';
+    try { vid.currentTime = 0; } catch (e) {}
   }
 
   var sending = false;
@@ -199,6 +313,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 
   function openCfg(open) {
     $('cfg').hidden = !open;
+    document.body.classList.toggle('cfg-open', !!open);
     $('cfgBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) { $('apiIn').value = api || ''; $('kIn').value = key || ''; $('navIn').value = navApp; }
   }
@@ -220,12 +335,12 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 
   function setBusy(b) {
     sending = b;
-    var btn = $('go');
+    var btn = goBtn;
     btn.disabled = b;
     btn.classList.toggle('sending', b);
     btn.setAttribute('aria-busy', b ? 'true' : 'false');
     btn.setAttribute('aria-label', b ? '전송 중' : '운전을 시작합니다');
-    $('goLabel').innerHTML = b ? '전송 중…' : DEF_LABEL;
+    $('goLabel').textContent = b ? '전송 중…' : DEF_LABEL;
   }
 
   function saveConfig() {
@@ -245,7 +360,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
   }
 
   function send() {
-    if (sending) return;
+    if (sending || navLaunched) return;
     var e = apiError(api);
     if (e || !key) {
       setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
@@ -310,7 +425,11 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
       if (done) return;
       done = true; cleanup();
       setBusy(false);
-      if (errMsg) { setStatus('err', '전송하지 못했어요.', errMsg); return; }
+      if (errMsg) {
+        setStatus('err', '전송하지 못했어요.', errMsg);
+        revertVideo();
+        return;
+      }
       if (res && res.ok && res.sent) {
         var t = fmtAt(res.at);
         var info = NAV_APPS[navApp];
@@ -318,14 +437,25 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
         var small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt;
         if (info && info.name) small += ' · ' + info.name + ' 여는 중…';
         setStatus('ok', '전송 완료!', small);
-        launchNav();
-        var btn = $('go');
-        btn.disabled = true;
-        setTimeout(function () { if (!sending) btn.disabled = false; }, 1800);
+        document.body.classList.add('departing');
+        goBtn.disabled = true;
+        goBtn.setAttribute('aria-busy', 'false');
+        goBtn.setAttribute('aria-label', '전송 완료');
+        if (videoState === 'ended' || videoState === 'failed' || videoState === 'skipped' || videoState === 'idle') {
+          launchNav();
+        } else {
+          /* 영상이 끝나면(또는 실패하면) 내비 앱 실행. 영상이 멈춘 채 남으면 6초 안전장치 */
+          navPending = true;
+          navSafetyTimer = setTimeout(function () {
+            if (navPending) { navPending = false; launchNav(); }
+          }, 6000);
+        }
       } else if (res && res.error === 'unauthorized') {
         setStatus('err', '인증 키가 올바르지 않아요.', '⚙ 설정에서 키를 확인해 주세요.');
+        revertVideo();
       } else {
         setStatus('err', '전송에 실패했어요.', res && res.error ? String(res.error) : '잠시 후 다시 시도해 주세요.');
+        revertVideo();
       }
     }
     window[cb] = function (data) { finish(data, null); };
@@ -337,7 +467,17 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
     document.head.appendChild(sc);
   }
 
-  $('go').addEventListener('click', send);
+  goBtn.addEventListener('click', function () {
+    if (sending || navLaunched) return;
+    var e = apiError(api);
+    if (e || !key) {
+      setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
+      openCfg(true);
+      return;
+    }
+    startVideo();
+    send();
+  });
   $('cfgBtn').addEventListener('click', function () { openCfg($('cfg').hidden); });
   $('save').addEventListener('click', saveConfig);
   ['apiIn', 'kIn'].forEach(function (id) {
