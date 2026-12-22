@@ -185,7 +185,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v038</div>
+    <div id="verBadge">v039</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 평면</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 입체</button>
@@ -1119,7 +1119,7 @@ function draw2D(u) {
     // 재생 중에만 차량을 추적합니다. 재생이 끝나 전체 경로로 복귀 중이거나
     // 도착점(u>=1)에 도달한 뒤에는 절대 setView로 도착점을 끌어당기지 않습니다.
     if (state.track && !state.returning && (state.playing || (u > 0 && u < 1)) && !state.zooming) {
-      state.map.setView(st.pt, followZoom2D() + stopZoomBoost(st.local), { animate: false });
+      state.map.setView(st.pt, followZoom2D(), { animate: false });
     }
   }
   updateLabelVisibility2D(u, false);
@@ -1269,7 +1269,7 @@ function ex2FrameAt(snap, t) {
               snap.fitC[1] + (startLL[1] - snap.fitC[1]) * k];
     zoom = snap.fitZ + (snap.followZ - snap.fitZ) * k;
   } else if (t < outroZoomStart) {
-    center = pos.pt; zoom = snap.followZ + stopZoomBoost(pos.local);
+    center = pos.pt; zoom = snap.followZ;
   } else if (t < outroZoomStart + EX2.OUTRO_ZOOM) {
     const k = ex2Ease((t - outroZoomStart) / EX2.OUTRO_ZOOM);
     center = [endLL[0] + (snap.fitC[0] - endLL[0]) * k,
