@@ -273,7 +273,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v103</div>
+    <div id="verBadge">v104</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2459,6 +2459,9 @@ function setMode(mode, opts = {}) {
       postTo3D({ type: 'tepilot:resize' });
       postTo3D({ type: 'tepilot:setDuration', sec: state.dur });
       // 공통 타임바 위치를 입체에도 그대로 이어받습니다.
+      state.pendingScrub3 = { ratio: state.p, until: performance.now() + 3000 };
+      $('rg2').value = String(Math.round(state.p * 1000));
+      if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(state.p * state.dur) + ' / ' + fmtYtSec(state.dur);
       postTo3D({ type: 'tepilot:scrub', ratio: state.p });
     }
   } else {
@@ -2521,7 +2524,7 @@ function initPinch3D() {
   const el = $('pinchLayer');
   if (!el) return;
   const pts = new Map();
-  let startDist = 0, startZa = 0, startFa = 0;
+  let startDist = 0, startZa = 0, startFa = 0, startPa = 0;
   const dist = () => {
     const [a, b] = [...pts.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -2533,6 +2536,7 @@ function initPinch3D() {
       startDist = dist();
       startZa = state.zoomAdj3 ?? 0;
       startFa = state.fitAdj3 ?? 0;
+      startPa = state.pinchAdj3 ?? 0;
     }
   });
   el.addEventListener('pointermove', e => {
@@ -2542,8 +2546,9 @@ function initPinch3D() {
     const delta = Math.log2(dist() / startDist);
     state.zoomAdj3 = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, startZa + delta));
     state.fitAdj3 = Math.max(FIT_MIN, Math.min(FIT_MAX, startFa + delta));
+    state.pinchAdj3 = Math.max(-3, Math.min(4, startPa + delta));
     syncZoomSliders();
-    postTo3D({ type: 'tepilot:setZoom', zoomAdj: state.zoomAdj3, fitAdj: state.fitAdj3 });
+    postTo3D({ type: 'tepilot:setZoom', zoomAdj: state.zoomAdj3, fitAdj: state.fitAdj3, pinchAdj: state.pinchAdj3 });
   });
   const end = e => { pts.delete(e.pointerId); if (pts.size < 2) startDist = 0; };
   el.addEventListener('pointerup', end);
@@ -4871,6 +4876,7 @@ function drawML() {
   const st = PURE.stateAt(J, tl, state.t);
   let cam = PURE.cameraAt(J, tl, st, state.views, vW, vH,
                             { pxScale: 0.5, zoomOffset: -1 });
+  if (state.pinchAdj) cam = { ...cam, zoom: cam.zoom + state.pinchAdj };
   if (state.track === false && !state.exporting) {
     if (!state.frozenCam) state.frozenCam = cam;
     cam = state.frozenCam;
@@ -4930,7 +4936,7 @@ function waitMapIdle(timeoutMs = 1500) {
     setTimeout(finish, timeoutMs);
   });
 }
-async function preloadMap(onProgress, steps = 40) {
+async function preloadMap(onProgress, steps = 12) {
   if (!state.journey || !mlReady()) return;
   const keepT = state.t;
   cv.style.opacity = '0'; // 타일 프리로드 스윕이 화면에 보이지 않게
@@ -4939,7 +4945,7 @@ async function preloadMap(onProgress, steps = 40) {
   for (let i = 0; i <= steps; i++) {
     state.t = state.timeline.duration * i / steps;
     drawML();
-    await waitMapIdle(900);
+    await waitMapIdle(250);
     onProgress?.(i / steps);
   }
   state.t = keepT;
@@ -5619,6 +5625,7 @@ function embedOnMessage(ev) {
     case 'tepilot:setZoom': {
       if (d.zoomAdj != null) embedSetZoomAdj(d.zoomAdj);
       if (d.fitAdj != null) embedSetFitAdj(d.fitAdj);
+      if (d.pinchAdj != null) state.pinchAdj = Math.max(-3, Math.min(4, +d.pinchAdj || 0));
       rebuildTimeline(); draw(); embedPostState(true);
       break;
     }
