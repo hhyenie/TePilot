@@ -151,7 +151,7 @@
     color:#0f172a;padding:4px 2px;cursor:pointer;text-align:left}
   .summaryBtn .chev{display:none}
   .details2{padding:0 2px;overflow:hidden;max-height:0;opacity:0;
-    transition:max-height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
+    transition:max-height .28s cubic-bezier(.22,1,.36,1),height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
   .details2.open{opacity:1;padding:2px 2px 4px}
   .details2.dragging{transition:none!important}
   .metaRow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}
@@ -278,7 +278,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v151</div>
+    <div id="verBadge">v152</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2942,6 +2942,7 @@ function bindUI() {
     if ($('sheetHandle')) $('sheetHandle').setAttribute('aria-expanded', exp);
     if (sheetStage === 0) {
       d2.classList.remove('open');
+      d2.style.height = '0px';
       d2.style.maxHeight = '0px';
       d2.style.opacity = '0';
       if (setD2) setD2.hidden = true;
@@ -2950,7 +2951,7 @@ function bindUI() {
       const targetH = sheetStage === 1 ? midH : fullH;
       if (setD2) setD2.hidden = (sheetStage === 1);
       d2.classList.add('open');
-      requestAnimationFrame(() => { d2.style.maxHeight = targetH + 'px'; d2.style.opacity = '1'; });
+      requestAnimationFrame(() => { d2.style.maxHeight = 'none'; d2.style.height = targetH + 'px'; d2.style.opacity = '1'; });
     }
     if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
   };
@@ -2988,7 +2989,7 @@ function bindUI() {
       if (panelEl) { panelEl.style.transform = ''; panelEl.style.opacity = ''; }
       const h = Math.max(0, Math.min(fullH, startH - lastDy));
       const morphRatio = fullH > 0 ? Math.min(1, h / fullH) : 0;
-      d2.style.maxHeight = h.toFixed(1) + 'px';
+      d2.style.maxHeight = 'none'; d2.style.height = h.toFixed(1) + 'px';
       d2.style.opacity = String(Math.min(1, morphRatio * 1.15).toFixed(3));
       d2.classList.toggle('open', h > 8);
       applyPanelMorph(morphRatio);
