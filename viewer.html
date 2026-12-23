@@ -335,14 +335,14 @@
       <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
     </div>
     <div class="topRight">
-      <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis menuDots" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x menuX" aria-hidden="true" hidden><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis menuDots" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x menuX" aria-hidden="true" style="display:none"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
         <div class="stepRow"><span class="stepLabel">주행 줌</span><button class="stepBtn" type="button" data-step="za2:-1" aria-label="주행 줌 감소">−</button><button class="stepVal" id="zv2" type="button" title="자동값으로 초기화">12.0</button><button class="stepBtn" type="button" data-step="za2:1" aria-label="주행 줌 증가">+</button><input id="za2" type="range" min="70" max="180" step="1" value="120" hidden></div>
         <div class="stepRow"><span class="stepLabel">경로 줌</span><button class="stepBtn" type="button" data-step="fa2:-1" aria-label="경로 줌 감소">−</button><button class="stepVal" id="fv2" type="button" title="자동값으로 초기화">기본</button><button class="stepBtn" type="button" data-step="fa2:1" aria-label="경로 줌 증가">+</button><input id="fa2" type="range" min="-15" max="15" step="1" value="0" hidden></div>
         <div class="stepRow"><span class="stepLabel">차 크기</span><button class="stepBtn" type="button" data-step="cs2:-5" aria-label="차 크기 감소">−</button><button class="stepVal" id="cv2" type="button" title="100%로 초기화">100%</button><button class="stepBtn" type="button" data-step="cs2:5" aria-label="차 크기 증가">+</button><input id="cs2" type="range" min="50" max="160" step="5" value="100" hidden></div>
-        <div class="topMenuVer">Version 212</div>
+        <div class="topMenuVer">Version 213</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -409,7 +409,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v212</div>
+        <div class="ldVer">v213</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -3385,8 +3385,8 @@ function bindUI() {
     topMenuEl.hidden = !open;
     menuTopEl.setAttribute('aria-expanded', open ? 'true' : 'false');
     const dots = menuTopEl.querySelector('.menuDots'), xIcon = menuTopEl.querySelector('.menuX');
-    if (dots) dots.hidden = open;
-    if (xIcon) xIcon.hidden = !open;
+    if (dots) dots.style.display = open ? 'none' : '';
+    if (xIcon) xIcon.style.display = open ? '' : 'none';
   };
   if (menuTopEl) menuTopEl.addEventListener('click', () => setTopMenu(topMenuEl.hidden));
   // 툴팁은 X 버튼으로만 닫힌다 (밖을 눌러도 닫히지 않음)
