@@ -309,7 +309,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v171</div>
+    <div id="verBadge">v172</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -1520,7 +1520,7 @@ function renderYtChapters2() {
     btn.type = 'button';
     btn.className = 'ytCh';
     btn.dataset.idx = String(i);
-    const label = (t.st ? t.st + ' ' : '') + (stopName2(t, 'from') || '출발') + ' → ' + (stopName2(t, 'to') || '도착');
+    const label = (stopName2(t, 'from') || '출발') + ' → ' + (stopName2(t, 'to') || '도착');
     const sub = [(t.st && t.et) ? (t.st + ' – ' + t.et) : '', (t.d != null && isFinite(t.d)) ? (t.d + '분') : ''].filter(Boolean).join(' · ');
     const fsdPct = (t.fsdKm != null && isFinite(t.fsdKm) && t.displayKm > 0)
       ? Math.max(0, Math.min(100, Math.round(t.fsdKm / t.displayKm * 100))) : null;
