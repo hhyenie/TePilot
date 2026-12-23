@@ -150,12 +150,12 @@
   .battSeg.on.low{background:#ef4444}
   .battSeg.used{background:#94a3b8}
   .battSeg.gain{background:#3b82f6}
-  .battArrow{position:absolute;right:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #1e293b;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
+  .battArrow{position:absolute;left:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #1e293b;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battTxt{text-align:center;font-size:14px;font-weight:800;color:#000;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
   .battTxt span{color:#94a3b8;font-weight:700}
   .battTxt .battBoth{font-size:14px;letter-spacing:-1px;color:#000}
   .battTxt .battFlow{font-size:14px;letter-spacing:-1px;color:#000}
-  .battTxt .battFirst{color:#ea580c}
+  .battTxt .battLast{color:#ea580c}
   .battTxt.long{font-size:12.5px;letter-spacing:-1px}
   .battTxt.long .battFlow{font-size:12.5px}
   #fsdSide .tpmsTitle,#fsdSide .fsdKmTxt{width:112px}
@@ -199,9 +199,9 @@
   .chargeChip{display:inline-flex;width:16px;height:16px;border-radius:50%;background:#dc2626;border:1px solid #fff;align-items:center;justify-content:center;box-sizing:border-box}
   .chargeMark{width:22px;height:22px;border-radius:50%;background:#dc2626;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
   .battAmt{position:absolute;width:44px;font-size:14px;font-weight:800;line-height:1;pointer-events:none;z-index:2;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
-  .battChargeAmt{left:-48px;text-align:right;color:#ea580c}
-  .battUsedAmt{right:-48px;text-align:left;color:#475569}
-  .battChargeMark{position:absolute;left:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #ea580c;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
+  .battChargeAmt{right:-48px;text-align:left;color:#ea580c}
+  .battUsedAmt{left:-48px;text-align:right;color:#475569}
+  .battChargeMark{position:absolute;right:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #ea580c;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
   /* 패널 상단 바텀시트 드래그 핸들 */
@@ -396,7 +396,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 280</div>
+        <div class="topMenuVer">Version 281</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1263,7 +1263,7 @@ function build2DLayers() {
     const driven = L.polyline([], { color: '#1d4ed8', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
     const chargeBefore = idx > 0 && chargeDelta(sel[idx - 1], t) > 0;
     const chargeAfter = idx < sel.length - 1 && chargeDelta(t, sel[idx + 1]) > 0;
-    const boltAtStart = sel.length === 1 && state.trips.indexOf(t) > 0 && chargeDelta(state.trips[state.trips.indexOf(t) - 1], t) > 0;
+    const boltAtEnd = sel.length === 1 && state.trips.indexOf(t) < state.trips.length - 1 && chargeDelta(t, state.trips[state.trips.indexOf(t) + 1]) > 0;
     const boltMarker = ll => L.marker(ll, {
       icon: L.divIcon({
         className: 'charge-ic',
@@ -1272,10 +1272,9 @@ function build2DLayers() {
       }),
       interactive: false, keyboard: false, zIndexOffset: 400
     }).addTo(map);
-    const start = boltAtStart ? boltMarker(t.points[0])
-      : chargeBefore ? null
+    const start = chargeBefore ? null
       : L.circleMarker(t.points[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(map);
-    const end = chargeAfter
+    const end = (chargeAfter || boltAtEnd)
       ? boltMarker(t.points[t.points.length - 1])
       : L.circleMarker(t.points[t.points.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map);
     state.layers.push({ trip: t, full, driven, start, end });
@@ -2026,10 +2025,10 @@ function ex2DrawRoute(snap, frame) {
   snap.trips.forEach((t, idx) => {
     const chargeBefore = idx > 0 && chargeDelta(snap.trips[idx - 1], t) > 0;
     const chargeAfter = idx < snap.trips.length - 1 && chargeDelta(t, snap.trips[idx + 1]) > 0;
-    const boltAtStart = snap.trips.length === 1 && state.trips.indexOf(t) > 0 && chargeDelta(state.trips[state.trips.indexOf(t) - 1], t) > 0;
+    const boltAtEnd = snap.trips.length === 1 && state.trips.indexOf(t) < state.trips.length - 1 && chargeDelta(t, state.trips[state.trips.indexOf(t) + 1]) > 0;
     const marks = [];
-    if (!chargeBefore && !boltAtStart) marks.push([t.points[0], '#16a34a']);
-    if (!chargeAfter) marks.push([t.points[t.points.length - 1], '#dc2626']);
+    if (!chargeBefore) marks.push([t.points[0], '#16a34a']);
+    if (!chargeAfter && !boltAtEnd) marks.push([t.points[t.points.length - 1], '#dc2626']);
     marks.forEach(([ll, color]) => {
       const q = ex2.map.latLngToContainerPoint(ll);
       ctx.save();
@@ -2038,8 +2037,8 @@ function ex2DrawRoute(snap, frame) {
       ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.restore();
     });
-    if (chargeAfter || boltAtStart) {
-      const q = ex2.map.latLngToContainerPoint(boltAtStart ? t.points[0] : t.points[t.points.length - 1]);
+    if (chargeAfter || boltAtEnd) {
+      const q = ex2.map.latLngToContainerPoint(t.points[t.points.length - 1]);
       ctx.save();
       ctx.beginPath(); ctx.arc(q.x, q.y, 11 * s, 0, Math.PI * 2);
       ctx.fillStyle = '#dc2626'; ctx.fill();
@@ -2313,10 +2312,10 @@ function renderChips() {
     state.selectedIds = null; refreshSelection();
   });
   state.trips.forEach((t, i) => {
-    const chargedBefore = i > 0 && chargeDelta(state.trips[i - 1], t) > 0;
+    const chargedAfter = i < state.trips.length - 1 && chargeDelta(t, state.trips[i + 1]) > 0;
     const label = shortPlace(t.ba || t.b, 8) || '도착';
     const active = !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
-    add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); }, chargedBefore);
+    add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); }, chargedAfter);
   });
   const onChip = box.querySelector('.chip.on');
   if (onChip) requestAnimationFrame(() => {
@@ -2450,16 +2449,16 @@ function renderBatt(sel) {
   // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
   let charged = end - start + used;
   let chargeArrow = null;
-  // 단일 구간 선택이고 출발 전에 충전이 있었으면, 시작은 출발 잔량 그대로 두고
-  // 왼편 주황 > 표시로 충전 시작 지점(이전 종료 잔량)만 보여준다
+  // 단일 구간 선택이고 도착 후에 충전이 있으면, 오른편 주황 표시로
+  // 도착 잔량에서 충전 후 잔량까지 보여준다
   if (sel.length === 1 && trips[0] === sel[0]) {
     const idx = state.trips.indexOf(sel[0]);
-    const prev = idx > 0 ? state.trips[idx - 1] : null;
-    const delta = chargeDelta(prev, sel[0]);
+    const next = idx >= 0 && idx < state.trips.length - 1 ? state.trips[idx + 1] : null;
+    const delta = chargeDelta(sel[0], next);
     if (delta > 0) {
       used = Number(sel[0].sb) - Number(sel[0].eb);
       charged = delta;
-      chargeArrow = { from: Number(prev.eb), to: Number(sel[0].sb) };
+      chargeArrow = { from: Number(sel[0].eb), to: Number(next.sb) };
     }
   } else if (sel.length > 1) {
     // 전체 선택: 첫 충전 지점에 표시하고 충전량은 전체 순충전량
@@ -2486,9 +2485,16 @@ function renderBatt(sel) {
   for (let i = 0; i < 10; i++) {
     const center = i * 10 + 5;
     const seg = segsEl.children[i];
-    seg.className = 'battSeg'
-      + (center <= lo ? ' on' + (i < 2 ? ' low' : '')
-        : center <= hi ? (end > start ? ' gain' : ' used') : '');
+    if (chargeArrow && !chargeArrow.whole) {
+      seg.className = 'battSeg'
+        + (center <= end ? ' on' + (i < 2 ? ' low' : '')
+          : center <= start ? ' used'
+          : center <= chargeArrow.to ? ' gain' : '');
+    } else {
+      seg.className = 'battSeg'
+        + (center <= lo ? ' on' + (i < 2 ? ' low' : '')
+          : center <= hi ? (end > start ? ' gain' : ' used') : '');
+    }
   }
   const startC = Math.max(0, Math.min(100, start));
   $('battArrow').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 5px)';
@@ -2500,7 +2506,7 @@ function renderBatt(sel) {
       ca.style.bottom = 'calc(2px + (100% - 4px) * ' + (fromC / 100) + ' - 5px)';
     } else ca.hidden = true;
   }
-  // 왼쪽 표시 위에는 충전량, 오른쪽 표시 아래에는 소모량 (전체·단일 칩 공통)
+  // 왼쪽 시작 표시 아래에는 소모량, 오른쪽 충전 표시 위에는 충전량 (전체·단일 칩 공통)
   const camt = $('battChargeAmt'), uamt = $('battUsedAmt');
   if (camt && uamt) {
     if (chargeArrow && chargedR >= 1) {
@@ -2513,13 +2519,13 @@ function renderBatt(sel) {
     uamt.textContent = (used >= 0 ? '-' : '+') + Math.abs(Math.round(used));
     uamt.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 21px)';
   }
-  // 충전 포함 구간은 처음(충전 전) → 충전 후(출발) → 소모 후(도착) 세 단계로 표시
+  // 충전 포함 구간은 시작 → 도착 → 충전 후(주황) 세 단계로 표시
   const battPlain = (chargeArrow && !chargeArrow.whole)
-    ? Math.round(chargeArrow.from) + '→' + Math.round(chargeArrow.to) + '→' + Math.round(end) + '%'
+    ? Math.round(start) + '→' + Math.round(end) + '→' + Math.round(chargeArrow.to) + '%'
     : Math.round(start) + '→' + Math.round(end) + '%';
   $('battTxt').classList.toggle('long', battPlain.length > 10);
   $('battTxt').innerHTML = (chargeArrow && !chargeArrow.whole
-    ? '<span class="battFlow"><span class="battFirst">' + Math.round(chargeArrow.from) + '</span><span>→</span>' + Math.round(chargeArrow.to) + '<span>→</span>' + Math.round(end) + '%</span>'
+    ? '<span class="battFlow">' + Math.round(start) + '<span>→</span>' + Math.round(end) + '<span>→</span><span class="battLast">' + Math.round(chargeArrow.to) + '</span>%</span>'
     : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
   return true;
 }
