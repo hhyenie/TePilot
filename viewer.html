@@ -353,7 +353,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 218</div>
+        <div class="topMenuVer">Version 219</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -420,7 +420,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v218</div>
+        <div class="ldVer">v219</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -1477,7 +1477,7 @@ function initView2D() {
   $('rg2').value = '0';
   const ytRowInit = $('ytProgRow2');
   if (ytRowInit) ytRowInit.style.setProperty('--yt-pct', '0%');
-  if ($('ytTime2')) $('ytTime2').textContent = '0:00 / ' + fmtYtSec(Number(state.dur) || 10);
+  if ($('ytTime2')) $('ytTime2').textContent = '00:00 / ' + fmtYtSec(Number(state.dur) || 10);
   if ($('ytChapNow2')) $('ytChapNow2').textContent = '';
   clearAutoHide2D();
   state.returning = false;
