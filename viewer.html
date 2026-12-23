@@ -272,9 +272,9 @@
     transition:color .2s ease,background .2s ease,border-color .2s ease,transform .18s ease,opacity .18s ease}
   #tr2.navFloat.avoidTop{opacity:0!important;transform:scale(.82)!important;pointer-events:none!important}
   #tr2.navFloat:active{transform:scale(.94)}
-  #tr2.navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transform:translate(-1px,1px)}
+  #tr2.navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   #tr2.navFloat.on{color:#2f6df6;border-color:#eceef1}
-  #tr2.navFloat.on svg{fill:#2f6df6;stroke:#2f6df6}
+  #tr2.navFloat.on svg{fill:none;stroke:#2f6df6}
   #tr2.navFloat[hidden]{display:none}
   /* 지도 터치 시 UI 숨김/표시 */
   #tabsRow,.topLeft,.topRight{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
@@ -312,7 +312,7 @@
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
-        <div class="topMenuVer">Version 196</div>
+        <div class="topMenuVer">Version 197</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -379,7 +379,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v196</div>
+        <div class="ldVer">v197</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -424,7 +424,7 @@
   </div>
 
   <div id="panel">
-    <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></button>
+    <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-fixed" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
     <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
     <div id="panelBody">
       <!-- 평면모드 패널 -->
