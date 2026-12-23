@@ -202,6 +202,7 @@
     display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 20px 14px;border-radius:24px;
     background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.08);
     box-shadow:0 12px 34px rgba(0,0,0,.32)}
+  .ldVer{position:absolute;top:10px;right:14px;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8;letter-spacing:.2px}
   .ldStage{position:relative;width:210px;height:88px;overflow:hidden}
   .ldCar{position:relative;width:186px;aspect-ratio:500/183;margin:4px auto 0;
     animation:ldCarBounce 1.15s ease-in-out infinite}
@@ -273,19 +274,11 @@
   #tr2.navFloat.on{color:#2f6df6;border-color:#eceef1}
   #tr2.navFloat.on svg{fill:#2f6df6;stroke:#2f6df6}
   #tr2.navFloat[hidden]{display:none}
-  /* 버전 배지: 추적 아이콘(#tr2)과 같은 40px 동그란 원형 버튼 모양 */
-  #verBadge{position:absolute;top:calc(100% - 215px);left:20px;z-index:1010;pointer-events:none;
-    width:40px;height:40px;padding:0;border-radius:50%;
-    display:inline-flex;align-items:center;justify-content:center;
-    background:#fff;color:#111;
-    font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2px;
-    border:1px solid #eceef1;box-shadow:0 1px 6px rgba(0,0,0,.12)}
   /* 지도 터치 시 UI 숨김/표시 */
-  #tabsRow,.topLeft,.topRight,#verBadge{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
-  #verBadge.avoidTop{opacity:0;transform:scale(.82)}
+  #tabsRow,.topLeft,.topRight{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
   body.uiHidden #tabsRow{opacity:0;transform:translate(-50%,-10px);pointer-events:none!important;visibility:hidden;
     transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
-  body.uiHidden .topLeft,body.uiHidden .topRight,body.uiHidden #verBadge{
+  body.uiHidden .topLeft,body.uiHidden .topRight{
     opacity:0;transform:translateY(-10px);pointer-events:none!important;visibility:hidden;
     transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
   body.uiHidden #panel{opacity:0;transform:translateY(14px);pointer-events:none!important;visibility:hidden;
@@ -305,7 +298,6 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v178</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -384,6 +376,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
+        <div class="ldVer">v179</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -2996,7 +2989,6 @@ function bindUI() {
     panelEl.style.bottom = `calc(${(8 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
     // 패널이 상단 버튼 가까이 올라가면 추적 아이콘(#tr2)과 버전 배지를 부드럽게 숨겨 겹침 방지
     if ($('tr2')) $('tr2').classList.toggle('avoidTop', ratio > 0.72);
-    if ($('verBadge')) $('verBadge').classList.toggle('avoidTop', ratio > 0.72);
   };
   const clearPanelMorph = () => {
     if (!panelEl) return;
@@ -3005,7 +2997,6 @@ function bindUI() {
     panelEl.style.borderRadius = '';
     panelEl.style.bottom = '';
     if ($('tr2')) $('tr2').classList.remove('avoidTop');
-    if ($('verBadge')) $('verBadge').classList.remove('avoidTop');
   };
   const measureSheetStops = () => {
     if (!d2) return { midH: 0, fullH: 0, maxPanelH: 0 };
@@ -3048,7 +3039,6 @@ function bindUI() {
       panelEl.classList.toggle('docked', sheetStage === 2);
       panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
       if ($('tr2')) $('tr2').classList.toggle('avoidTop', sheetStage === 2);
-      if ($('verBadge')) $('verBadge').classList.toggle('avoidTop', sheetStage === 2);
     }
     const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
@@ -3291,42 +3281,6 @@ function bindUI() {
     u.searchParams.set('v', String(Date.now()));
     location.replace(u.toString());
   });
-  // 버전 배지 위치 동기화: 하단 패널 위쪽 좌측, 추적 아이콘(#tr2)과 같은 높이의 반대쪽 끝.
-  // 모달 blur보다 위에 보여야 해서 패널 안에 넣지 않고 패널 위치를 따라간다.
-  const syncVerBadge = () => {
-    const badge = $('verBadge'), panel = $('panel'), tr = $('tr2'), area = $('mapArea');
-    if (!badge || !panel || !tr || !area) return;
-    const a = area.getBoundingClientRect(), pr = panel.getBoundingClientRect(), trr = tr.getBoundingClientRect();
-    badge.style.left = (pr.left - a.left + 10) + 'px';
-    badge.style.top = (trr.top - a.top + (trr.height - badge.offsetHeight) / 2) + 'px';
-    badge.style.opacity = (document.body.classList.contains('uiHidden') || badge.classList.contains('avoidTop'))
-      ? '' : (panel.style.opacity || '');
-  };
-  // 패널이 움직이는 동안(UI 숨김/복귀·확장 전환)에도 배지가 따라가도록
-  // 전환이 끝날 때까지 매 프레임 다시 맞춘다. 전환 시작 시점에만 맞추면
-  // 복귀 후 배지가 패널이 내려가 있던 만큼 아래에 남는다.
-  let verSyncUntil = 0, verSyncRaf = 0;
-  const scheduleVerSync = () => {
-    verSyncUntil = performance.now() + 650;
-    if (verSyncRaf) return;
-    const step = () => {
-      syncVerBadge();
-      if (performance.now() < verSyncUntil) verSyncRaf = requestAnimationFrame(step);
-      else verSyncRaf = 0;
-    };
-    verSyncRaf = requestAnimationFrame(step);
-  };
-  syncVerBadge();
-  scheduleVerSync();
-  if (window.ResizeObserver && $('panel')) new ResizeObserver(scheduleVerSync).observe($('panel'));
-  if (window.MutationObserver && $('panel')) {
-    new MutationObserver(scheduleVerSync).observe($('panel'), { attributes: true, attributeFilter: ['class', 'style'] });
-    new MutationObserver(scheduleVerSync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  }
-  if ($('panel')) $('panel').addEventListener('transitionend', syncVerBadge);
-  window.addEventListener('resize', scheduleVerSync);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleVerSync);
-
   $('exTop').addEventListener('click', () => {
     setTopMenu(false);
     if (state.mode === '2d' && state.exporting2d) { ex2.cancel = true; return; }
