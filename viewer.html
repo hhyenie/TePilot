@@ -371,7 +371,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 234</div>
+        <div class="topMenuVer">Version 235</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -438,7 +438,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v234</div>
+        <div class="ldVer">v235</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -3217,7 +3217,13 @@ function bindUI() {
     // midH: 슬라이더(#setDrawer2)를 뺀 챕터까지의 자연 높이 (최대 fullH의 65% 이하로 깔끔히 제한)
     if (setD2) setD2.hidden = true;
     const midNatural = Math.max(60, d2.scrollHeight);
-    const midH = Math.min(Math.round(fullH * 0.72), midNatural);
+    let midH = Math.min(Math.round(fullH * 0.72), midNatural);
+    // 복수 경로에서는 중간 단계를 전체 칩 기준으로 고정 (칩 전환 시 높이 변동 방지)
+    if (state.trips && state.trips.length > 1) {
+      const key = state.trips.length + '|' + (state.title || '');
+      if (!state.selectedIds) window.__midCache = { key, h: midH };
+      if (window.__midCache && window.__midCache.key === key) midH = Math.max(midH, window.__midCache.h);
+    }
     if (setD2) setD2.hidden = prevSetH;
     d2.style.height = prevH;
     d2.style.maxHeight = prevMax;
