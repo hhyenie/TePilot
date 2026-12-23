@@ -129,6 +129,16 @@
   .ytSkipBtn:active{transform:scale(.94)}
   .ytTime{font-size:12px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
+  .tpmsBox{margin:10px auto 2px;max-width:320px}
+  .tpmsBox[hidden]{display:none!important}
+  .tpmsTitle{text-align:center;font-size:12px;font-weight:800;color:#334155;margin-bottom:2px}
+  .tpmsGrid{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;column-gap:6px}
+  .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:150px;padding:14px 0;box-sizing:border-box}
+  .tpmsVal{font-size:15px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tpmsVal small{font-size:10px;font-weight:700;color:#94a3b8;margin-left:1px}
+  .tpmsVal.low{color:#d97706}.tpmsVal.crit{color:#dc2626}
+  .tpmsCol.l .tpmsVal{text-align:right}.tpmsCol.r .tpmsVal{text-align:left}
+  .tpmsCar{display:flex;justify-content:center}
   .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(15,23,42,.08)}
   .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid rgba(15,23,42,.06);
     border-radius:12px;padding:11px 8px;min-height:54px;background:transparent;color:#1e293b;font-size:13.5px;text-align:left;cursor:pointer}
@@ -319,7 +329,7 @@
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
-        <div class="topMenuVer">Version 201</div>
+        <div class="topMenuVer">Version 202</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -386,7 +396,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v201</div>
+        <div class="ldVer">v202</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -443,6 +453,23 @@
         <div id="details2" class="details2">
           <div class="route2" id="rt2"></div>
           <div class="stats2" id="st2"></div>
+          <div id="tpmsBox" class="tpmsBox" hidden>
+            <div class="tpmsTitle">타이어 공기압</div>
+            <div class="tpmsGrid">
+              <div class="tpmsCol l"><span class="tpmsVal" id="tpFL">-</span><span class="tpmsVal" id="tpRL">-</span></div>
+              <div class="tpmsCar"><svg width="86" height="168" viewBox="0 0 86 168" aria-hidden="true">
+                <rect x="6" y="26" width="12" height="30" rx="5" fill="#1e293b"/><rect x="68" y="26" width="12" height="30" rx="5" fill="#1e293b"/>
+                <rect x="6" y="112" width="12" height="30" rx="5" fill="#1e293b"/><rect x="68" y="112" width="12" height="30" rx="5" fill="#1e293b"/>
+                <path d="M43 4c13 0 22 7 24 20l2 34c.6 10 1 20 1 30s-.4 20-1 30l-2 26c-1.4 12-10 20-24 20s-22.6-8-24-20l-2-26c-.6-10-1-20-1-30s.4-20 1-30l2-34C21 11 30 4 43 4z" fill="#475569"/>
+                <path d="M43 10c10 0 17 5 19 15l1.6 27H22.4L24 25c2-10 9-15 19-15z" fill="#64748b"/>
+                <path d="M25 58h36l1.4 34H23.6z" fill="#334155"/>
+                <path d="M24 98h38l1.2 22H22.8z" fill="#64748b"/>
+                <rect x="30" y="12" width="26" height="5" rx="2.5" fill="#e2e8f0" opacity=".85"/>
+                <rect x="30" y="151" width="26" height="5" rx="2.5" fill="#fca5a5" opacity=".9"/>
+              </svg></div>
+              <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
+            </div>
+          </div>
           <div class="ytChapters" id="ytChapters2" hidden></div>
           <div id="setDrawer2" class="setDrawer" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(15,23,42,.08)">
             <div class="zRow">
@@ -735,7 +762,7 @@ function buildSampleTrips() {
     return {
       id: 'sample-' + (i + 1), dt: d.dt, st: d.st, et: d.et,
       a: d.a, b: d.b, aa: d.aa, ba: d.ba, k: km, d: d.d,
-      enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb
+      enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb, tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
     };
   });
 }
@@ -2226,11 +2253,57 @@ function fsdInfoForSelection(sel) {
   return { km: diff, exact: false, validCount: sel.length, totalCount: sel.length };
 }
 function clampPct(n) { return Math.max(0, Math.min(100, Math.round(n))); }
+
+/* 타이어 공기압: 운행 객체/raw 시트 필드에서 바퀴별 값을 찾습니다 */
+function tpmsOf(t) {
+  if (!t) return null;
+  const srcs = [t, t.raw].filter(o => o && typeof o === 'object');
+  const pats = {
+    FL: /(tpfl|tirefl|frontleft|leftfront|앞왼|앞좌|운전석앞)/,
+    FR: /(tpfr|tirefr|frontright|rightfront|앞오른|앞우|조수석앞)/,
+    RL: /(tprl|tirerl|rearleft|leftrear|뒤왼|뒤좌|운전석뒤)/,
+    RR: /(tprr|tirerr|rearright|rightrear|뒤오른|뒤우|조수석뒤)/
+  };
+  const out = {};
+  for (const src of srcs) {
+    for (const [k, v] of Object.entries(src)) {
+      const nk = String(k).toLowerCase().replace(/[\s_\-]/g, '');
+      if ((nk === 'tpms' || nk === 'tirepressure' || nk === '공기압') && v && typeof v === 'object') {
+        const sub = tpmsOf(v); if (sub) for (const p2 in sub) if (out[p2] == null) out[p2] = sub[p2];
+        continue;
+      }
+      const num = Number(String(v).replace(/[^0-9.\-]/g, ''));
+      if (!isFinite(num) || num <= 0) continue;
+      for (const [pos, re] of Object.entries(pats)) if (out[pos] == null && re.test(nk)) out[pos] = num;
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+function tpmsPsi(v) {
+  if (v == null) return null;
+  if (v < 10) return v * 14.5038;
+  if (v > 100) return v / 6.89476;
+  return v;
+}
+function renderTpms(sel) {
+  const box = $('tpmsBox'); if (!box) return;
+  let data = null;
+  for (let i = sel.length - 1; i >= 0; i--) { data = tpmsOf(sel[i]); if (data) break; }
+  if (!data) { box.hidden = true; return; }
+  box.hidden = false;
+  for (const pos of ['FL', 'FR', 'RL', 'RR']) {
+    const el = $('tp' + pos); if (!el) continue;
+    const psi = tpmsPsi(data[pos]);
+    if (psi == null) { el.textContent = '-'; el.className = 'tpmsVal'; continue; }
+    el.innerHTML = Math.round(psi) + '<small>psi</small>';
+    el.className = 'tpmsVal' + (psi < 36 ? ' crit' : psi < 40 ? ' low' : '');
+  }
+}
 function updateMeta() {
   const sel = selectedTrips();
   if (!sel.length) {
     $('tt2').textContent = '경로 없음'; $('tm2').textContent = '';
-    $('rt2').textContent = ''; $('st2').textContent = '';
+    $('rt2').textContent = ''; $('st2').textContent = ''; renderTpms([]);
     return;
   }
   const first = sel[0], last = sel[sel.length - 1];
@@ -2262,7 +2335,7 @@ function updateMeta() {
       stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
     if (state.selectedIds && t.dt && new Set(state.trips.map(tr => tr.dt).filter(Boolean)).size > 1) stats.push('📅 ' + t.dt);
-    $('st2').textContent = stats.join(' · ');
+    $('st2').textContent = stats.join(' · '); renderTpms(sel);
   } else {
     const baseTitle = (state.title && sel.length === state.trips.length)
       ? state.title
@@ -2297,7 +2370,7 @@ function updateMeta() {
       const lastFr = [...sel].reverse().find(tr => tr.fr != null && isFinite(tr.fr));
       if (lastFr) statParts.push('🤖 FSD 누적 사용률 ' + lastFr.fr + '%');
     }
-    $('st2').textContent = statParts.join(' · ');
+    $('st2').textContent = statParts.join(' · '); renderTpms(sel);
   }
 }
 
