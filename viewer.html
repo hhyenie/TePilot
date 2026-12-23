@@ -361,7 +361,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 222</div>
+        <div class="topMenuVer">Version 223</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -428,7 +428,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v222</div>
+        <div class="ldVer">v223</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -2383,10 +2383,7 @@ function updateMeta() {
     if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '%');
     const fsd1 = fsdInfoForSelection([t]);
     if (fsd1 != null) {
-      const pct1 = t.displayKm > 0 ? clampPct(fsd1.km / t.displayKm * 100) : 0;
-      const prefix1 = fsd1.exact ? '' : '≈';
-      stats.push('🤖 FSD ' + prefix1 + fsd1.km.toFixed(1) + 'km (' + pct1 + '%) · 직접 ' +
-        Math.max(0, t.displayKm - fsd1.km).toFixed(1) + 'km' + (t.fv ? ' · v' + t.fv : ''));
+      if (t.fv) stats.push('🤖 FSD v' + t.fv);
     } else if (t.fr != null && isFinite(t.fr)) {
       stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
@@ -2414,14 +2411,8 @@ function updateMeta() {
     }
     const fsd = fsdInfoForSelection(sel);
     if (fsd != null) {
-      const validKm = fsd.validCount < fsd.totalCount
-        ? sel.filter(tr => tr.fsdKm != null && isFinite(tr.fsdKm)).reduce((s, tr) => s + tr.displayKm, 0)
-        : state.totalKm2;
-      const pct = validKm > 0 ? clampPct(fsd.km / validKm * 100) : 0;
-      const prefix = fsd.exact ? '' : '≈';
-      const partialNote = fsd.validCount < fsd.totalCount ? (' · ' + fsd.validCount + '/' + fsd.totalCount + '건 기준') : '';
-      statParts.push('🤖 FSD ' + prefix + fsd.km.toFixed(1) + 'km (' + pct + '%) · 직접 ' +
-        Math.max(0, validKm - fsd.km).toFixed(1) + 'km' + partialNote);
+      // 게이지가 대신 보여주므로 통계 줄에는 부분 기준일 때만 안내
+      if (fsd.validCount < fsd.totalCount) statParts.push('🤖 FSD ' + fsd.validCount + '/' + fsd.totalCount + '건 기준');
     } else {
       const lastFr = [...sel].reverse().find(tr => tr.fr != null && isFinite(tr.fr));
       if (lastFr) statParts.push('🤖 FSD 누적 사용률 ' + lastFr.fr + '%');
