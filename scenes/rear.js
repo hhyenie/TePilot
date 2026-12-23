@@ -18,8 +18,10 @@ transform-origin:50% 45%;will-change:transform}
 .scene-rear .frame video,.scene-rear .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .scene-rear .lane-dashes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .6s ease .7s}
 .scene-rear.driving .lane-dashes{opacity:0}
-.scene-rear .blue-layer{clip-path:inset(100% 0 0 0);transition:clip-path .9s cubic-bezier(.22,.61,.36,1)}
-.scene-rear.blue-on .blue-layer{clip-path:inset(0 0 0 0)}
+.scene-rear .noblue{opacity:0;transition:opacity .5s ease .7s}
+.scene-rear.driving .noblue{opacity:1}
+.scene-rear .blue-layer{clip-path:polygon(33% 46%,67% 46%,67% 46%,33% 46%);transition:clip-path .9s cubic-bezier(.22,.61,.36,1)}
+.scene-rear.blue-on .blue-layer{clip-path:polygon(31% -2%,69% -2%,67% 46%,33% 46%)}
 .scene-rear .shade{position:absolute;inset:0;z-index:2;pointer-events:none;
 background:linear-gradient(to bottom,rgba(7,11,20,.66) 0%,rgba(7,11,20,0) 14%,rgba(7,11,20,0) 64%,rgba(7,11,20,.78) 90%,#070b14 100%)}
 .scene-rear .dot{position:absolute;left:50%;top:79%;width:16px;height:16px;transform:translate(-50%,-50%);z-index:6;
@@ -48,8 +50,8 @@ const HTML = `
       <img class="poster" alt="" width="480" height="760" decoding="async" fetchpriority="high">
       <video class="noblue" muted playsinline webkit-playsinline preload="auto" loop disablepictureinpicture></video>
       <svg class="lane-dashes" viewBox="0 0 960 1520" preserveAspectRatio="none" aria-hidden="true">
-        <defs><filter id="rearDashBlur" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation="3.4"/></filter></defs>
-        <g stroke="#e9edf4" stroke-width="19" stroke-linecap="round" stroke-dasharray="130 164" opacity=".55" filter="url(#rearDashBlur)">
+        <defs><filter id="rearDashBlur" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation="0.9"/></filter></defs>
+        <g stroke="#e9edf4" stroke-width="12" stroke-dasharray="182 224" opacity=".55" filter="url(#rearDashBlur)">
           <line x1="116" y1="-40" x2="72" y2="1560"/>
           <line x1="844" y1="-40" x2="888" y2="1560"/>
         </g>
