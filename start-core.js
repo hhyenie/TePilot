@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '020';
+const VERSION = '021';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -130,8 +130,8 @@ function setStatus(kind, big, small) {
 function updateSub() {
   const info = NAV_APPS[navApp];
   const navName = (navOn && info && info.name) ? info.name : '';
-  if (sendOn && navName) $('sub').textContent = '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 ' + navName + '를 열어요.';
-  else if (sendOn) $('sub').textContent = '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
+  if (sendOn && navName) $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내고 ' + navName + '를 열어요.';
+  else if (sendOn) $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내요.';
   else if (navName) $('sub').textContent = '탭하면 ' + navName + '를 열어요.';
   else $('sub').textContent = '탭하면 출발 애니메이션이 재생돼요.';
 }
