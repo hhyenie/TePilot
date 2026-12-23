@@ -109,7 +109,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.005</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.006</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -289,9 +289,10 @@ padding:11px 12px;font-size:14px;outline:none}
     };
     if (labelEl) labelEl.style.top = Math.round(Math.min(r.bottom + 28, H - 156)) + 'px';
     if (!noisePat) makeNoise();
+    /* 점선은 실제 차선처럼 짧고 가늘게. 길고 굵은 캡슐 모양은 멈췄을 때 어설프다 */
     laneSprites = [
-      { sp: makeDashSprite(W * 0.026, H * 0.15, 0.60), x: G.laneL, dash: H * 0.15, gap: H * 0.18 },
-      { sp: makeDashSprite(W * 0.026, H * 0.15, 0.60), x: G.laneR, dash: H * 0.15, gap: H * 0.18 }
+      { sp: makeDashSprite(W * 0.020, H * 0.085, 0.50), x: G.laneL, dash: H * 0.085, gap: H * 0.105 },
+      { sp: makeDashSprite(W * 0.020, H * 0.085, 0.50), x: G.laneR, dash: H * 0.085, gap: H * 0.105 }
     ];
     draw();
   }
@@ -430,11 +431,11 @@ padding:11px 12px;font-size:14px;outline:none}
       var blurA = Math.min(1, boost);
       for (var y = -period + off; y < H + period; y += period) {
         if (sharpA > 0.01) {
-          var sw = Math.min(10, Math.max(5, Math.round(W * 0.016)));
+          var sw = Math.min(7, Math.max(4, Math.round(W * 0.013)));
           ctx.save();
-          ctx.globalAlpha = sharpA * 0.92;
-          ctx.fillStyle = '#f2f6ff';
-          roundRectPath(ln.x - sw / 2, y, sw, ln.dash, sw / 2);
+          ctx.globalAlpha = sharpA * 0.55; /* 도로 페인트처럼 살짝 바랜 흰색 */
+          ctx.fillStyle = '#e8eef8';
+          roundRectPath(ln.x - sw / 2, y, sw, ln.dash, 2);
           ctx.fill();
           ctx.restore();
         }
