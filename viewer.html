@@ -425,7 +425,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 300</div>
+        <div class="topMenuVer">Version 301</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2664,15 +2664,15 @@ function updateMeta() {
       ? state.title
       : (shortPlace(t.aa || t.a) || '출발') + ' → ' + (shortPlace(t.ba || t.b) || '도착');
     const baseTitle = rawTitle.replace(/^📅\s*/, '');
-    const sumParts = [baseTitle, fmtKm(t.displayKm) + 'km'];
-    if (t.d != null && isFinite(t.d)) sumParts.push(t.d + '분');
+    $('tt2').textContent = baseTitle;
     const kwhRatio = battKwhPerPct();
     const e1 = energyKwhOf(t);
     const k1 = e1 != null ? e1 : (kwhRatio != null && t.sb != null && t.eb != null ? (Number(t.sb) - Number(t.eb)) * kwhRatio : null);
-    if (k1 != null && k1 > 0) sumParts.push(fmtKwh(k1) + 'kWh');
-    $('tt2').textContent = sumParts.join(' · ');
     const spanTime = (t.st && t.et) ? (t.st + ' ~ ' + t.et) : (t.st || t.et || '');
-    $('tm2').textContent = spanTime;
+    const subParts = [spanTime, fmtKm(t.displayKm) + 'km'];
+    if (t.d != null && isFinite(t.d)) subParts.push(t.d + '분');
+    if (k1 != null && k1 > 0) subParts.push(fmtKwh(k1) + 'kWh');
+    $('tm2').textContent = subParts.filter(Boolean).join(' · ');
     const metaLine = [
       '🗺️ ' + (shortPlace(t.a) || '출발') + ' → ' + (shortPlace(t.b) || '도착'),
       spanTime,
@@ -2702,10 +2702,10 @@ function updateMeta() {
       else if (kwhRatio != null && tr.sb != null && tr.eb != null) { sumK += (Number(tr.sb) - Number(tr.eb)) * kwhRatio; kOk = true; }
     }
     const totKwhTxt = (kOk && sumK > 0) ? Math.round(sumK) + 'kWh' : '';
-    $('tt2').textContent = baseTitle + ' · ' + fmtKm(state.totalKm2) + 'km' + (totKwhTxt ? ' · ' + totKwhTxt : '');
+    $('tt2').textContent = baseTitle;
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
-    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + totalMin + '분') : '', sel.length + '개 구간'].filter(Boolean).join(' · ');
+    $('tm2').textContent = [spanTime, fmtKm(state.totalKm2) + 'km', totalMin > 0 ? ('총 ' + totalMin + '분') : '', totKwhTxt, sel.length + '개 구간'].filter(Boolean).join(' · ');
     const metaLine = [
       '🗺️ ' + (shortPlace(first.a) || '출발') + ' → ' + (shortPlace(last.b) || '도착'),
       spanTime,
