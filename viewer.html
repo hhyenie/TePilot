@@ -140,6 +140,7 @@
   .fsdPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
   .fsdPct b{font-size:30px;font-weight:800;color:#0f172a;line-height:1;font-variant-numeric:tabular-nums}
   .fsdPct span{font-size:10.5px;font-weight:700;color:#94a3b8}
+  .fsdPct .fsdVer{font-size:10px;font-weight:700;color:#cbd5e1}
   .fsdKmTxt{text-align:center;font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .fsdKmTxt span{color:#94a3b8;font-weight:700}
   .tpmsBox[hidden]{display:none!important}
@@ -363,7 +364,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 227</div>
+        <div class="topMenuVer">Version 228</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -430,7 +431,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v227</div>
+        <div class="ldVer">v228</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -504,7 +505,7 @@
                   <path d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#e2e8f0" stroke-width="9" stroke-linecap="round"/>
                   <path id="fsdArc" d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#2f6df6" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 245"/>
                 </svg>
-                <div class="fsdPct"><b id="fsdPctTxt">0%</b><span>풀 셀프 드라이빙</span></div>
+                <div class="fsdPct"><b id="fsdPctTxt">0%</b><span>풀 셀프 드라이빙</span><span class="fsdVer" id="fsdVerTxt"></span></div>
               </div>
               <div class="fsdKmTxt" id="fsdKmTxt"></div>
             </div>
@@ -788,7 +789,7 @@ function buildSampleTrips() {
       id: 'sample-' + (i + 1), dt: d.dt, st: d.st, et: d.et,
       a: d.a, b: d.b, aa: d.aa, ba: d.ba, k: km, d: d.d,
       enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb,
-      fsdKm, prevFsdCum: Math.round((cumFsd - fsdKm) * 10) / 10, fr,
+      fv: '14.2', fsdKm, prevFsdCum: Math.round((cumFsd - fsdKm) * 10) / 10, fr,
       raw: { 'FSD누적': cumFsd, 'FSD사용률': fr, '총주행거리': cumKm },
       tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
     };
@@ -2331,6 +2332,8 @@ function renderFsdGauge(sel) {
   const pct = clampPct(fsd.km / validKm * 100);
   side.hidden = false;
   $('fsdPctTxt').textContent = pct + '%';
+  const fvTrip = [...sel].reverse().find(tr => tr.fv);
+  $('fsdVerTxt').textContent = fvTrip ? 'v' + fvTrip.fv : '';
   $('fsdArc').setAttribute('stroke-dasharray', (245 * pct / 100).toFixed(1) + ' 245');
   $('fsdKmTxt').innerHTML = Math.round(validKm).toLocaleString() + 'km <span>중</span> ' +
     Math.round(fsd.km).toLocaleString() + 'km';
@@ -2385,7 +2388,7 @@ function updateMeta() {
     if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '% · 소모 ' + Math.round(Number(t.sb) - Number(t.eb)) + '%');
     const fsd1 = fsdInfoForSelection([t]);
     if (fsd1 != null) {
-      if (t.fv) stats.push('🤖 FSD v' + t.fv);
+      // FSD 버전은 게이지 중앙에 표시
     } else if (t.fr != null && isFinite(t.fr)) {
       stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
