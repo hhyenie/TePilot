@@ -196,6 +196,7 @@
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
   .charge-ic{background:transparent;border:0}
+  .chargeChip{display:inline-flex;width:16px;height:16px;border-radius:50%;background:#dc2626;border:1px solid #fff;align-items:center;justify-content:center;margin-right:4px;vertical-align:-3px;box-sizing:border-box}
   .chargeMark{width:22px;height:22px;border-radius:50%;background:#dc2626;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
   .battAmt{position:absolute;width:44px;font-size:14px;font-weight:800;line-height:1;pointer-events:none;z-index:2;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battChargeAmt{left:-48px;text-align:right;color:#ea580c}
@@ -395,7 +396,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 278</div>
+        <div class="topMenuVer">Version 279</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2295,10 +2296,16 @@ function renderChips() {
   box.innerHTML = '';
   if (state.trips.length <= 1) { box.hidden = true; return; }
   box.hidden = false;
-  const add = (label, active, onClick) => {
+  const add = (label, active, onClick, charge) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip' + (active ? ' on' : '');
-    b.textContent = label;
+    if (charge) {
+      const ic = document.createElement('span');
+      ic.className = 'chargeChip';
+      ic.innerHTML = '<svg width="9" height="9" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+      b.appendChild(ic);
+    }
+    b.appendChild(document.createTextNode(label));
     b.addEventListener('click', onClick);
     box.appendChild(b);
   };
@@ -2307,9 +2314,9 @@ function renderChips() {
   });
   state.trips.forEach((t, i) => {
     const chargedBefore = i > 0 && chargeDelta(state.trips[i - 1], t) > 0;
-    const label = (chargedBefore ? '⚡ ' : '') + (shortPlace(t.ba || t.b, 8) || '도착');
+    const label = shortPlace(t.ba || t.b, 8) || '도착';
     const active = !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
-    add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); });
+    add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); }, chargedBefore);
   });
   const onChip = box.querySelector('.chip.on');
   if (onChip) requestAnimationFrame(() => {
