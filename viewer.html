@@ -156,6 +156,8 @@
   .battTxt .battBoth{font-size:14px;letter-spacing:-1px;color:#000}
   .battTxt .battFlow{font-size:14px;letter-spacing:-1px;color:#000}
   .battTxt .battFirst{color:#ea580c}
+  .battTxt.long{font-size:12.5px;letter-spacing:-1px}
+  .battTxt.long .battFlow{font-size:12.5px}
   .fsdGaugeWrap{position:relative;width:94px;height:94px;margin:0}
   .fsdGaugeWrap svg{display:block;width:94px;height:94px}
   .fsdPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
@@ -194,9 +196,9 @@
   .chip.on{background:var(--accent);color:#fff}
   .charge-ic{background:transparent;border:0}
   .chargeMark{width:22px;height:22px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-  .battAmt{position:absolute;width:30px;text-align:center;font-size:14px;font-weight:800;line-height:1;pointer-events:none;z-index:2;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
-  .battChargeAmt{left:-32px;color:#ea580c}
-  .battUsedAmt{right:-32px;color:#475569}
+  .battAmt{position:absolute;width:44px;font-size:14px;font-weight:800;line-height:1;pointer-events:none;z-index:2;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
+  .battChargeAmt{left:-48px;text-align:right;color:#ea580c}
+  .battUsedAmt{right:-48px;text-align:left;color:#475569}
   .battChargeMark{position:absolute;left:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #ea580c;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
@@ -392,7 +394,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 274</div>
+        <div class="topMenuVer">Version 275</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2504,6 +2506,10 @@ function renderBatt(sel) {
     uamt.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 21px)';
   }
   // 충전 포함 구간은 처음(충전 전) → 충전 후(출발) → 소모 후(도착) 세 단계로 표시
+  const battPlain = (chargeArrow && !chargeArrow.whole)
+    ? Math.round(chargeArrow.from) + '→' + Math.round(chargeArrow.to) + '→' + Math.round(end) + '%'
+    : Math.round(start) + '→' + Math.round(end) + '%';
+  $('battTxt').classList.toggle('long', battPlain.length > 10);
   $('battTxt').innerHTML = (chargeArrow && !chargeArrow.whole
     ? '<span class="battFlow"><span class="battFirst">' + Math.round(chargeArrow.from) + '</span><span>→</span>' + Math.round(chargeArrow.to) + '<span>→</span>' + Math.round(end) + '%</span>'
     : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
