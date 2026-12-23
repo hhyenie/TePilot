@@ -82,19 +82,19 @@
   #sheetUpper{position:absolute;left:8px;right:8px;margin:0 auto;max-width:560px;top:0;height:600px;
     box-sizing:border-box;background:#fff;
     padding:10px 17px 0;border-radius:28px 28px 0 0;
-    box-shadow:inset 1px 0 0 #eceef1,inset -1px 0 0 #eceef1,inset 0 1px 0 #eceef1,0 2px 12px rgba(0,0,0,.08);
+    box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);
     pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     will-change:transform;transform:translateY(0);
     transition:transform var(--sheet-dur) var(--sheet-ease),left var(--sheet-dur) var(--sheet-ease),
       right var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
       border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
   #panel.docked #sheetUpper{left:0;right:0;padding:8px 16px 0;border-radius:28px 28px 0 0;
-    box-shadow:inset 0 1px 0 #eceef1,0 -8px 28px rgba(15,23,42,.18)}
+    box-shadow:0 -4px 18px rgba(0,0,0,.08),0 0 1px rgba(0,0,0,.06)}
   /* 카드 아랫부분(재생 바·버튼): 화면 하단 고정, 손가락을 따라 내려가지 않는다 */
   #sheetFooter{position:absolute;left:8px;right:8px;margin:0 auto;max-width:560px;
     bottom:calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;background:#fff;
     padding:0 17px 10px;border-radius:0 0 28px 28px;
-    box-shadow:inset 1px 0 0 #eceef1,inset -1px 0 0 #eceef1,inset 0 -1px 0 #eceef1,0 4px 12px rgba(0,0,0,.07);
+    box-shadow:0 4px 10px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.06);
     pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     transition:left var(--sheet-dur) var(--sheet-ease),right var(--sheet-dur) var(--sheet-ease),
       bottom var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
@@ -423,7 +423,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 292</div>
+        <div class="topMenuVer">Version 293</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
