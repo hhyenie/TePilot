@@ -59,9 +59,9 @@ body.departing .touch{opacity:0}
 body.cfg-open .touch{opacity:0}
 .dot{position:relative;width:16px;height:16px;border-radius:50%;background:#fff;
 box-shadow:0 0 0 6px rgba(255,255,255,.16),0 0 22px rgba(255,255,255,.6),0 0 38px rgba(232,33,39,.5)}
-.dot::before,.dot::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;box-sizing:border-box;
+.dot::before,.dot::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;box-sizing:border-box;transform:translate(-50%,-50%);
 border-radius:50%;border:1.5px solid rgba(255,255,255,.8);animation:pulse 2.6s cubic-bezier(.22,.61,.36,1) infinite}
-.dot::after{animation-delay:1.3s}
+.dot::after{animation-delay:-1.3s}
 @keyframes pulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.85}70%{transform:translate(-50%,-50%) scale(4.4);opacity:0}100%{transform:translate(-50%,-50%) scale(4.4);opacity:0}}
 .touch-label{font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;white-space:nowrap;
 padding:8px 15px;border-radius:999px;background:rgba(7,11,20,.6);border:1px solid rgba(255,255,255,.24);
@@ -128,7 +128,7 @@ background:#e2e8f0;transition:transform .2s ease}
   </div>
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.002</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.003</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="touch" class="touch">
