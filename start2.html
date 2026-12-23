@@ -66,8 +66,6 @@ font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;white-space:nowra
 padding:8px 15px;border-radius:999px;background:rgba(7,11,20,.6);border:1px solid rgba(255,255,255,.24);
 -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:0 1px 4px rgba(0,0,0,.5)}
 body.driving .dot,body.driving .touch-label{opacity:0}
-.go.sending .touch-label{animation:blink 1s ease-in-out infinite}
-@keyframes blink{50%{opacity:.55}}
 
 /* 하단 상태 + 설정 */
 .bottom{position:absolute;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;align-items:center;
@@ -98,7 +96,6 @@ padding:11px 12px;font-size:14px;outline:none}
 .cfg-msg.err{color:var(--err)}
 @media (prefers-reduced-motion:reduce){
   .dot::before,.dot::after{animation:none;opacity:0}
-  .go.sending .touch-label{animation:none}
   .car,.dot,.touch-label{transition:none}
 }
 </style>
@@ -109,7 +106,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.009</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.010</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -426,8 +423,8 @@ padding:11px 12px;font-size:14px;outline:none}
        출발해 가속하면(boost↑) 서서히 약해진다. 차가 빠져나갈 때·복귀할 때도 차를 따라간다 */
     var ta = 0.62 - 0.44 * boost;
     for (var ts2 = -1; ts2 <= 1; ts2 += 2) {
-      var tx = car.cx + ts2 * car.w * 0.42;
-      var ty = car.bottom - car.h * 0.012 - exitOff + returnOff;
+      var tx = car.cx + ts2 * car.w * 0.40;
+      var ty = car.bottom - car.h * 0.045 - exitOff + returnOff;
       var trad = car.w * 0.58;
       var tg = ctx.createRadialGradient(tx, ty, 0, tx, ty, trad);
       tg.addColorStop(0, 'rgba(255,45,45,' + ta.toFixed(3) + ')');
@@ -437,15 +434,6 @@ padding:11px 12px;font-size:14px;outline:none}
       ctx.beginPath();
       ctx.arc(tx, ty, trad, 0, Math.PI * 2);
       ctx.fill();
-      /* 등 자체의 밝은 코어 */
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, ta + 0.25);
-      ctx.fillStyle = '#ff5a4e';
-      ctx.shadowColor = 'rgba(255,30,30,.95)';
-      ctx.shadowBlur = 14;
-      roundRectPath(tx - car.w * 0.085, ty - 3, car.w * 0.17, 6, 3);
-      ctx.fill();
-      ctx.restore();
     }
 
     /* 좌우 점선 차선: 정지 시에는 선명한 실선 점선, 출발하면(boost 0→1) 자연스럽게 모션 블러 전환 */
@@ -786,7 +774,6 @@ padding:11px 12px;font-size:14px;outline:none}
     btn.classList.toggle('sending', b);
     btn.setAttribute('aria-busy', b ? 'true' : 'false');
     btn.setAttribute('aria-label', b ? '전송 중' : '운전을 시작합니다');
-    $('goLabel').textContent = b ? '전송 중…' : DEF_LABEL;
   }
 
   function saveConfig() {
