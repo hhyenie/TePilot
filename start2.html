@@ -109,7 +109,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.004</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.005</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -211,7 +211,7 @@ padding:11px 12px;font-size:14px;outline:none}
   var noisePat = null;
   var laneSprites = [];
   var anim = { active: false, raf: 0, last: 0, t0: 0, speed: 0, scroll: 0, boost: 0, sheen: 0,
-    exitT0: 0, stopT0: 0, stopFromSpeed: 0, stopFromBoost: 0, returnT0: 0,
+    exitT0: 0, stopT0: 0, stopFromSpeed: 0, stopFromBoost: 0, returnT0: 0, restartAt: 0,
     blue: 'hidden', blueT0: 0 }; /* blue: hidden | appearing | on | retracting */
   var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function reduced() { return !!(mqReduce && mqReduce.matches); }
@@ -481,6 +481,24 @@ padding:11px 12px;font-size:14px;outline:none}
     anim.raf = requestAnimationFrame(tick);
   }
 
+  var restartTimer = 0;
+  var driveAccelAt = 0; /* 도로 가속이 실제로 시작되는 시각(최소 주행 시간 기준) */
+
+  /* 감속이 끝나고 파란선도 다 자란 뒤에야 도로 가속을 처음부터 시작한다 */
+  function beginRoadAccel() {
+    restartTimer = 0;
+    anim.restartAt = 0;
+    anim.stopT0 = 0;
+    driveAccelAt = Date.now();
+    anim.active = true;
+    anim.last = 0;
+    anim.t0 = performance.now();
+    anim.speed = 0;
+    anim.boost = 0;
+    if (reduced()) { anim.boost = 0.5; draw(); return; }
+    if (!anim.raf) anim.raf = requestAnimationFrame(tick);
+  }
+
   function startDriving() {
     document.body.classList.remove('exiting');
     document.body.classList.remove('below');
@@ -498,15 +516,22 @@ padding:11px 12px;font-size:14px;outline:none}
       blueWait = 700 * (1 - bk0);
     }
     if (anim.active && anim.stopT0) {
-      /* 멈추는 도중 다시 탭: 감속을 취소하고 속도감 있게 이어서 가속 */
-      anim.stopT0 = 0;
-      anim.t0 = performance.now() - 900;
+      /* 멈추는 도중 다시 탭(전송 실패 재시도): 순서를 지킨다.
+         파란선이 다시 자라는 동안 도로는 마저 서서히 멈추고,
+         파란선이 다 나타난 뒤에야 도로 가속이 처음부터 시작된다 */
+      var stopEndAt = anim.stopT0 + ROAD_STOP_MS;
+      var restartAt = Math.max(performance.now() + blueWait, stopEndAt);
+      anim.restartAt = restartAt;
+      driveAccelAt = Date.now() + (restartAt - performance.now());
+      clearTimeout(restartTimer);
+      restartTimer = setTimeout(beginRoadAccel, Math.max(0, restartAt - performance.now()));
       return;
     }
     if (anim.active) return;
     anim.active = true;
     anim.last = 0;
     anim.t0 = performance.now() + blueWait; /* 파란선이 다 자란 뒤부터 도로 가속 */
+    driveAccelAt = Date.now() + blueWait;
     anim.speed = 0;
     anim.boost = 0;
     if (reduced()) { anim.boost = 0.5; draw(); return; }
@@ -533,7 +558,7 @@ padding:11px 12px;font-size:14px;outline:none}
     anim.raf = 0; anim.last = 0;
     anim.speed = 0; anim.boost = 0; anim.stopT0 = 0;
     if (anim.blue === 'retracting') anim.blue = 'hidden';
-    if (!returning) document.body.classList.remove('driving');
+    if (!returning && !anim.restartAt) document.body.classList.remove('driving');
     draw();
   }
 
@@ -588,7 +613,8 @@ padding:11px 12px;font-size:14px;outline:none}
 
   function maybeStartExit() {
     if (!sendOk || exiting || navLaunched) return;
-    var wait = Math.max(0, MIN_DRIVE_MS - (Date.now() - driveStartedAt));
+    var wait = Math.max(0, MIN_DRIVE_MS - (Date.now() - driveStartedAt),
+      driveAccelAt ? driveAccelAt + 1200 - Date.now() : 0);
     clearTimeout(exitTimer);
     exitTimer = setTimeout(startCarExit, wait);
   }
@@ -609,6 +635,9 @@ padding:11px 12px;font-size:14px;outline:none}
   function revertStart() {
     clearTimeout(exitTimer);
     clearTimeout(navDelayTimer);
+    clearTimeout(restartTimer);
+    restartTimer = 0;
+    anim.restartAt = 0;
     sendOk = false;
     exiting = false;
     driveStartedAt = 0;
@@ -628,6 +657,9 @@ padding:11px 12px;font-size:14px;outline:none}
     if (returning) return;
     clearTimeout(exitTimer);
     clearTimeout(navDelayTimer);
+    clearTimeout(restartTimer);
+    restartTimer = 0;
+    anim.restartAt = 0;
     sendOk = false;
     exiting = false;
     driveStartedAt = 0;
