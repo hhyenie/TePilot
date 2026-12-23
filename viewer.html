@@ -139,7 +139,6 @@
   .tpmsBox.noFsd .battSide{flex:1 1 0}
   .battBar{position:relative;width:24px;height:78px;margin:6px auto 0;border:2px solid #475569;border-radius:6px;box-sizing:border-box;transition:height .45s cubic-bezier(.32,.72,0,1)}
   .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:10px;height:4px;background:#475569;border-radius:2px 2px 0 0}
-  .battSide.charged .battBar{height:63px}
   .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
   .battSeg.on{background:#14b8a6}
@@ -149,6 +148,7 @@
   .battArrow{position:absolute;right:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #1e293b;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battTxt{text-align:center;font-size:11px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
   .battTxt span{color:#94a3b8;font-weight:700}
+  .battTxt .battBoth{font-size:9px;letter-spacing:-.5px;color:#0f172a}
   .fsdGaugeWrap{position:relative;width:94px;height:94px;margin:0 auto}
   .fsdGaugeWrap svg{display:block;width:94px;height:94px}
   .fsdPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
@@ -378,7 +378,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 245</div>
+        <div class="topMenuVer">Version 246</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2368,7 +2368,6 @@ function renderBatt(sel) {
   const charged = end - start + used;
   const chargedR = Math.round(charged);
   side.hidden = false;
-  side.classList.toggle('charged', chargedR >= 1);
   // 막대는 10칸 세그먼트 점등: 시작→종료 순변화만 표시하고, 낮은 쪽까지는 잔량(아래 2칸 빨강),
   // 그 위 구간은 감소면 빗금·증가면 파랑. 칸 판정은 칸 중심값 기준
   const lo = Math.min(start, end), hi = Math.max(start, end);
@@ -2389,8 +2388,10 @@ function renderBatt(sel) {
   }
   const startC = Math.max(0, Math.min(100, start));
   $('battArrow').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 5px)';
-  $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br><span>소모</span> ' + Math.round(used) + '%'
-    + (chargedR >= 1 ? '<br><span>충전</span> ' + chargedR + '%' : '');
+  $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br>'
+    + (chargedR >= 1
+      ? '<span class="battBoth"><span>소모</span>' + Math.round(used) + '<span>·충전</span>' + chargedR + '</span>'
+      : '<span>소모</span> ' + Math.round(used) + '%');
   return true;
 }
 function renderTpms(sel) {
