@@ -172,6 +172,7 @@
   .battSide.kwhMode .battAmt{width:50px}
   .battSide.kwhMode .battChargeAmt{right:-54px}
   .battSide.kwhMode .battUsedAmt{left:-54px}
+  .battAmt small{display:block;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-top:1px}
   .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:14px;height:4px;background:#475569;border-radius:2px 2px 0 0}
   .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
@@ -424,7 +425,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 287</div>
+        <div class="topMenuVer">Version 288</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2605,16 +2606,16 @@ function renderBatt(sel) {
     }
     if (chargedR >= 1 && (isWhole || chargeArrow)) {
       camt.hidden = false;
-      camt.textContent = chargeTxt;
+      camt.innerHTML = (kwhMode && chargeTxt !== '-') ? chargeTxt + '<small>kWh</small>' : chargeTxt;
       camt.style.bottom = isWhole
-        ? 'calc(100% - 16px)'
-        : 'calc(2px + (100% - 4px) * ' + (Math.max(0, Math.min(100, chargeArrow.from)) / 100) + ' + 7px)';
+        ? (kwhMode ? 'calc(100% - 25px)' : 'calc(100% - 16px)')
+        : 'max(2px, calc(2px + (100% - 4px) * ' + (Math.max(0, Math.min(100, chargeArrow.from)) / 100) + ' + 7px))';
     } else camt.hidden = true;
     uamt.hidden = false;
-    uamt.textContent = usedTxt;
+    uamt.innerHTML = (kwhMode && usedTxt !== '-') ? usedTxt + '<small>kWh</small>' : usedTxt;
     uamt.style.bottom = isWhole
-      ? 'calc(100% - 16px)'
-      : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 21px))';
+      ? (kwhMode ? 'calc(100% - 25px)' : 'calc(100% - 16px)')
+      : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 25px))' : ' - 21px))');
   }
   // 충전 포함 구간은 시작 → 도착 → 충전 후(주황) 세 단계로 표시
   const battPlain = (chargeArrow && !chargeArrow.whole)
