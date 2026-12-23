@@ -160,7 +160,17 @@
   .tpmsSide{flex:1 1 0;min-width:0}
   .battSide{flex:0 0 92px;min-width:0}
   .tpmsBox.noFsd .battSide{flex:1 1 0}
-  .battBar{position:relative;width:36px;height:96px;margin:6px auto 0;border:2px solid #475569;border-radius:7px;box-sizing:border-box;transition:height .45s cubic-bezier(.32,.72,0,1)}
+  .battBar{position:relative;width:36px;height:96px;margin:6px auto 0;border:2px solid #475569;border-radius:7px;box-sizing:border-box;transition:height .45s cubic-bezier(.32,.72,0,1);cursor:pointer}
+  .battTitle{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.1}
+  .battUnitChip{flex:none;border:0;border-radius:999px;background:#e2e8f0;color:#334155;
+    font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;height:17px;min-width:22px;padding:0 5px;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;letter-spacing:.1px;
+    box-shadow:inset 0 0 0 1px rgba(15,23,42,.06);transition:background .18s ease,color .18s ease,transform .12s ease}
+  .battUnitChip.kwh{background:#dbeafe;color:#1d4ed8}
+  .battUnitChip:active{transform:scale(.92)}
+  .battSide.kwhMode .battAmt{width:50px}
+  .battSide.kwhMode .battChargeAmt{right:-54px}
+  .battSide.kwhMode .battUsedAmt{left:-54px}
   .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:14px;height:4px;background:#475569;border-radius:2px 2px 0 0}
   .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
@@ -413,7 +423,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 284</div>
+        <div class="topMenuVer">Version 285</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -555,8 +565,8 @@
                   <div class="fsdKmTxt" id="fsdKmTxt"></div>
                 </div>
                 <div class="battSide" id="battSide" hidden>
-                  <div class="tpmsTitle">배터리</div>
-                  <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battChargeMark" id="battChargeMark" hidden></div><div class="battAmt battChargeAmt" id="battChargeAmt" hidden></div><div class="battArrow" id="battArrow"></div><div class="battAmt battUsedAmt" id="battUsedAmt" hidden></div></div>
+                  <div class="tpmsTitle battTitle">배터리<button id="battUnitChip" class="battUnitChip" type="button" aria-label="배터리 단위 전환" title="배터리 단위 전환 (% ↔ kWh)">%</button></div>
+                  <div class="battBar" id="battBar" title="탭하면 % ↔ kWh"><div class="battSegs" id="battSegs"></div><div class="battChargeMark" id="battChargeMark" hidden></div><div class="battAmt battChargeAmt" id="battChargeAmt" hidden></div><div class="battArrow" id="battArrow"></div><div class="battAmt battUsedAmt" id="battUsedAmt" hidden></div></div>
                   <div class="battTxt" id="battTxt"></div>
                 </div>
                 <div class="tpmsSide" id="tpmsSide">
@@ -2461,6 +2471,45 @@ function renderFsdGauge(sel) {
     Math.round(fsd.km).toLocaleString() + 'km';
   return true;
 }
+/* 배터리 단위 표시(% ↔ kWh): 좌우 충전·소모 숫자만 전환하고 막대·하단 배터리 문구는 % 유지 */
+let battUnit = '%';
+function energyKwhOf(t) {
+  const raw = t && t.raw;
+  if (!raw || typeof raw !== 'object') return null;
+  let v = raw['에너지(kWh)'];
+  if (v == null || v === '') v = raw['에너지'] ?? raw.energy ?? raw.kwh;
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return isFinite(n) && n > 0 ? n : null;
+}
+function battKwhPerPct() {
+  // 현재 불러온 state.trips 전체 기준 실측 환산비(kWh/%): 에너지(kWh)>0 이고 (시작-종료 배터리)>0 인 주행만
+  let e = 0, pct = 0;
+  for (const t of (state.trips || [])) {
+    const k = energyKwhOf(t);
+    const d = Number(t.sb) - Number(t.eb);
+    if (k != null && isFinite(d) && d > 0) { e += k; pct += d; }
+  }
+  return pct > 0 ? e / pct : null;
+}
+function fmtKwh(v) {
+  const s = Math.abs(Number(v) || 0).toFixed(1);
+  return s.endsWith('.0') ? s.slice(0, -2) : s;
+}
+function applyBattUnit() {
+  const side = $('battSide');
+  if (side) side.classList.toggle('kwhMode', battUnit === 'kwh');
+  const chip = $('battUnitChip');
+  if (chip) {
+    chip.textContent = battUnit === 'kwh' ? 'kWh' : '%';
+    chip.classList.toggle('kwh', battUnit === 'kwh');
+  }
+}
+function toggleBattUnit() {
+  battUnit = battUnit === 'kwh' ? '%' : 'kwh';
+  applyBattUnit();
+  renderTpms(selectedTrips());
+}
 function renderBatt(sel) {
   const side = $('battSide'); if (!side) return false;
   const trips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
@@ -2492,6 +2541,7 @@ function renderBatt(sel) {
   }
   const chargedR = Math.round(charged);
   side.hidden = false;
+  applyBattUnit();
   // 막대는 10칸 세그먼트 점등: 시작→종료 순변화만 표시하고, 낮은 쪽까지는 잔량(아래 2칸 빨강),
   // 그 위 구간은 감소면 빗금·증가면 파랑. 칸 판정은 칸 중심값 기준
   const lo = Math.min(start, end), hi = Math.max(start, end);
@@ -2534,17 +2584,33 @@ function renderBatt(sel) {
     } else ca.hidden = true;
   }
   // 전체 선택: 양쪽 삼각형 숨기고 상단 고정(-총소모 / +총충전), 단일 구간: 각 지점 삼각형 옆
+  // kWh 모드: 소모량은 실측 '에너지(kWh)' 합, 충전량은 실측 환산비(kWh/%) × 충전 %
   const camt = $('battChargeAmt'), uamt = $('battUsedAmt');
   if (camt && uamt) {
+    const kwhMode = battUnit === 'kwh';
+    const kwhRatio = battKwhPerPct();
+    let usedTxt = (used >= 0 ? '-' : '+') + Math.abs(Math.round(used));
+    let chargeTxt = '+' + chargedR;
+    if (kwhMode) {
+      let sumK = 0, ok = true;
+      for (const tr of trips) {
+        const e = energyKwhOf(tr);
+        if (e != null) sumK += e;
+        else if (kwhRatio != null) sumK += (Number(tr.sb) - Number(tr.eb)) * kwhRatio;
+        else { ok = false; break; }
+      }
+      usedTxt = ok ? (sumK >= 0 ? '-' : '+') + fmtKwh(sumK) : '-';
+      chargeTxt = kwhRatio != null ? '+' + fmtKwh(charged * kwhRatio) : '-';
+    }
     if (chargedR >= 1 && (isWhole || chargeArrow)) {
       camt.hidden = false;
-      camt.textContent = '+' + chargedR;
+      camt.textContent = chargeTxt;
       camt.style.bottom = isWhole
         ? 'calc(100% - 16px)'
         : 'calc(2px + (100% - 4px) * ' + (Math.max(0, Math.min(100, chargeArrow.from)) / 100) + ' + 7px)';
     } else camt.hidden = true;
     uamt.hidden = false;
-    uamt.textContent = (used >= 0 ? '-' : '+') + Math.abs(Math.round(used));
+    uamt.textContent = usedTxt;
     uamt.style.bottom = isWhole
       ? 'calc(100% - 16px)'
       : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 21px))';
@@ -3507,6 +3573,9 @@ function bindUI() {
   };
   setSheetStage(0, { instant: true });
   $('summary2').addEventListener('click', () => setSheetStage(sheetStage === 0 ? 1 : 0));
+  // 배터리 단위 칩·배터리 그림 탭으로 % ↔ kWh 전환 (세로 스와이프는 그대로 시트 드래그)
+  if ($('battUnitChip')) $('battUnitChip').addEventListener('click', toggleBattUnit);
+  if ($('battBar')) $('battBar').addEventListener('click', toggleBattUnit);
   const sh = $('sheetHandle');
   if (sh && d2) {
     let startY = 0, tracking = false, pid = null, lastDy = 0, lastY = 0, lastTs = 0, velY = 0, rafId = 0;
