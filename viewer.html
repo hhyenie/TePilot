@@ -361,7 +361,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 220</div>
+        <div class="topMenuVer">Version 221</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -428,7 +428,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v220</div>
+        <div class="ldVer">v221</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -773,13 +773,22 @@ function buildSampleTrips() {
     { a: '안성', aa: '안성', b: '금산', ba: '금산', from: 5, to: 11, dt: '2026-12-20', st: '09:05', et: '10:15', d: 70, sb: 74, eb: 59, fk: 0.78 },
     { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 59, eb: 47, fk: 0.64 }
   ];
+  // 샘플 FSD 정보: 구간별 fsdKm·누적 사용률(fr)·raw 누적값까지 실제 응답과 같은 형태로 기록
+  let cumKm = 2351, cumFsd = 1827;
   return defs.map((d, i) => {
     const pts = W.slice(d.from, d.to + 1).map(p => [p[0], p[1]]);
     const km = Math.round(polylineKm(pts) * 10) / 10;
+    const fsdKm = Math.round(km * d.fk * 10) / 10;
+    cumKm = Math.round((cumKm + km) * 10) / 10;
+    cumFsd = Math.round((cumFsd + fsdKm) * 10) / 10;
+    const fr = Math.round(cumFsd / cumKm * 1000) / 10;
     return {
       id: 'sample-' + (i + 1), dt: d.dt, st: d.st, et: d.et,
       a: d.a, b: d.b, aa: d.aa, ba: d.ba, k: km, d: d.d,
-      enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb, fsdKm: Math.round(km * d.fk * 10) / 10, tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
+      enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb,
+      fsdKm, prevFsdCum: Math.round((cumFsd - fsdKm) * 10) / 10, fr,
+      raw: { 'FSD누적': cumFsd, 'FSD사용률': fr, '총주행거리': cumKm },
+      tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
     };
   });
 }
