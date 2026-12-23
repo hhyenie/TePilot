@@ -106,7 +106,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.010</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.011</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -419,9 +419,9 @@ padding:11px 12px;font-size:14px;outline:none}
       ctx.fill();
     }
 
-    /* 후미등 빨간 빛무리: 멈춰 있을 때 브레이크등처럼 밝게 켜지고,
-       출발해 가속하면(boost↑) 서서히 약해진다. 차가 빠져나갈 때·복귀할 때도 차를 따라간다 */
-    var ta = 0.62 - 0.44 * boost;
+    /* 후미등 빨간 빛무리: 멈춰 있을 때만 브레이크등처럼 켜지고,
+       달리기 시작하면(boost↑) 완전히 꺼진다. 멈출 때 다시 켜진다 */
+    var ta = 0.62 * (1 - boost);
     for (var ts2 = -1; ts2 <= 1; ts2 += 2) {
       var tx = car.cx + ts2 * car.w * 0.40;
       var ty = car.bottom - car.h * 0.045 - exitOff + returnOff;
