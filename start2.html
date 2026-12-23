@@ -56,10 +56,10 @@ cursor:pointer;color:#fff;touch-action:manipulation;outline:none}
 .dot{position:absolute;left:50%;top:55%;width:16px;height:16px;transform:translate(-50%,-50%);
 border-radius:50%;background:#fff;pointer-events:none;transition:opacity .3s ease;
 box-shadow:0 0 0 6px rgba(255,255,255,.16),0 0 22px rgba(255,255,255,.6),0 0 38px rgba(110,170,255,.65)}
-.dot::before,.dot::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;
+.dot::before,.dot::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;box-sizing:border-box;
 border-radius:50%;border:1.5px solid rgba(255,255,255,.8);animation:pulse 2.6s cubic-bezier(.22,.61,.36,1) infinite}
 .dot::after{animation-delay:1.3s}
-@keyframes pulse{0%{transform:scale(1);opacity:.85}70%{transform:scale(4.4);opacity:0}100%{transform:scale(4.4);opacity:0}}
+@keyframes pulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.85}70%{transform:translate(-50%,-50%) scale(4.4);opacity:0}100%{transform:translate(-50%,-50%) scale(4.4);opacity:0}}
 .touch-label{position:absolute;left:50%;top:calc(55% + 21vh + 28px);transform:translate(-50%,-50%);
 pointer-events:none;transition:opacity .3s ease;
 font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;white-space:nowrap;
@@ -116,7 +116,7 @@ background:#e2e8f0;transition:transform .2s ease}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.012</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.013</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
