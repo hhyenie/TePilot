@@ -300,7 +300,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v155</div>
+    <div id="verBadge">v156</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3282,15 +3282,30 @@ function bindUI() {
     badge.style.opacity = (document.body.classList.contains('uiHidden') || badge.classList.contains('avoidTop'))
       ? '' : (panel.style.opacity || '');
   };
+  // 패널이 움직이는 동안(UI 숨김/복귀·확장 전환)에도 배지가 따라가도록
+  // 전환이 끝날 때까지 매 프레임 다시 맞춘다. 전환 시작 시점에만 맞추면
+  // 복귀 후 배지가 패널이 내려가 있던 만큼 아래에 남는다.
+  let verSyncUntil = 0, verSyncRaf = 0;
+  const scheduleVerSync = () => {
+    verSyncUntil = performance.now() + 650;
+    if (verSyncRaf) return;
+    const step = () => {
+      syncVerBadge();
+      if (performance.now() < verSyncUntil) verSyncRaf = requestAnimationFrame(step);
+      else verSyncRaf = 0;
+    };
+    verSyncRaf = requestAnimationFrame(step);
+  };
   syncVerBadge();
-  requestAnimationFrame(syncVerBadge);
-  if (window.ResizeObserver && $('panel')) new ResizeObserver(syncVerBadge).observe($('panel'));
+  scheduleVerSync();
+  if (window.ResizeObserver && $('panel')) new ResizeObserver(scheduleVerSync).observe($('panel'));
   if (window.MutationObserver && $('panel')) {
-    new MutationObserver(syncVerBadge).observe($('panel'), { attributes: true, attributeFilter: ['class', 'style'] });
-    new MutationObserver(syncVerBadge).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(scheduleVerSync).observe($('panel'), { attributes: true, attributeFilter: ['class', 'style'] });
+    new MutationObserver(scheduleVerSync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
-  window.addEventListener('resize', syncVerBadge);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncVerBadge);
+  if ($('panel')) $('panel').addEventListener('transitionend', syncVerBadge);
+  window.addEventListener('resize', scheduleVerSync);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleVerSync);
 
   $('exTop').addEventListener('click', () => {
     setTopMenu(false);
