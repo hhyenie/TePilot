@@ -267,10 +267,14 @@
   #tr2.navFloat.on{color:#2563eb;border-color:rgba(37,99,235,.28)}
   #tr2.navFloat.on svg{fill:#2563eb;stroke:#2563eb}
   #tr2.navFloat[hidden]{display:none}
+  /* 버전 배지: 추적 아이콘(#tr2)과 같은 40px 동그란 원형 버튼 모양 */
   #verBadge{position:absolute;top:calc(100% - 215px);left:20px;z-index:1010;pointer-events:none;
-    background:rgba(255,255,255,.85);color:#475569;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
-    padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.3px}
+    width:40px;height:40px;padding:0;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.94);color:#475569;
+    font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2px;
+    border:1px solid rgba(15,23,42,.08);box-shadow:0 4px 14px rgba(15,23,42,.22);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   /* 지도 터치 시 UI 숨김/표시 */
   #tabsRow,.topLeft,.topRight,#verBadge{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
   #verBadge.avoidTop{opacity:0;transform:scale(.82)}
@@ -296,7 +300,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v154</div>
+    <div id="verBadge">v155</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
