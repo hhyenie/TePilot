@@ -131,16 +131,24 @@
   .ytTimesRow{display:flex;justify-content:space-between;margin:-4px 9px 0;font-size:12px;font-weight:600;
     color:#94a3b8;font-variant-numeric:tabular-nums;line-height:16px}
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
-  .tpmsBox{margin:10px auto 2px;max-width:320px}
+  .tpmsBox{margin:10px auto 2px;display:flex;gap:8px;align-items:flex-start}
+  .tpmsSide{flex:1 1 0;min-width:0}
+  .fsdGaugeWrap{position:relative;width:118px;height:118px;margin:0 auto}
+  .fsdGaugeWrap svg{display:block}
+  .fsdPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .fsdPct b{font-size:30px;font-weight:800;color:#0f172a;line-height:1;font-variant-numeric:tabular-nums}
+  .fsdPct span{font-size:10.5px;font-weight:700;color:#94a3b8}
+  .fsdKmTxt{text-align:center;font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fsdKmTxt span{color:#94a3b8;font-weight:700}
   .tpmsBox[hidden]{display:none!important}
   .tpmsTitle{text-align:center;font-size:12px;font-weight:800;color:#334155;margin-bottom:2px}
-  .tpmsGrid{display:grid;grid-template-columns:54px auto 54px;align-items:center;justify-content:center;column-gap:3px}
+  .tpmsGrid{display:grid;grid-template-columns:48px auto 48px;align-items:center;justify-content:center;column-gap:3px}
   .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:118px;padding:10px 0;box-sizing:border-box}
   .tpmsVal{font-size:15px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .tpmsVal small{font-size:10px;font-weight:700;color:#94a3b8;margin-left:1px}
   .tpmsVal.low{color:#d97706}.tpmsVal.crit{color:#dc2626}
   .tpmsCol.l .tpmsVal{text-align:right}.tpmsCol.r .tpmsVal{text-align:left}
-  .tpmsCar{display:flex;justify-content:center}.tpmsCar img{height:145px;width:auto;display:block}
+  .tpmsCar{display:flex;justify-content:center}.tpmsCar img{height:128px;width:auto;display:block}
   .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(15,23,42,.08)}
   .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid rgba(15,23,42,.06);
     border-radius:12px;padding:11px 8px;min-height:54px;background:transparent;color:#1e293b;font-size:13.5px;text-align:left;cursor:pointer}
@@ -353,7 +361,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 219</div>
+        <div class="topMenuVer">Version 220</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -420,7 +428,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v219</div>
+        <div class="ldVer">v220</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -479,11 +487,24 @@
           <div class="stats2" id="st2"></div>
           <div class="ytChapters" id="ytChapters2" hidden></div>
           <div id="tpmsBox" class="tpmsBox" hidden>
-            <div class="tpmsTitle">타이어 공기압</div>
-            <div class="tpmsGrid">
-              <div class="tpmsCol l"><span class="tpmsVal" id="tpFL">-</span><span class="tpmsVal" id="tpRL">-</span></div>
-              <div class="tpmsCar"><img src="start2_top.webp?v=1" alt=""></div>
-              <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
+            <div class="tpmsSide" id="tpmsSide">
+              <div class="tpmsTitle">타이어 공기압</div>
+              <div class="tpmsGrid">
+                <div class="tpmsCol l"><span class="tpmsVal" id="tpFL">-</span><span class="tpmsVal" id="tpRL">-</span></div>
+                <div class="tpmsCar"><img src="start2_top.webp?v=1" alt=""></div>
+                <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
+              </div>
+            </div>
+            <div class="tpmsSide" id="fsdSide" hidden>
+              <div class="tpmsTitle">FSD 현황</div>
+              <div class="fsdGaugeWrap">
+                <svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true">
+                  <path d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#e2e8f0" stroke-width="9" stroke-linecap="round"/>
+                  <path id="fsdArc" d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#2f6df6" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 245"/>
+                </svg>
+                <div class="fsdPct"><b id="fsdPctTxt">0%</b><span>풀 셀프 드라이빙</span></div>
+              </div>
+              <div class="fsdKmTxt" id="fsdKmTxt"></div>
             </div>
           </div>
         </div>
@@ -748,9 +769,9 @@ const SAMPLE_WAYPOINTS = [
 function buildSampleTrips() {
   const W = SAMPLE_WAYPOINTS;
   const defs = [
-    { a: '서울', aa: '집', b: '안성', ba: '안성', from: 0, to: 5, dt: '2026-12-20', st: '08:10', et: '08:52', d: 42, sb: 82, eb: 74 },
-    { a: '안성', aa: '안성', b: '금산', ba: '금산', from: 5, to: 11, dt: '2026-12-20', st: '09:05', et: '10:15', d: 70, sb: 74, eb: 59 },
-    { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 59, eb: 47 }
+    { a: '서울', aa: '집', b: '안성', ba: '안성', from: 0, to: 5, dt: '2026-12-20', st: '08:10', et: '08:52', d: 42, sb: 82, eb: 74, fk: 0.92 },
+    { a: '안성', aa: '안성', b: '금산', ba: '금산', from: 5, to: 11, dt: '2026-12-20', st: '09:05', et: '10:15', d: 70, sb: 74, eb: 59, fk: 0.78 },
+    { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 59, eb: 47, fk: 0.64 }
   ];
   return defs.map((d, i) => {
     const pts = W.slice(d.from, d.to + 1).map(p => [p[0], p[1]]);
@@ -758,7 +779,7 @@ function buildSampleTrips() {
     return {
       id: 'sample-' + (i + 1), dt: d.dt, st: d.st, et: d.et,
       a: d.a, b: d.b, aa: d.aa, ba: d.ba, k: km, d: d.d,
-      enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb, tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
+      enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb, fsdKm: Math.round(km * d.fk * 10) / 10, tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
     };
   });
 }
@@ -2288,16 +2309,35 @@ function tpmsPsi(v) {
   if (v > 100) return v / 6.89476;
   return v;
 }
+function renderFsdGauge(sel) {
+  const side = $('fsdSide'); if (!side) return false;
+  const fsd = sel.length ? fsdInfoForSelection(sel) : null;
+  if (!fsd) { side.hidden = true; return false; }
+  const validKm = fsd.validCount < fsd.totalCount
+    ? sel.filter(tr => tr.fsdKm != null && isFinite(tr.fsdKm)).reduce((sum, tr) => sum + tr.displayKm, 0)
+    : sel.reduce((sum, tr) => sum + tr.displayKm, 0);
+  if (!(validKm > 0)) { side.hidden = true; return false; }
+  const pct = clampPct(fsd.km / validKm * 100);
+  side.hidden = false;
+  $('fsdPctTxt').textContent = pct + '%';
+  $('fsdArc').setAttribute('stroke-dasharray', (245 * pct / 100).toFixed(1) + ' 245');
+  $('fsdKmTxt').innerHTML = Math.round(validKm).toLocaleString() + '<span>km 중 </span>' +
+    Math.round(fsd.km).toLocaleString() + 'km';
+  return true;
+}
 function renderTpms(sel) {
   const box = $('tpmsBox'); if (!box) return;
+  const hasFsd = renderFsdGauge(sel);
   const data = {};
   for (let i = sel.length - 1; i >= 0; i--) {
     const d = tpmsOf(sel[i]); if (!d) continue;
     for (const pos of ['FL', 'FR', 'RL', 'RR']) if (data[pos] == null && d[pos] != null) data[pos] = d[pos];
     if (Object.keys(data).length >= 4) break;
   }
-  if (!Object.keys(data).length) { box.hidden = true; return; }
+  if ($('tpmsSide')) $('tpmsSide').hidden = !Object.keys(data).length;
+  if (!Object.keys(data).length && !hasFsd) { box.hidden = true; return; }
   box.hidden = false;
+  if (!Object.keys(data).length) return;
   for (const pos of ['FL', 'FR', 'RL', 'RR']) {
     const el = $('tp' + pos); if (!el) continue;
     const psi = tpmsPsi(data[pos]);
