@@ -378,7 +378,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 247</div>
+        <div class="topMenuVer">Version 248</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -445,7 +445,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v240</div>
+        <div class="ldVer">v248</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -468,6 +468,11 @@
       </div>
     </div>
     <script>
+      /* 자동차 모달 버전은 메뉴 버전 표시와 항상 맞춘다 */
+      (function () {
+        var mv = document.querySelector('.topMenuVer'), lv = document.querySelector('.ldVer');
+        if (mv && lv) { var m = mv.textContent.match(/\d+/); if (m) lv.textContent = 'v' + m[0]; }
+      })();
       /* 초기 로딩 오버레이 안전장치: 메인 스크립트가 뜨지 못해도 15초 뒤에는 반드시 걷힌다 */
       window.__tepilotBootGuard = setTimeout(function () {
         var o = document.getElementById('loadOverlay');
