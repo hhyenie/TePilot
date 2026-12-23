@@ -43,6 +43,7 @@ background:linear-gradient(to bottom,rgba(7,11,20,.72) 0%,rgba(7,11,20,0) 15%,rg
 .top{position:absolute;top:0;left:0;right:0;z-index:12;display:flex;justify-content:center;
 padding:calc(env(safe-area-inset-top) + 18px) 16px 0;pointer-events:none}
 .brand{font-weight:800;letter-spacing:.28em;font-size:12px;color:#c6d3e8;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.ver{font-weight:700;letter-spacing:.08em;font-size:11px;color:#8b9bb4;opacity:.9;margin-left:2px;text-shadow:0 1px 8px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
 
 /* 차/문 영역 전체를 덮는 버튼 */
 .go{position:absolute;left:0;right:0;top:12%;bottom:27%;z-index:5;margin:0;padding:0;border:0;background:transparent;
@@ -93,6 +94,16 @@ padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;max-heig
 .cfg input,.cfg select{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);
 padding:11px 12px;font-size:14px;outline:none}
 .cfg input:focus,.cfg select:focus{border-color:#60a5fa}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+padding:10px 2px;border-top:1px solid rgba(100,116,139,.25);font-size:14px;color:var(--fg)}
+.switch{position:relative;flex:none;width:52px;height:30px}
+.switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+.switch .track{position:absolute;inset:0;border-radius:999px;background:#334155;transition:background .2s ease;pointer-events:none}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+background:#e2e8f0;transition:transform .2s ease}
+.switch input:checked + .track{background:#1d4ed8}
+.switch input:checked + .track::after{transform:translateX(22px)}
+.switch input:focus-visible + .track{outline:2px solid #93c5fd;outline-offset:2px}
 .cfg .save{background:#1d4ed8;border:0;color:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
 .cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
 .cfg-msg.err{color:var(--err)}
@@ -117,7 +128,7 @@ padding:11px 12px;font-size:14px;outline:none}
   </div>
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.001</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="touch" class="touch">
@@ -144,6 +155,12 @@ padding:11px 12px;font-size:14px;outline:none}
       <option value="google">구글 지도</option>
       <option value="none">열지 않음</option>
     </select>
+    <div class="toggle-row"><span>메시지 전송</span>
+      <label class="switch"><input id="sendOnIn" type="checkbox" aria-label="메시지 전송 켜기/끄기"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row"><span>내비게이션 열기</span>
+      <label class="switch"><input id="navOnIn" type="checkbox" aria-label="내비게이션 열기 켜기/끄기"><span class="track"></span></label>
+    </div>
     <button id="save" class="save" type="button">저장</button>
     <div id="cfgMsg" class="cfg-msg" role="status"></div>
   </div>
@@ -157,6 +174,8 @@ padding:11px 12px;font-size:14px;outline:none}
   var LS_API = 'tepilot_api';
   var LS_K = 'tepilot_start_k';
   var LS_NAV = 'tepilot_start_nav';
+  var LS_SEND_ON = 'tepilot_start_send_on';
+  var LS_NAV_ON = 'tepilot_start_nav_on';
   var DEF_LABEL = '운전을 시작합니다';
   var NAV_APPS = {
     naver: {
@@ -197,6 +216,11 @@ padding:11px 12px;font-size:14px;outline:none}
   if (!key) { try { key = (localStorage.getItem(LS_K) || '').trim(); } catch (e) {} }
   if (!navApp) { try { navApp = (localStorage.getItem(LS_NAV) || '').trim().toLowerCase(); } catch (e) {} }
   if (!Object.prototype.hasOwnProperty.call(NAV_APPS, navApp)) navApp = 'naver';
+  var sendOn = true, navOn = true;
+  try {
+    sendOn = localStorage.getItem(LS_SEND_ON) !== '0';
+    navOn = localStorage.getItem(LS_NAV_ON) !== '0';
+  } catch (e) {}
 
   function getNavUrl(id) {
     var info = NAV_APPS[id];
@@ -207,9 +231,11 @@ padding:11px 12px;font-size:14px;outline:none}
 
   function updateSub() {
     var info = NAV_APPS[navApp];
-    $('sub').textContent = (info && info.name)
-      ? '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 ' + info.name + '를 열어요.'
-      : '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
+    var navName = (navOn && info && info.name) ? info.name : '';
+    if (sendOn && navName) $('sub').textContent = '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 ' + navName + '를 열어요.';
+    else if (sendOn) $('sub').textContent = '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
+    else if (navName) $('sub').textContent = '탭하면 ' + navName + '를 열어요.';
+    else $('sub').textContent = '탭하면 출발 애니메이션이 재생돼요.';
   }
 
   var goBtn = $('go');
@@ -217,6 +243,7 @@ padding:11px 12px;font-size:14px;outline:none}
   function launchNav() {
     if (navLaunched) return;
     navLaunched = true;
+    if (!navOn) { $('navOpen').hidden = true; return; }
     var info = NAV_APPS[navApp];
     var href = getNavUrl(navApp);
     var link = $('navOpen');
@@ -542,12 +569,15 @@ padding:11px 12px;font-size:14px;outline:none}
     $('cfg').hidden = !open;
     document.body.classList.toggle('cfg-open', !!open);
     $('cfgBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { $('apiIn').value = api || ''; $('kIn').value = key || ''; $('navIn').value = navApp; }
+    if (open) {
+      $('apiIn').value = api || ''; $('kIn').value = key || ''; $('navIn').value = navApp;
+      $('sendOnIn').checked = sendOn; $('navOnIn').checked = navOn;
+    }
   }
 
   function updateConfigState() {
     var e = apiError(api);
-    var missing = e || !key;
+    var missing = sendOn && (e || !key);
     var hint = $('hint');
     if (missing) {
       hint.hidden = false;
@@ -576,11 +606,17 @@ padding:11px 12px;font-size:14px;outline:none}
     var nv = ($('navIn').value || 'naver').trim().toLowerCase();
     if (!Object.prototype.hasOwnProperty.call(NAV_APPS, nv)) nv = 'naver';
     var msg = $('cfgMsg');
+    sendOn = $('sendOnIn').checked;
+    navOn = $('navOnIn').checked;
     var e = apiError(a);
-    if (e) { msg.className = 'cfg-msg err'; msg.textContent = e; return; }
-    if (!kk) { msg.className = 'cfg-msg err'; msg.textContent = '인증 키를 입력해 주세요.'; return; }
+    if (sendOn && e) { msg.className = 'cfg-msg err'; msg.textContent = e; return; }
+    if (sendOn && !kk) { msg.className = 'cfg-msg err'; msg.textContent = '인증 키를 입력해 주세요.'; return; }
     api = a; key = kk; navApp = nv;
-    try { localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); localStorage.setItem(LS_NAV, navApp); } catch (err) {}
+    try {
+      localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); localStorage.setItem(LS_NAV, navApp);
+      localStorage.setItem(LS_SEND_ON, sendOn ? '1' : '0');
+      localStorage.setItem(LS_NAV_ON, navOn ? '1' : '0');
+    } catch (err) {}
     msg.className = 'cfg-msg'; msg.textContent = '저장했어요.';
     updateConfigState();
     setTimeout(function () { if (msg.textContent === '저장했어요.') msg.textContent = ''; }, 1800);
@@ -588,6 +624,23 @@ padding:11px 12px;font-size:14px;outline:none}
 
   function send() {
     if (sending || navLaunched) return;
+    if (!sendOn) {
+      $('navOpen').hidden = true;
+      setStatus('', '', '');
+      document.body.classList.add('departing');
+      started = true;
+      goBtn.setAttribute('aria-busy', 'false');
+      goBtn.setAttribute('aria-label', '운전 중 — 탭하면 처음 화면으로');
+      if (videoState === 'ended' || videoState === 'failed' || videoState === 'skipped' || videoState === 'idle') {
+        launchNav();
+      } else {
+        navPending = true;
+        navSafetyTimer = setTimeout(function () {
+          if (navPending) { navPending = false; launchNav(); }
+        }, 6000);
+      }
+      return;
+    }
     var e = apiError(api);
     if (e || !key) {
       setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
@@ -662,7 +715,7 @@ padding:11px 12px;font-size:14px;outline:none}
         var info = NAV_APPS[navApp];
         var locTxt = res.hasLocation ? '위치 포함' : '위치 없이 전송';
         var small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt;
-        if (info && info.name) small += ' · ' + info.name + ' 여는 중…';
+        if (navOn && info && info.name) small += ' · ' + info.name + ' 여는 중…';
         setStatus('ok', '전송 완료!', small);
         document.body.classList.add('departing');
         started = true;
@@ -699,7 +752,7 @@ padding:11px 12px;font-size:14px;outline:none}
     if (started) { resetToIdle(); return; }    /* 달리는 중 다시 탭하면 재발송 없이 대기 화면으로 */
     if (navLaunched) return;
     var e = apiError(api);
-    if (e || !key) {
+    if (sendOn && (e || !key)) {
       setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
       openCfg(true);
       return;
@@ -708,6 +761,16 @@ padding:11px 12px;font-size:14px;outline:none}
     send();
   });
   $('cfgBtn').addEventListener('click', function () { openCfg($('cfg').hidden); });
+  $('sendOnIn').addEventListener('change', function () {
+    sendOn = $('sendOnIn').checked;
+    try { localStorage.setItem(LS_SEND_ON, sendOn ? '1' : '0'); } catch (e) {}
+    updateConfigState();
+  });
+  $('navOnIn').addEventListener('change', function () {
+    navOn = $('navOnIn').checked;
+    try { localStorage.setItem(LS_NAV_ON, navOn ? '1' : '0'); } catch (e) {}
+    updateSub();
+  });
   $('save').addEventListener('click', saveConfig);
   ['apiIn', 'kIn'].forEach(function (id) {
     $(id).addEventListener('keydown', function (ev) {
