@@ -133,12 +133,12 @@
   .tpmsBox[hidden]{display:none!important}
   .tpmsTitle{text-align:center;font-size:12px;font-weight:800;color:#334155;margin-bottom:2px}
   .tpmsGrid{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;column-gap:6px}
-  .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:150px;padding:14px 0;box-sizing:border-box}
+  .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:118px;padding:10px 0;box-sizing:border-box}
   .tpmsVal{font-size:15px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .tpmsVal small{font-size:10px;font-weight:700;color:#94a3b8;margin-left:1px}
   .tpmsVal.low{color:#d97706}.tpmsVal.crit{color:#dc2626}
   .tpmsCol.l .tpmsVal{text-align:right}.tpmsCol.r .tpmsVal{text-align:left}
-  .tpmsCar{display:flex;justify-content:center}
+  .tpmsCar{display:flex;justify-content:center}.tpmsCar svg{height:132px;width:auto}
   .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(15,23,42,.08)}
   .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid rgba(15,23,42,.06);
     border-radius:12px;padding:11px 8px;min-height:54px;background:transparent;color:#1e293b;font-size:13.5px;text-align:left;cursor:pointer}
@@ -329,7 +329,7 @@
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
-        <div class="topMenuVer">Version 202</div>
+        <div class="topMenuVer">Version 203</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -396,7 +396,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v202</div>
+        <div class="ldVer">v203</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -2259,10 +2259,10 @@ function tpmsOf(t) {
   if (!t) return null;
   const srcs = [t, t.raw].filter(o => o && typeof o === 'object');
   const pats = {
-    FL: /(tpfl|tirefl|frontleft|leftfront|앞왼|앞좌|운전석앞)/,
-    FR: /(tpfr|tirefr|frontright|rightfront|앞오른|앞우|조수석앞)/,
-    RL: /(tprl|tirerl|rearleft|leftrear|뒤왼|뒤좌|운전석뒤)/,
-    RR: /(tprr|tirerr|rearright|rightrear|뒤오른|뒤우|조수석뒤)/
+    FL: /(tpfl|tirefl|frontleft|leftfront|앞왼|앞좌|운전석앞|(공기압|tpms|tire|psi|타이어).*fl|fl.*(공기압|tpms|tire|psi|타이어))/,
+    FR: /(tpfr|tirefr|frontright|rightfront|앞오른|앞우|조수석앞|(공기압|tpms|tire|psi|타이어).*fr|fr.*(공기압|tpms|tire|psi|타이어))/,
+    RL: /(tprl|tirerl|rearleft|leftrear|뒤왼|뒤좌|운전석뒤|(공기압|tpms|tire|psi|타이어).*rl|rl.*(공기압|tpms|tire|psi|타이어))/,
+    RR: /(tprr|tirerr|rearright|rightrear|뒤오른|뒤우|조수석뒤|(공기압|tpms|tire|psi|타이어).*rr|rr.*(공기압|tpms|tire|psi|타이어))/
   };
   const out = {};
   for (const src of srcs) {
@@ -2287,9 +2287,13 @@ function tpmsPsi(v) {
 }
 function renderTpms(sel) {
   const box = $('tpmsBox'); if (!box) return;
-  let data = null;
-  for (let i = sel.length - 1; i >= 0; i--) { data = tpmsOf(sel[i]); if (data) break; }
-  if (!data) { box.hidden = true; return; }
+  const data = {};
+  for (let i = sel.length - 1; i >= 0; i--) {
+    const d = tpmsOf(sel[i]); if (!d) continue;
+    for (const pos of ['FL', 'FR', 'RL', 'RR']) if (data[pos] == null && d[pos] != null) data[pos] = d[pos];
+    if (Object.keys(data).length >= 4) break;
+  }
+  if (!Object.keys(data).length) { box.hidden = true; return; }
   box.hidden = false;
   for (const pos of ['FL', 'FR', 'RL', 'RR']) {
     const el = $('tp' + pos); if (!el) continue;
