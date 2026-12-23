@@ -196,7 +196,7 @@
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
   .charge-ic{background:transparent;border:0}
-  .chargeMark{width:22px;height:22px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+  .chargeMark{width:22px;height:22px;border-radius:50%;background:#dc2626;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
   .battAmt{position:absolute;width:44px;font-size:14px;font-weight:800;line-height:1;pointer-events:none;z-index:2;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battChargeAmt{left:-48px;text-align:right;color:#ea580c}
   .battUsedAmt{right:-48px;text-align:left;color:#475569}
@@ -395,7 +395,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 277</div>
+        <div class="topMenuVer">Version 278</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2041,7 +2041,7 @@ function ex2DrawRoute(snap, frame) {
       const q = ex2.map.latLngToContainerPoint(boltAtStart ? t.points[0] : t.points[t.points.length - 1]);
       ctx.save();
       ctx.beginPath(); ctx.arc(q.x, q.y, 11 * s, 0, Math.PI * 2);
-      ctx.fillStyle = '#2563eb'; ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.fill();
       ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.beginPath();
       const bolt = [[1, -10], [-7, 2], [-1, 2], [-2, 10], [7, -2], [1, -2]];
