@@ -84,7 +84,7 @@
     box-shadow:0 2px 10px rgba(15,23,42,.18);
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   .tab{border:0;background:transparent;color:#64748b;font-weight:700;font-size:13px;
-    padding:11px 17px;min-height:44px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+    padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
   .tab.active{color:#fff;background:var(--accent)}
   .tab .dot{font-size:11px;color:var(--accent2);line-height:1}
   #panelBody{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:0;overscroll-behavior:contain;
@@ -157,10 +157,6 @@
     color:#475569;display:inline-flex;align-items:center;justify-content:center;transition:transform .25s ease}
   .summaryBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
   .pinCtl{border-top:1px solid rgba(15,23,42,.08);margin-top:8px;padding-top:4px}
-  /* 미니미니바: 타임라인과 재생 버튼만 */
-  #panel.miniMini #summary2,#panel.miniMini #chips2d{display:none!important}
-  #panel.miniMini .ytLeft,#panel.miniMini .ytRight,#panel.miniMini .ytSkipBtn{display:none}
-  #panel.miniMini .pinCtl{border-top:0;margin-top:0}
   .details2{padding:0 2px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;height:0;max-height:0;opacity:0;
     transition:height .28s cubic-bezier(.22,1,.36,1),max-height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
   .details2.open{opacity:1;padding:2px 2px 4px}
@@ -245,13 +241,12 @@
   .topRight{position:absolute;top:10px;right:10px;z-index:960;display:flex;gap:6px}
   .topBtn{border:1px solid rgba(15,23,42,.08);
     background:rgba(255,255,255,.92);color:#0f172a;border-radius:999px;
-    width:44px;height:44px;position:relative;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
     box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   .topBtn:active{transform:scale(.94)}
-  .topBtn::after{content:"";position:absolute;inset:-7px;border-radius:999px}
-  #refreshTop svg{width:21px;height:21px;display:block}
-  #menuTop svg{width:22px;height:22px;display:block}
+  #refreshTop svg{width:19px;height:19px;display:block}
+  #menuTop svg{width:20px;height:20px;display:block}
   /* 점 세개 메뉴 툴팁 (start.html 설정 툴팁과 같은 형태, 뷰어 밝은 톤) */
   #topMenu{position:absolute;top:calc(100% + 8px);right:0;width:172px;padding:6px;
     background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.08);border-radius:16px;
@@ -313,7 +308,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v163</div>
+    <div id="verBadge">v161</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -3036,7 +3031,7 @@ function bindUI() {
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
-    const nextStage = Math.max(-1, Math.min(2, stage));
+    const nextStage = Math.max(0, Math.min(2, stage));
     syncSheetHistory(nextStage, !!(opts && opts.fromPop));
     sheetStage = nextStage;
     d2Open = sheetStage > 0;
@@ -3047,7 +3042,6 @@ function bindUI() {
       clearPanelMorph();
       // 좌우·하단 화면 끝 밀착(docked)은 최상단(2D/3D 탭 아래 10px, stage===2)일 때만
       panelEl.classList.toggle('docked', sheetStage === 2);
-      panelEl.classList.toggle('miniMini', sheetStage === -1);
       panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
       if ($('tr2')) $('tr2').classList.toggle('avoidTop', sheetStage === 2);
       if ($('verBadge')) $('verBadge').classList.toggle('avoidTop', sheetStage === 2);
@@ -3055,7 +3049,7 @@ function bindUI() {
     const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
     if ($('sheetHandle')) $('sheetHandle').setAttribute('aria-expanded', exp);
-    if (sheetStage <= 0) {
+    if (sheetStage === 0) {
       d2.classList.remove('open');
       d2.style.height = '0px';
       d2.style.maxHeight = '0px';
@@ -3079,7 +3073,7 @@ function bindUI() {
     if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
   };
   const setDetails2Open = open => setSheetStage(open ? 1 : 0);
-  $('summary2').addEventListener('click', () => setSheetStage(sheetStage < 0 ? 0 : (sheetStage === 0 ? 1 : 0)));
+  $('summary2').addEventListener('click', () => setSheetStage(sheetStage === 0 ? 1 : 0));
   const sh = $('sheetHandle');
   if (sh && d2) {
     let startY = 0, startH = 0, midH = 140, fullH = 420, maxPanelH = 600;
@@ -3088,7 +3082,7 @@ function bindUI() {
       rafId = 0;
       if (!tracking) return;
       // 접힌 상태에서 핸들을 아래로 더 당기면 패널이 손가락을 따라 내려가며 숨김 예고
-      if (sheetStage <= 0 && lastDy > 0) {
+      if (sheetStage === 0 && lastDy > 0) {
         d2.style.height = '0px';
         d2.style.maxHeight = '0px';
         d2.style.opacity = '0';
@@ -3146,17 +3140,14 @@ function bindUI() {
         panelEl.style.transform = '';
         panelEl.style.opacity = '';
       }
-      // 미니바에서 아래로 충분히(38px+) 당기면 미니미니바(타임라인+재생 버튼만)
-      if (sheetStage === 0 && dy > 38) { setSheetStage(-1); return; }
-      // 미니미니바에서 한 번 더 내리면 모든 패널·버튼 숨김, 올리면 미니바 복귀
-      if (sheetStage === -1 && dy > 38) {
+      // 접힌 상태에서 아래로 충분히(38px+) 당기면 모든 패널·버튼 숨김
+      if (sheetStage === 0 && dy > 38) {
         clearPanelMorph();
         d2.classList.remove('dragging');
         clearAutoHide2D();
         document.body.classList.add('uiHidden');
         return;
       }
-      if (sheetStage === -1 && dy < -24) { setSheetStage(0); return; }
       if (Math.abs(dy) < 8) {
         setSheetStage((sheetStage + 1) % 3);
       } else {
@@ -3189,7 +3180,7 @@ function bindUI() {
         return null;
       };
       const beginBg = (x, y, target) => {
-        if (sheetStage <= 0 || tracking) return false;
+        if (sheetStage === 0 || tracking) return false;
         if (isInteractive(target) || isScrolled()) return false;
         bgActive = true; bgStartX = x; bgStartY = y; bgEngaged = false;
         return true;
