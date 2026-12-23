@@ -137,12 +137,16 @@
   .tpmsSide{flex:1 1 0;min-width:0}
   .battSide{flex:0 0 64px;min-width:0}
   .tpmsBox.noFsd .battSide{flex:1 1 0}
-  .battBar{position:relative;width:14px;height:84px;margin:0 auto;background:#eef2f7;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(15,23,42,.05);transition:height .45s cubic-bezier(.32,.72,0,1)}
-  .battSide.charged .battBar{height:69px}
-  .battFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#34d399,#10b981);border-radius:0;transition:height .45s cubic-bezier(.32,.72,0,1)}
-  .battUsed{position:absolute;left:0;right:0;background:repeating-linear-gradient(45deg,#fecaca 0 3px,#fee2e2 3px 6px);transition:all .45s cubic-bezier(.32,.72,0,1)}
-  .battUsed.gain{background:linear-gradient(180deg,#60a5fa,#3b82f6)}
-  .battTick{position:absolute;left:0;right:0;height:2px;background:#1e293b;border-radius:2px}
+  .battBar{position:relative;width:24px;height:78px;margin:6px auto 0;border:2px solid #475569;border-radius:6px;box-sizing:border-box;transition:height .45s cubic-bezier(.32,.72,0,1)}
+  .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:10px;height:4px;background:#475569;border-radius:2px 2px 0 0}
+  .battSide.charged .battBar{height:63px}
+  .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
+  .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
+  .battSeg.on{background:#14b8a6}
+  .battSeg.on.low{background:#ef4444}
+  .battSeg.used{background:repeating-linear-gradient(45deg,#fda4af 0 3px,#ffe4e6 3px 6px)}
+  .battSeg.gain{background:#3b82f6}
+  .battTick{position:absolute;left:-4px;right:-4px;height:2px;background:#1e293b;border-radius:2px;z-index:1}
   .battTxt{text-align:center;font-size:11px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
   .battTxt span{color:#94a3b8;font-weight:700}
   .fsdGaugeWrap{position:relative;width:94px;height:94px;margin:0 auto}
@@ -374,7 +378,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 242</div>
+        <div class="topMenuVer">Version 243</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -509,7 +513,7 @@
             </div>
             <div class="battSide" id="battSide" hidden>
               <div class="tpmsTitle">배터리</div>
-              <div class="battBar"><div class="battUsed" id="battUsed"></div><div class="battFill" id="battFill"></div><div class="battTick" id="battTick"></div></div>
+              <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battTick" id="battTick"></div></div>
               <div class="battTxt" id="battTxt"></div>
             </div>
             <div class="tpmsSide" id="fsdSide" hidden>
@@ -2365,15 +2369,26 @@ function renderBatt(sel) {
   const chargedR = Math.round(charged);
   side.hidden = false;
   side.classList.toggle('charged', chargedR >= 1);
-  // 막대는 시작→종료 순변화만 표시: 초록은 낮은 쪽까지, 그 위 구간은 감소면 빗금·증가면 파랑
-  const lo = Math.max(0, Math.min(100, Math.min(start, end)));
-  const hi = Math.max(0, Math.min(100, Math.max(start, end)));
-  $('battFill').style.height = lo + '%';
-  const usedEl = $('battUsed');
-  usedEl.style.bottom = lo + '%';
-  usedEl.style.height = (hi - lo) + '%';
-  usedEl.classList.toggle('gain', end > start);
-  $('battTick').style.bottom = 'calc(' + Math.max(0, Math.min(100, start)) + '% - 1px)';
+  // 막대는 10칸 세그먼트 점등: 시작→종료 순변화만 표시하고, 낮은 쪽까지는 잔량(아래 2칸 빨강),
+  // 그 위 구간은 감소면 빗금·증가면 파랑. 칸 판정은 칸 중심값 기준
+  const lo = Math.min(start, end), hi = Math.max(start, end);
+  const segsEl = $('battSegs');
+  if (!segsEl.children.length) {
+    for (let i = 0; i < 10; i++) {
+      const d = document.createElement('div');
+      d.className = 'battSeg';
+      segsEl.appendChild(d);
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    const center = i * 10 + 5;
+    const seg = segsEl.children[i];
+    seg.className = 'battSeg'
+      + (center <= lo ? ' on' + (i < 2 ? ' low' : '')
+        : center <= hi ? (end > start ? ' gain' : ' used') : '');
+  }
+  const startC = Math.max(0, Math.min(100, start));
+  $('battTick').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 1px)';
   $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br><span>소모</span> ' + Math.round(used) + '%'
     + (chargedR >= 1 ? '<br><span>충전</span> ' + chargedR + '%' : '');
   return true;
