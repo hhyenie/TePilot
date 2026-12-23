@@ -16,6 +16,8 @@ transform-origin:50% 45%;will-change:transform}
 .scene-rear.returning .zoom{transition:transform .9s cubic-bezier(.22,.61,.36,1);transform:scale(1) translateY(0)}
 .scene-rear .frame{position:relative;width:min(100vw,63vh);aspect-ratio:960/1520;flex:none}
 .scene-rear .frame video,.scene-rear .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.scene-rear .lane-dashes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .6s ease .7s}
+.scene-rear.driving .lane-dashes{opacity:0}
 .scene-rear .blue-layer{clip-path:inset(100% 0 0 0);transition:clip-path .9s cubic-bezier(.22,.61,.36,1)}
 .scene-rear.blue-on .blue-layer{clip-path:inset(0 0 0 0)}
 .scene-rear .shade{position:absolute;inset:0;z-index:2;pointer-events:none;
@@ -45,6 +47,13 @@ const HTML = `
     <div class="frame">
       <img class="poster" alt="" width="480" height="760" decoding="async" fetchpriority="high">
       <video class="noblue" muted playsinline webkit-playsinline preload="auto" loop disablepictureinpicture></video>
+      <svg class="lane-dashes" viewBox="0 0 960 1520" preserveAspectRatio="none" aria-hidden="true">
+        <defs><filter id="rearDashBlur" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation="3.4"/></filter></defs>
+        <g stroke="#e9edf4" stroke-width="19" stroke-linecap="round" stroke-dasharray="130 164" opacity=".55" filter="url(#rearDashBlur)">
+          <line x1="116" y1="-40" x2="72" y2="1560"/>
+          <line x1="844" y1="-40" x2="888" y2="1560"/>
+        </g>
+      </svg>
       <video class="blue-layer" muted playsinline webkit-playsinline preload="auto" loop disablepictureinpicture></video>
     </div>
   </div>
