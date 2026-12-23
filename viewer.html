@@ -105,7 +105,7 @@
   .rgTick{position:absolute;top:50%;width:3px;height:14px;border-radius:2px;background:#f59e0b;
     transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1.5px #fff}
   /* 유튜브 스타일 2줄 플레이어 */
-  .ytProgRow{position:relative;width:auto;height:30px;display:flex;align-items:center;margin:0 9px;touch-action:none}
+  .ytProgRow{position:relative;width:auto;height:26px;display:flex;align-items:center;margin:0 9px;touch-action:none}
   .ytTrack{position:relative;width:100%;height:5px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
   .ytProgRow.scrubbing .ytTrack{height:7px}
   .ytFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#ef4444;width:var(--yt-pct,0%)}
@@ -128,7 +128,7 @@
   .ytSkipBtn{width:46px;height:46px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:var(--panel2);color:#334155;border:0;cursor:pointer}
   .ytSkipBtn:active{transform:scale(.94)}
   .ytTime{font-size:12px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .ytTimesRow{display:flex;justify-content:space-between;margin:-2px 9px 0;font-size:12px;font-weight:600;
+  .ytTimesRow{display:flex;justify-content:space-between;margin:-4px 9px 0;font-size:12px;font-weight:600;
     color:#94a3b8;font-variant-numeric:tabular-nums;line-height:16px}
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
   .tpmsBox{margin:10px auto 2px;max-width:320px}
@@ -172,7 +172,7 @@
   .summaryBtn .chev{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--panel2);
     color:#475569;display:inline-flex;align-items:center;justify-content:center;transition:transform .25s ease}
   .summaryBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
-  .pinCtl{border-top:1px solid rgba(15,23,42,.08);margin-top:8px;padding-top:4px}
+  .pinCtl{border-top:1px solid rgba(15,23,42,.08);margin-top:4px;padding-top:2px}
   .details2{padding:0 2px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;height:0;max-height:0;opacity:0;
     transition:height .28s cubic-bezier(.22,1,.36,1),max-height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
   .details2.open{opacity:1;padding:2px 2px 4px}
@@ -353,7 +353,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 217</div>
+        <div class="topMenuVer">Version 218</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -420,7 +420,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v217</div>
+        <div class="ldVer">v218</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
