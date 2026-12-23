@@ -282,6 +282,7 @@
   .topMenuVer{margin-top:4px;padding:8px 12px 4px;border-top:1px solid rgba(15,23,42,.08);
     font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8}
   .topMenuItem svg{width:18px;height:18px;display:block;flex:none}
+  #set3dOnly[hidden]{display:none!important}
   .stepRow{display:flex;align-items:center;gap:3px;padding:4px 2px 4px 10px;min-height:42px;box-sizing:border-box}
   .stepRow:first-of-type{border-top:1px solid rgba(15,23,42,.08);margin-top:4px;padding-top:9px}
   .stepLabel{flex:1;font-size:13.5px;font-weight:600;color:#1e293b;white-space:nowrap}
@@ -346,7 +347,11 @@
         <div class="stepRow"><span class="stepLabel">주행 줌</span><button class="stepBtn" type="button" data-step="za2:-1" aria-label="주행 줌 감소">−</button><button class="stepVal" id="zv2" type="button" title="자동값으로 초기화">12.0</button><button class="stepBtn" type="button" data-step="za2:1" aria-label="주행 줌 증가">+</button><input id="za2" type="range" min="70" max="180" step="1" value="120" hidden></div>
         <div class="stepRow"><span class="stepLabel">경로 줌</span><button class="stepBtn" type="button" data-step="fa2:-1" aria-label="경로 줌 감소">−</button><button class="stepVal" id="fv2" type="button" title="자동값으로 초기화">기본</button><button class="stepBtn" type="button" data-step="fa2:1" aria-label="경로 줌 증가">+</button><input id="fa2" type="range" min="-15" max="15" step="1" value="0" hidden></div>
         <div class="stepRow"><span class="stepLabel">차 크기</span><button class="stepBtn" type="button" data-step="cs2:-5" aria-label="차 크기 감소">−</button><button class="stepVal" id="cv2" type="button" title="100%로 초기화">100%</button><button class="stepBtn" type="button" data-step="cs2:5" aria-label="차 크기 증가">+</button><input id="cs2" type="range" min="50" max="160" step="5" value="100" hidden></div>
-        <div class="topMenuVer">Version 214</div>
+        <div id="set3dOnly" class="toggles" hidden style="display:flex;gap:14px;padding:8px 12px 4px;border-top:1px solid rgba(15,23,42,.08);font-size:13px;font-weight:600;color:#1e293b">
+          <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
+          <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
+        </div>
+        <div class="topMenuVer">Version 215</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -413,7 +418,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v214</div>
+        <div class="ldVer">v215</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -477,12 +482,6 @@
               <div class="tpmsCol l"><span class="tpmsVal" id="tpFL">-</span><span class="tpmsVal" id="tpRL">-</span></div>
               <div class="tpmsCar"><img src="start2_top.webp?v=1" alt=""></div>
               <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
-            </div>
-          </div>
-          <div id="setDrawer2" class="setDrawer" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(15,23,42,.08)">
-            <div id="set3dOnly" class="toggles" hidden>
-              <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
-              <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
             </div>
           </div>
         </div>
