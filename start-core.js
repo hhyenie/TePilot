@@ -17,10 +17,11 @@
 */
 'use strict';
 
-const VERSION = '029';
+const VERSION = '030';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
-  { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
+  { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) },
+  { id: 'front', name: '정면 뷰', load: () => import('./scenes/front.js?v=' + VERSION) }
 ];
 
 const $ = (id) => document.getElementById(id);
