@@ -188,8 +188,9 @@
   .chip.on{background:var(--accent);color:#fff}
   .charge-ic{background:transparent;border:0}
   .chargeMark{width:22px;height:22px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-  .battChargeArrow{position:absolute;left:-11px;width:2px;background:#3b82f6;border-radius:2px;z-index:1}
-  .battChargeArrow::before{content:'';position:absolute;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid #3b82f6}
+  .battChargeArrow{position:absolute;left:-11px;width:2px;background:#3b82f6;border-radius:2px;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1),height .45s cubic-bezier(.32,.72,0,1)}
+  .battChargeArrow::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid #3b82f6}
+  .battChargeArrow::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:7px;height:2px;background:#3b82f6;border-radius:2px}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
   /* 패널 상단 바텀시트 드래그 핸들 */
@@ -384,7 +385,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 259</div>
+        <div class="topMenuVer">Version 260</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
