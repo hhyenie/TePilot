@@ -425,7 +425,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 289</div>
+        <div class="topMenuVer">Version 290</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2660,11 +2660,16 @@ function updateMeta() {
   const first = sel[0], last = sel[sel.length - 1];
   if (sel.length === 1) {
     const t = first;
-    const baseTitle = (state.title && sel.length === state.trips.length)
+    const rawTitle = (state.title && sel.length === state.trips.length)
       ? state.title
       : (shortPlace(t.aa || t.a) || '출발') + ' → ' + (shortPlace(t.ba || t.b) || '도착');
+    const baseTitle = rawTitle.replace(/^📅\s*/, '');
     const sumParts = [baseTitle, fmtKm(t.displayKm) + 'km'];
     if (t.d != null && isFinite(t.d)) sumParts.push(t.d + '분');
+    const kwhRatio = battKwhPerPct();
+    const e1 = energyKwhOf(t);
+    const k1 = e1 != null ? e1 : (kwhRatio != null && t.sb != null && t.eb != null ? (Number(t.sb) - Number(t.eb)) * kwhRatio : null);
+    if (k1 != null && k1 > 0) sumParts.push(fmtKwh(k1) + 'kWh');
     $('tt2').textContent = sumParts.join(' · ');
     const spanTime = (t.st && t.et) ? (t.st + ' ~ ' + t.et) : (t.st || t.et || '');
     $('tm2').textContent = spanTime;
