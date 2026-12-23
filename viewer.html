@@ -339,9 +339,9 @@
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
         <div class="stepRow"><span class="stepLabel">주행 줌</span><button class="stepBtn" type="button" data-step="za2:-1" aria-label="주행 줌 감소">−</button><button class="stepVal" id="zv2" type="button" title="자동값으로 초기화">12.0</button><button class="stepBtn" type="button" data-step="za2:1" aria-label="주행 줌 증가">+</button><input id="za2" type="range" min="70" max="180" step="1" value="120" hidden></div>
-        <div class="stepRow"><span class="stepLabel">전체 경로 줌</span><button class="stepBtn" type="button" data-step="fa2:-1" aria-label="전체 경로 줌 감소">−</button><button class="stepVal" id="fv2" type="button" title="자동값으로 초기화">기본</button><button class="stepBtn" type="button" data-step="fa2:1" aria-label="전체 경로 줌 증가">+</button><input id="fa2" type="range" min="-15" max="15" step="1" value="0" hidden></div>
-        <div class="stepRow"><span class="stepLabel">차량 크기</span><button class="stepBtn" type="button" data-step="cs2:-5" aria-label="차량 크기 감소">−</button><button class="stepVal" id="cv2" type="button" title="100%로 초기화">100%</button><button class="stepBtn" type="button" data-step="cs2:5" aria-label="차량 크기 증가">+</button><input id="cs2" type="range" min="50" max="160" step="5" value="100" hidden></div>
-        <div class="topMenuVer">Version 208</div>
+        <div class="stepRow"><span class="stepLabel">경로 줌</span><button class="stepBtn" type="button" data-step="fa2:-1" aria-label="경로 줌 감소">−</button><button class="stepVal" id="fv2" type="button" title="자동값으로 초기화">기본</button><button class="stepBtn" type="button" data-step="fa2:1" aria-label="경로 줌 증가">+</button><input id="fa2" type="range" min="-15" max="15" step="1" value="0" hidden></div>
+        <div class="stepRow"><span class="stepLabel">차 크기</span><button class="stepBtn" type="button" data-step="cs2:-5" aria-label="차 크기 감소">−</button><button class="stepVal" id="cv2" type="button" title="100%로 초기화">100%</button><button class="stepBtn" type="button" data-step="cs2:5" aria-label="차 크기 증가">+</button><input id="cs2" type="range" min="50" max="160" step="5" value="100" hidden></div>
+        <div class="topMenuVer">Version 209</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -408,7 +408,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v208</div>
+        <div class="ldVer">v209</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
