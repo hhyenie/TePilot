@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root{
-    --ink:#0f172a; --panel:#ffffff; --panel2:#e8edf5; --muted:#64748b;
-    --line:#cbd5e1; --accent:#2563eb; --accent2:#3b82f6; --red:#e0231c;
+    --ink:#0f172a; --panel:#ffffff; --panel2:#f2f3f5; --muted:#64748b;
+    --line:#cbd5e1; --accent:#2f6df6; --accent2:#3b82f6; --red:#e0231c;
   }
   *{box-sizing:border-box}
   [hidden]{display:none!important}
@@ -104,9 +104,8 @@
   #summary2{touch-action:none}
   #panel:not(.docked) .ytCh{touch-action:none}
   #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1100;display:flex;gap:2px;padding:3px;
-    background:rgba(255,255,255,.92);border:1px solid rgba(15,23,42,.08);border-radius:999px;
-    box-shadow:0 2px 10px rgba(15,23,42,.18);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+    background:#fff;border:0;border-radius:999px;
+    box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06)}
   .tab{border:0;background:transparent;color:#64748b;font-weight:700;font-size:13px;
     padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
   .tab.active{color:#fff;background:var(--accent)}
@@ -144,9 +143,9 @@
   .ytLeft{display:flex;align-items:center;gap:4px;min-width:0}
   .ytCenter{display:flex;align-items:center;justify-content:center;gap:6px}
   .ytRight{display:flex;align-items:center;justify-content:flex-end;gap:4px}
-  .ytPlayBtn{width:58px;height:58px;box-shadow:0 2px 6px rgba(37,99,235,.22);padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
-  .ytPlayBtn:active{transform:scale(.92);filter:brightness(.92);box-shadow:0 1px 3px rgba(37,99,235,.25)}
-  .ytSkipBtn{width:46px;height:46px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:var(--panel2);color:#334155;border:0;cursor:pointer}
+  .ytPlayBtn{width:54px;height:54px;box-shadow:0 2px 8px rgba(47,109,246,.24);padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+  .ytPlayBtn:active{transform:scale(.92);filter:brightness(.92);box-shadow:0 1px 4px rgba(47,109,246,.26)}
+  .ytSkipBtn{width:42px;height:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:var(--panel2);color:#334155;border:0;cursor:pointer}
   .ytSkipBtn:active{transform:scale(.94)}
   .ytTime{font-size:12px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ytTimesRow{display:flex;justify-content:space-between;margin:-4px 9px 0;font-size:12px;font-weight:600;
@@ -208,13 +207,13 @@
   .tpmsCol.l{align-items:flex-end}.tpmsCol.r{align-items:flex-start}
   .tpmsCol.l .tpmsVal{align-items:flex-end;text-align:right}.tpmsCol.r .tpmsVal{align-items:flex-start;text-align:left}
   .tpmsCar{display:flex;justify-content:center}.tpmsCar img{height:112px;width:auto;display:block}
-  .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(15,23,42,.08)}
-  .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid rgba(15,23,42,.06);
-    border-radius:12px;padding:11px 8px;min-height:54px;background:transparent;color:#1e293b;font-size:13.5px;text-align:left;cursor:pointer}
-  .ytCh.on{background:#eaf1fe;color:#0f172a;font-weight:700}
+  .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid #f0f2f4}
+  .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid #f0f2f4;
+    border-radius:0;padding:11px 8px;min-height:54px;background:transparent;color:#1e293b;font-size:13.5px;text-align:left;cursor:pointer}
+  .ytCh.on{background:#eef4ff;border-radius:12px;border-bottom-color:transparent;color:#0f172a;font-weight:700}
   .ytCh .chIdx{flex:0 0 auto;width:11px;height:11px;border-radius:50%;background:#cbd5e1;font-size:0}
   .ytCh.done .chIdx{background:#93c5fd}
-  .ytCh.on .chIdx{background:var(--accent);box-shadow:0 0 0 4px rgba(37,99,235,.18)}
+  .ytCh.on .chIdx{background:var(--accent);box-shadow:0 0 0 4px rgba(47,109,246,.18)}
   .ytCh .chName{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ytCh .chName small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ytCh .chMeta{flex:0 0 auto;text-align:right;font-size:13px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums}
@@ -223,7 +222,7 @@
   /* 2D */
   #chips2d{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 17px 2px;margin:0 -17px;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain}
   #chips2d::-webkit-scrollbar{display:none}
-  .chip{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;border:0;border-radius:12px;padding:6px 13px;font-size:12.5px;font-weight:700;scroll-snap-align:center;height:34px;min-height:34px;box-sizing:border-box;
+  .chip{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;border:0;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;scroll-snap-align:center;height:34px;min-height:34px;box-sizing:border-box;
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
   .charge-ic{background:transparent;border:0}
@@ -238,8 +237,8 @@
   /* 패널 상단 바텀시트 드래그 핸들 */
   .sheetHandle{display:flex;align-items:center;justify-content:center;height:22px;margin:-12px 0 4px;
     cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
-  .sheetHandle span{flex:none;width:32px;height:2px;border-radius:999px;background:#8d8d8d;transition:background .15s ease,width .15s ease}
-  .sheetHandle.active span{background:#6f7276;width:36px}
+  .sheetHandle span{flex:none;width:36px;height:4px;border-radius:999px;background:#d5d8dc;transition:background .15s ease,width .15s ease}
+  .sheetHandle.active span{background:#9ea4aa;width:40px}
   .summaryBtn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;
     color:#0f172a;padding:6px 0 2px;cursor:pointer;text-align:left;min-height:48px}
   .summaryBtn .sumTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -329,10 +328,10 @@
   @media (prefers-reduced-motion: reduce){.ldDot,.ldCar,.ldWheel,.ldRoadDash{animation-duration:3s}}
   .topLeft{position:absolute;top:10px;left:10px;z-index:960}
   .topRight{position:absolute;top:10px;right:10px;z-index:960;display:flex;gap:6px}
-  .topBtn{border:1px solid #eceef1;
+  .topBtn{border:0;
     background:#fff;color:#111;border-radius:50%;
     width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;
-    box-shadow:0 1px 6px rgba(0,0,0,.12);cursor:pointer}
+    box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer}
   .topBtn:active{transform:scale(.94)}
   #refreshTop svg{width:18px;height:18px;display:block}
   #menuTop svg{width:18px;height:18px;display:block}
@@ -343,9 +342,8 @@
   #menuTop.menuOpen .menuX{opacity:1;transform:rotate(0deg) scale(1)}
   /* 점 세개 메뉴 툴팁 (start.html 설정 툴팁과 같은 형태, 뷰어 밝은 톤) */
   #topMenu{position:absolute;top:calc(100% + 8px);right:0;width:194px;padding:6px;
-    background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.08);border-radius:16px;
-    box-shadow:0 14px 36px rgba(15,23,42,.28);
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+    background:#fff;border:0;border-radius:16px;
+    box-shadow:0 8px 24px rgba(15,23,42,.16),0 0 1px rgba(0,0,0,.06)}
   #topMenu[hidden]{display:none!important}
   #topMenu::before{content:"";position:absolute;top:-7px;right:13px;width:12px;height:12px;
     transform:rotate(45deg);background:rgba(255,255,255,.97);
@@ -371,13 +369,13 @@
   #tr2.navFloat{position:absolute;right:10px;bottom:calc(100% + 10px);z-index:910;
     width:40px;height:40px;padding:0;border-radius:50%;
     display:inline-flex;align-items:center;justify-content:center;
-    background:#fff;border:1px solid #eceef1;
-    color:#111;box-shadow:0 1px 6px rgba(0,0,0,.12);cursor:pointer;
+    background:#fff;border:0;
+    color:#111;box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer;
     transition:color .2s ease,background .2s ease,border-color .2s ease,transform .18s ease,opacity .18s ease}
   #tr2.navFloat.avoidTop{opacity:0!important;transform:scale(.82)!important;pointer-events:none!important}
   #tr2.navFloat:active{transform:scale(.94)}
   #tr2.navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  #tr2.navFloat.on{color:#2f6df6;border-color:#eceef1}
+  #tr2.navFloat.on{color:#2f6df6}
   #tr2.navFloat.on svg{fill:none;stroke:#2f6df6}
   #tr2.navFloat .trOn{display:none}
   #tr2.navFloat.on .trOn{display:block}
@@ -425,7 +423,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 291</div>
+        <div class="topMenuVer">Version 292</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
