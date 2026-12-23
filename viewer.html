@@ -384,7 +384,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 254</div>
+        <div class="topMenuVer">Version 255</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2526,12 +2526,14 @@ function updateMeta() {
       $('tm2').textContent = [fmtDt(prev.dt, prev.et), fmtDt(next.dt, next.st)].filter(Boolean).join(' ~ ');
       $('rt2').textContent = '🗺️ ' + (shortPlace(prev.b) || place) + ' · ' + Math.round(prev.eb) + '% → ' + Math.round(next.sb) + '%';
       $('st2').textContent = '';
+      if ($('ytChapters2')) $('ytChapters2').hidden = true;
       renderTpms(null, { prev, next });
       if (window.__syncSheetHeight) window.__syncSheetHeight();
       return;
     }
     state.chargeSel = null;
   }
+  if ($('ytChapters2') && (state.segs2 || []).length > 1) $('ytChapters2').hidden = false;
   const sel = selectedTrips();
   if (!sel.length) {
     $('tt2').textContent = '경로 없음'; $('tm2').textContent = '';
@@ -3382,6 +3384,8 @@ function bindUI() {
     if (chapEl) chapEl.hidden = true;
     const statH = Math.min(midH, Math.max(60, d2.scrollHeight));
     if (chapEl) chapEl.hidden = prevChap;
+    // 충전 선택 시에는 구간 리스트가 없으므로 중간 단계도 현황 높이까지만
+    if (state.chargeSel != null) midH = statH;
     d2.style.height = prevH;
     d2.style.maxHeight = prevMax;
     d2.style.transition = prevTr;
@@ -3433,8 +3437,8 @@ function bindUI() {
   window.__syncSheetHeight = () => {
     if (!d2 || sheetStage === 0 || d2.classList.contains('dragging')) return;
     const { statH, midH, fullH } = measureSheetStops();
-    // 복수 경로 중간 단계에서는 칩을 바꿔도 현재 높이 유지
-    if (sheetStage < 3 && state.trips && state.trips.length > 1) return;
+    // 복수 경로 중간 단계에서는 칩을 바꿔도 현재 높이 유지 (리스트 단계는 충전 선택 전환 시 높이 조정)
+    if (sheetStage < 3 && sheetStage !== 2 && state.trips && state.trips.length > 1) return;
     const targetH = [0, statH, midH, fullH][sheetStage];
     requestAnimationFrame(() => {
       d2.style.height = targetH + 'px';
