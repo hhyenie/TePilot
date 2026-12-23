@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '033';
+const VERSION = '034';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -340,6 +340,7 @@ async function onSendSuccess(res) {
 }
 
 function onSendFail(kind, big, small) {
+  document.body.classList.remove('driving');
   setStatus(kind, big, small);
   if (scene && scene.revert) scene.revert();
   state = 'idle';
@@ -386,6 +387,7 @@ function doSend(loc) {
 }
 
 function startDeparture() {
+  document.body.classList.add('driving');
   const e = apiError(api);
   if (sendOn && (e || !key)) {
     setStatus('err', e || '인증 키가 필요해요.', '우측 상단 메뉴에서 입력해 주세요.');
@@ -453,6 +455,7 @@ async function resetToIdle() {
   setBusy(true);
   goBtn.setAttribute('aria-label', '대기 화면으로 돌아가는 중');
   try { await scene.reset(); } catch (e) {}
+  document.body.classList.remove('driving');
   state = 'idle';
   setBusy(false);
   goBtn.disabled = false;
