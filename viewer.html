@@ -423,7 +423,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 285</div>
+        <div class="topMenuVer">Version 286</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3583,11 +3583,11 @@ function bindUI() {
     const renderDragFrame = () => {
       rafId = 0;
       if (!tracking || !dragM) return;
-      // 접힌 상태에서 핸들을 아래로 더 당기면 패널이 손가락을 따라 내려가며 숨김 예고
+      // 접힌 상태(0단계) 아래로는 더 내려가지 않고 약한 탄성 저항만 준다
       if (sheetStage === 0 && lastDy > 0) {
-        const pull = Math.min(90, lastDy);
+        const pull = Math.min(18, lastDy * 0.18);
         panelEl.style.transform = `translateY(${pull.toFixed(1)}px)`;
-        panelEl.style.opacity = String(Math.max(0.25, 1 - pull / 110).toFixed(3));
+        panelEl.style.opacity = '';
         return;
       }
       panelEl.style.transform = '';
@@ -3639,12 +3639,6 @@ function bindUI() {
       d2.classList.remove('dragging');
       panelEl.style.transform = '';
       panelEl.style.opacity = '';
-      // 접힌 상태에서 아래로 충분히(38px+) 당기면 모든 패널·버튼 숨김
-      if (sheetStage === 0 && dy > 38) {
-        clearAutoHide2D();
-        document.body.classList.add('uiHidden');
-        return;
-      }
       // 핸들 탭(|dy| < 8)만 다음 단계로 순환. 배경 스와이프(fromBg)는 절대 탭으로 오인하지 않는다
       if (!fromBg && Math.abs(dy) < 8) {
         setSheetStage((sheetStage + 1) % 4);
