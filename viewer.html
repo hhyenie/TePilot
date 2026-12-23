@@ -361,7 +361,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 223</div>
+        <div class="topMenuVer">Version 224</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -428,7 +428,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v223</div>
+        <div class="ldVer">v224</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -2330,7 +2330,7 @@ function renderFsdGauge(sel) {
   side.hidden = false;
   $('fsdPctTxt').textContent = pct + '%';
   $('fsdArc').setAttribute('stroke-dasharray', (245 * pct / 100).toFixed(1) + ' 245');
-  $('fsdKmTxt').innerHTML = Math.round(validKm).toLocaleString() + '<span>km 중 </span>' +
+  $('fsdKmTxt').innerHTML = Math.round(validKm).toLocaleString() + 'km <span>중</span> ' +
     Math.round(fsd.km).toLocaleString() + 'km';
   return true;
 }
