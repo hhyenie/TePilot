@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '039';
+const VERSION = '040';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -301,18 +301,24 @@ function preloadOthers() {
   });
 }
 
-/* ── 내비 열기 (전송 성공 후에만 호출된다) ── */
-function launchNav() {
-  if (navLaunched) return;
-  navLaunched = true;
-  if (!navOn) { $('navOpen').hidden = true; return; }
+/* ── 내비 열기 ── */
+function showNavLink() {
+  if (!navOn) { $('navOpen').hidden = true; return ''; }
   const info = NAV_APPS[navApp];
   const href = getNavUrl(navApp);
   const link = $('navOpen');
-  if (!info || !href) { link.hidden = true; return; }
+  if (!info || !href) { link.hidden = true; return ''; }
   link.href = href;
   link.textContent = info.name + ' 바로 열기';
   link.hidden = false;
+  return href;
+}
+
+function launchNav() {
+  if (navLaunched) return;
+  navLaunched = true;
+  const href = showNavLink();
+  if (!href) return;
   setTimeout(() => {
     try { location.href = href; } catch (e) {}
   }, 350);
@@ -347,6 +353,7 @@ async function onSendSuccess(res) {
 function onSendFail(kind, big, small) {
   document.body.classList.remove('driving');
   setStatus(kind, big, small);
+  showNavLink();
   if (scene && scene.revert) scene.revert();
   state = 'idle';
   setBusy(false);
