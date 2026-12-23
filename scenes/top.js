@@ -31,12 +31,9 @@ font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;white-space:nowra
 padding:8px 15px;border-radius:999px;background:rgba(7,11,20,.6);border:1px solid rgba(255,255,255,.24);
 -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:0 1px 4px rgba(0,0,0,.5)}
 .scene-top.driving .dot,.scene-top.driving .touch-label{opacity:0}
-.scene-top.sending .touch-label{opacity:1;animation:topBlink 1s ease-in-out infinite}
-@keyframes topBlink{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){
   .scene-top .dot::before,.scene-top .dot::after{animation:none;opacity:0}
   .scene-top .car,.scene-top .dot,.scene-top .touch-label{transition:none}
-  .scene-top.sending .touch-label{animation:none}
 }
 `;
 
@@ -563,11 +560,6 @@ export function create(coreCtx) {
       window.addEventListener('orientationchange', onResize);
     },
     onShown: function () { measure(); },
-    setSending: function (b) {
-      if (!root) return;
-      root.classList.toggle('sending', !!b);
-      if (labelEl) labelEl.textContent = b ? '전송 중…' : '운전을 시작합니다';
-    },
     depart: depart,
     finishDeparture: finishDeparture,
     revert: revert,
