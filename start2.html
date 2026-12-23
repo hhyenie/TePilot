@@ -111,7 +111,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.007</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.008</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -422,6 +422,32 @@ padding:11px 12px;font-size:14px;outline:none}
       ctx.beginPath();
       ctx.arc(hx, hy, rad, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    /* 후미등 빨간 빛무리: 멈춰 있을 때 브레이크등처럼 밝게 켜지고,
+       출발해 가속하면(boost↑) 서서히 약해진다. 차가 빠져나갈 때·복귀할 때도 차를 따라간다 */
+    var ta = 0.62 - 0.44 * boost;
+    for (var ts2 = -1; ts2 <= 1; ts2 += 2) {
+      var tx = car.cx + ts2 * car.w * 0.42;
+      var ty = car.bottom - car.h * 0.012 - exitOff + returnOff;
+      var trad = car.w * 0.58;
+      var tg = ctx.createRadialGradient(tx, ty, 0, tx, ty, trad);
+      tg.addColorStop(0, 'rgba(255,45,45,' + ta.toFixed(3) + ')');
+      tg.addColorStop(0.32, 'rgba(230,25,35,' + (ta * 0.55).toFixed(3) + ')');
+      tg.addColorStop(1, 'rgba(200,10,25,0)');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.arc(tx, ty, trad, 0, Math.PI * 2);
+      ctx.fill();
+      /* 등 자체의 밝은 코어 */
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ta + 0.25);
+      ctx.fillStyle = '#ff5a4e';
+      ctx.shadowColor = 'rgba(255,30,30,.95)';
+      ctx.shadowBlur = 14;
+      roundRectPath(tx - car.w * 0.085, ty - 3, car.w * 0.17, 6, 3);
+      ctx.fill();
+      ctx.restore();
     }
 
     /* 좌우 점선 차선: 정지 시에는 선명한 실선 점선, 출발하면(boost 0→1) 자연스럽게 모션 블러 전환 */
