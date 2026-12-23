@@ -77,6 +77,8 @@
     transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
       bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
       padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  #summary2{touch-action:none}
+  #panel:not(.docked) .ytCh{touch-action:none}
   #panel.docked{left:0;right:0;bottom:0;border-radius:26px 26px 0 0;border-left:0;border-right:0;border-bottom:0;
     padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
   #panel.dragging{transition:none!important}
@@ -361,7 +363,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 226</div>
+        <div class="topMenuVer">Version 227</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -428,7 +430,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v226</div>
+        <div class="ldVer">v227</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -3415,6 +3417,21 @@ function bindUI() {
         bgTid = null;
         endBg(y);
       };
+      let bgPid = null;
+      panelEl.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch') return;
+        if (beginBg(e.clientX, e.clientY, e.target)) bgPid = e.pointerId;
+      });
+      panelEl.addEventListener('pointermove', e => {
+        if (bgPid === null || e.pointerId !== bgPid) return;
+        moveBg(e.clientX, e.clientY, e);
+      });
+      const endPointer = e => {
+        if (bgPid === null || e.pointerId !== bgPid) return;
+        bgPid = null; endBg(e.clientY);
+      };
+      panelEl.addEventListener('pointerup', endPointer);
+      panelEl.addEventListener('pointercancel', endPointer);
       panelEl.addEventListener('touchend', endTouch, { passive: true });
       panelEl.addEventListener('touchcancel', endTouch, { passive: true });
     }
