@@ -364,7 +364,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 228</div>
+        <div class="topMenuVer">Version 229</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -431,7 +431,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v228</div>
+        <div class="ldVer">v229</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -3509,7 +3509,7 @@ function bindUI() {
   });
   $('bannerClose').addEventListener('click', hideBanner);
 
-  initSwipe();
+  // initSwipe(); // 좌우 스와이프 지도 전환은 잠시 꺼둠 (2026-12-23)
   initUiToggle();
   initPinch3D();
   updateTrackBtn();
