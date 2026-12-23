@@ -25,7 +25,7 @@ box-shadow:0 0 0 6px rgba(255,255,255,.16),0 0 22px rgba(255,255,255,.6),0 0 38p
 border-radius:50%;border:1.5px solid rgba(255,255,255,.8);animation:topPulse 2.6s cubic-bezier(.22,.61,.36,1) infinite}
 .scene-top .dot::after{animation-delay:-1.3s}
 @keyframes topPulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.85}70%{transform:translate(-50%,-50%) scale(4.4);opacity:0}100%{transform:translate(-50%,-50%) scale(4.4);opacity:0}}
-.scene-top .touch-label{position:absolute;left:50%;top:calc(55% + 21vh + 28px);transform:translate(-50%,-50%);z-index:6;
+.scene-top .touch-label{position:absolute;left:50%;top:calc(55% + 38px);transform:translate(-50%,-50%);z-index:6;
 pointer-events:none;transition:opacity .3s ease;
 font-size:15px;font-weight:700;letter-spacing:.01em;color:#fff;white-space:nowrap;
 padding:8px 15px;border-radius:999px;background:rgba(7,11,20,.6);border:1px solid rgba(255,255,255,.24);
@@ -141,7 +141,7 @@ export function create(coreCtx) {
         outerL: W * 0.038, outerR: W * 0.962,
         blue: { l: W / 2 - r.width * 0.45, r: W / 2 + r.width * 0.45, top: -40, bottom: r.top + r.height * 0.07 }
       };
-      if (labelEl) labelEl.style.top = Math.round(Math.min(r.bottom + 28, H - 156)) + 'px';
+      if (labelEl) labelEl.style.top = Math.round(H * 0.55 + 38) + 'px'; /* 원 바로 아래 */
       if (!noisePat) makeNoise();
       /* 점선은 실제 차선처럼 짧고 가늘게. 길고 굵은 캡슐 모양은 멈췄을 때 어설프다 */
       laneSprites = [
