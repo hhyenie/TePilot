@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '031';
+const VERSION = '032';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -487,6 +487,13 @@ goBtn.addEventListener('click', () => {
 
 /* ── 설정 UI ── */
 $('cfgBtn').addEventListener('click', () => openCfg($('cfg').hidden));
+/* 툴팁 밖을 누르면 닫힌다 (그 탭으로 출발하지 않게 클릭도 막는다) */
+document.addEventListener('pointerdown', (ev) => {
+  if ($('cfg').hidden) return;
+  if ($('cfg').contains(ev.target) || $('cfgBtn').contains(ev.target)) return;
+  openCfg(false);
+  suppressClickUntil = Date.now() + 400;
+}, true);
 $('save').addEventListener('click', saveConfig);
 $('copyLink').addEventListener('click', copyConfigLink);
 $('refreshBtn').addEventListener('click', () => {
