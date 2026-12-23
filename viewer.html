@@ -425,7 +425,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 290</div>
+        <div class="topMenuVer">Version 291</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2615,7 +2615,7 @@ function renderBatt(sel) {
     uamt.innerHTML = (kwhMode && usedTxt !== '-') ? usedTxt + '<small>kWh</small>' : usedTxt;
     uamt.style.bottom = isWhole
       ? (kwhMode ? 'calc(100% - 25px)' : 'calc(100% - 16px)')
-      : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 25px))' : ' - 21px))');
+      : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
   }
   // 충전 포함 구간은 시작 → 도착 → 충전 후(주황) 세 단계로 표시
   const battPlain = (chargeArrow && !chargeArrow.whole)
