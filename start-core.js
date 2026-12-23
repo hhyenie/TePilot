@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '017';
+const VERSION = '018';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -171,6 +171,43 @@ function saveConfig() {
   msg.className = 'cfg-msg'; msg.textContent = '저장했어요.';
   updateConfigState();
   setTimeout(() => { if (msg.textContent === '저장했어요.') msg.textContent = ''; }, 1800);
+}
+
+/* 설정 복사 링크: 주소·키·내비 선택을 담은 링크를 클립보드에 복사한다.
+   다른 브라우저에서 열면 그쪽에 설정이 저장된다. 링크에 키가 들어가니 공유 주의 */
+async function copyConfigLink() {
+  const msg = $('cfgMsg');
+  const a = $('apiIn').value.trim() || api;
+  const kk = $('kIn').value.trim() || key;
+  const e = apiError(a);
+  if (e || !kk) {
+    msg.className = 'cfg-msg err';
+    msg.textContent = e || '인증 키가 있어야 복사 링크를 만들 수 있어요.';
+    return;
+  }
+  const u = new URL(location.origin + location.pathname);
+  u.searchParams.set('api', a);
+  u.searchParams.set('k', kk);
+  u.searchParams.set('nav', navApp);
+  const link = u.toString();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(link);
+    ok = true;
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = link;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) {}
+    ta.remove();
+  }
+  msg.className = 'cfg-msg' + (ok ? '' : ' err');
+  msg.textContent = ok
+    ? '복사했어요. 다른 브라우저에서 열면 설정이 저장돼요. 링크에 키가 있으니 공유하지 마세요.'
+    : '복사에 실패했어요. 브라우저 권한을 확인해 주세요.';
 }
 
 /* ── 장면 관리 ── */
@@ -439,6 +476,7 @@ goBtn.addEventListener('click', () => {
 /* ── 설정 UI ── */
 $('cfgBtn').addEventListener('click', () => openCfg($('cfg').hidden));
 $('save').addEventListener('click', saveConfig);
+$('copyLink').addEventListener('click', copyConfigLink);
 ['apiIn', 'kIn'].forEach((id) => {
   $(id).addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') { ev.preventDefault(); saveConfig(); }
