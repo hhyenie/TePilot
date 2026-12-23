@@ -74,9 +74,9 @@
     box-shadow:0 2px 12px rgba(0,0,0,.08);padding:10px 17px 10px;
     touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     max-height:calc(100dvh - 58px);display:flex;flex-direction:column;z-index:900;
-    transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
-      bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
-      padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+    transition:left .28s cubic-bezier(.32,.72,0,1),right .28s cubic-bezier(.32,.72,0,1),
+      bottom .28s cubic-bezier(.32,.72,0,1),border-radius .28s cubic-bezier(.32,.72,0,1),
+      padding .28s cubic-bezier(.32,.72,0,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
   #summary2{touch-action:none}
   #panel:not(.docked) .ytCh{touch-action:none}
   #panel.docked{left:0;right:0;bottom:0;border-radius:26px 26px 0 0;border-left:0;border-right:0;border-bottom:0;
@@ -185,7 +185,7 @@
   .summaryBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
   .pinCtl{border-top:1px solid rgba(15,23,42,.08);margin-top:4px;padding-top:2px}
   .details2{padding:0 2px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;height:0;max-height:0;opacity:0;
-    transition:height .28s cubic-bezier(.22,1,.36,1),max-height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
+    transition:height .34s cubic-bezier(.32,.72,0,1),max-height .34s cubic-bezier(.32,.72,0,1),opacity .22s ease,padding .22s ease}
   .details2.open{opacity:1;padding:2px 2px 4px}
   .details2.dragging{transition:none!important}
   .metaRow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}
@@ -364,7 +364,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 229</div>
+        <div class="topMenuVer">Version 230</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -431,7 +431,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v229</div>
+        <div class="ldVer">v230</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -3265,11 +3265,13 @@ function bindUI() {
         return;
       }
       if (panelEl) { panelEl.style.transform = ''; panelEl.style.opacity = ''; }
-      const h = Math.max(0, Math.min(fullH, startH - lastDy));
+      const rawH = startH - lastDy;
+      const h = rawH > fullH ? fullH + (rawH - fullH) * 0.35
+        : rawH < 0 ? rawH * 0.35 : rawH;
       const morphRatio = fullH > 0 ? Math.max(0, Math.min(1, h / fullH)) : 0;
-      const opRatio = midH > 0 ? Math.min(1, (h / midH) * 1.15) : morphRatio;
-      d2.style.height = h.toFixed(1) + 'px';
-      d2.style.maxHeight = h.toFixed(1) + 'px';
+      const opRatio = Math.min(1, Math.max(0, h) / 40);
+      d2.style.height = Math.max(0, h).toFixed(1) + 'px';
+      d2.style.maxHeight = Math.max(0, h).toFixed(1) + 'px';
       d2.style.opacity = String(Math.max(0, opRatio).toFixed(3));
       d2.classList.toggle('open', h > 8);
       applyPanelMorph(morphRatio);
@@ -3293,7 +3295,7 @@ function bindUI() {
       if (!tracking || (pid !== null && e.pointerId !== pid)) return;
       const now = performance.now();
       const dt = Math.max(1, now - lastTs);
-      velY = (e.clientY - lastY) / dt; // px/ms (음수=위로 빠르게, 양수=아래로 빠르게)
+      velY = velY * 0.6 + ((e.clientY - lastY) / dt) * 0.4; // px/ms 평활
       lastY = e.clientY; lastTs = now;
       lastDy = e.clientY - startY;
       if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
@@ -3323,13 +3325,15 @@ function bindUI() {
       } else {
         const curH = Math.max(0, Math.min(fullH, startH - dy));
         // 현재 위치 + 손가락 속도(가볍게 튕긴 방향) 기준 자연스러운 스냅
-        const projH = Math.max(0, Math.min(fullH, curH - velY * 140));
+        const projH = Math.max(0, Math.min(fullH, curH - velY * 190));
         const d0 = Math.abs(projH - 0), d1 = Math.abs(projH - midH), d2d = Math.abs(projH - fullH);
         let next = (d0 <= d1 && d0 <= d2d) ? 0 : (d1 <= d2d ? 1 : 2);
         // 내릴 때 살짝만 내렸어도 최상단에 도로 붙지 않게 바로 아래 중간 단계로 유지
         if (sheetStage === 2 && dy > 24 && next === 2) next = 1;
         if (sheetStage === 1 && dy > 24 && next === 1) next = 0;
         if (sheetStage === 0 && dy < -24 && next === 0) next = 1;
+        if (velY < -0.45 && next <= sheetStage) next = Math.min(2, sheetStage + 1);
+        if (velY > 0.45 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
         setSheetStage(next);
       }
     };
@@ -3367,7 +3371,7 @@ function bindUI() {
           if (dy < -6 && sheetStage === 2) { bgActive = false; return; }
           if (Math.abs(dy) <= 6) return;
           bgEngaged = true;
-          tracking = true; pid = null; startY = bgStartY; lastY = y; lastDy = dy;
+          tracking = true; pid = null; startY = y; lastY = y; lastDy = 0;
           lastTs = performance.now(); velY = 0;
           const stops = measureSheetStops();
           midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
@@ -3382,7 +3386,7 @@ function bindUI() {
           if (cancelableEvent && cancelableEvent.cancelable) cancelableEvent.preventDefault();
           const now = performance.now();
           const dt = Math.max(1, now - lastTs);
-          velY = (y - lastY) / dt;
+          velY = velY * 0.6 + ((y - lastY) / dt) * 0.4;
           lastY = y; lastTs = now;
           lastDy = dy;
           if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
