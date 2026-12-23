@@ -261,6 +261,7 @@
   .topBtn:active{transform:scale(.94)}
   #refreshTop svg{width:18px;height:18px;display:block}
   #menuTop svg{width:18px;height:18px;display:block}
+  #menuTop svg[hidden]{display:none!important}
   /* 점 세개 메뉴 툴팁 (start.html 설정 툴팁과 같은 형태, 뷰어 밝은 톤) */
   #topMenu{position:absolute;top:calc(100% + 8px);right:0;width:194px;padding:6px;
     background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.08);border-radius:16px;
@@ -341,7 +342,7 @@
         <div class="stepRow"><span class="stepLabel">주행 줌</span><button class="stepBtn" type="button" data-step="za2:-1" aria-label="주행 줌 감소">−</button><button class="stepVal" id="zv2" type="button" title="자동값으로 초기화">12.0</button><button class="stepBtn" type="button" data-step="za2:1" aria-label="주행 줌 증가">+</button><input id="za2" type="range" min="70" max="180" step="1" value="120" hidden></div>
         <div class="stepRow"><span class="stepLabel">경로 줌</span><button class="stepBtn" type="button" data-step="fa2:-1" aria-label="경로 줌 감소">−</button><button class="stepVal" id="fv2" type="button" title="자동값으로 초기화">기본</button><button class="stepBtn" type="button" data-step="fa2:1" aria-label="경로 줌 증가">+</button><input id="fa2" type="range" min="-15" max="15" step="1" value="0" hidden></div>
         <div class="stepRow"><span class="stepLabel">차 크기</span><button class="stepBtn" type="button" data-step="cs2:-5" aria-label="차 크기 감소">−</button><button class="stepVal" id="cv2" type="button" title="100%로 초기화">100%</button><button class="stepBtn" type="button" data-step="cs2:5" aria-label="차 크기 증가">+</button><input id="cs2" type="range" min="50" max="160" step="5" value="100" hidden></div>
-        <div class="topMenuVer">Version 211</div>
+        <div class="topMenuVer">Version 212</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -408,7 +409,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v211</div>
+        <div class="ldVer">v212</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
