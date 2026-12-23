@@ -185,11 +185,10 @@
   .chip{flex:0 0 auto;border:0;border-radius:12px;padding:6px 13px;font-size:12.5px;font-weight:700;scroll-snap-align:center;height:34px;min-height:34px;box-sizing:border-box;
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
-  .chip.charge{background:#dbeafe;color:#1d4ed8}
-  .chip.charge.on{background:var(--accent);color:#fff}
   .charge-ic{background:transparent;border:0}
   .chargeMark{width:22px;height:22px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-  .tpmsBox.chargeOnly .battSide{flex:1 1 0}
+  .battChargeArrow{position:absolute;left:-11px;width:2px;background:#3b82f6;border-radius:2px;z-index:1}
+  .battChargeArrow::before{content:'';position:absolute;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid #3b82f6}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
   /* 패널 상단 바텀시트 드래그 핸들 */
@@ -384,7 +383,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 256</div>
+        <div class="topMenuVer">Version 257</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -527,7 +526,7 @@
             </div>
             <div class="battSide" id="battSide" hidden>
               <div class="tpmsTitle">배터리</div>
-              <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battArrow" id="battArrow"></div></div>
+              <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battChargeArrow" id="battChargeArrow" hidden></div><div class="battArrow" id="battArrow"></div></div>
               <div class="battTxt" id="battTxt"></div>
             </div>
             <div class="tpmsSide" id="tpmsSide">
@@ -639,7 +638,7 @@ const FIT_MIN = -1.5, FIT_MAX = 1.5;
 const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44;
 
 const state = {
-  trips: [], selectedIds: null, chargeSel: null, title: '', api: '', k: '',
+  trips: [], selectedIds: null, title: '', api: '', k: '',
   map: null, layers: [], car: null, segs2: null, totalKm2: 0,
   p: 0, playing: false, dur: 10, lastTs: 0, raf2: 0, track: true, zooming: false,
   mode: '2d', frame: null, frameReady: false, frameTimer: 0, send3DTs: 0,
@@ -957,7 +956,6 @@ async function loadData() {
 function applyData(trips, title) {
   state.trips = trips;
   state.selectedIds = null;
-  state.chargeSel = null;
   state.title = title || '';
   build2DLayers();
   build2DTimeline();
@@ -1252,7 +1250,7 @@ function build2DLayers() {
     const driven = L.polyline([], { color: '#1d4ed8', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
     const chargeBefore = idx > 0 && chargeDelta(sel[idx - 1], t) > 0;
     const chargeAfter = idx < sel.length - 1 && chargeDelta(t, sel[idx + 1]) > 0;
-    const boltAtStart = state.chargeSel != null && state.trips[state.chargeSel + 1] === t;
+    const boltAtStart = sel.length === 1 && state.trips.indexOf(t) > 0 && chargeDelta(state.trips[state.trips.indexOf(t) - 1], t) > 0;
     const boltMarker = ll => L.marker(ll, {
       icon: L.divIcon({
         className: 'charge-ic',
@@ -1634,7 +1632,6 @@ function renderYtChapters2() {
       ? Math.max(0, Math.min(100, Math.round(t.fsdKm / t.displayKm * 100))) : null;
     btn.innerHTML = `<span class="chIdx"></span><span class="chName">${escHtml2(label)}${sub ? `<small>${escHtml2(sub)}</small>` : ''}</span><span class="chMeta">${escHtml2(fmtKm(t.displayKm) + 'km')}${fsdPct != null ? `<small>FSD ${fsdPct}%</small>` : ''}</span>`;
     btn.addEventListener('click', () => {
-      if (state.chargeSel != null) { state.chargeSel = null; renderChips(); }
       if (state.mode === '3d') {
         state.p = seg.from;
         state.pendingScrub3 = { ratio: seg.from, until: performance.now() + 900 };
@@ -2016,7 +2013,7 @@ function ex2DrawRoute(snap, frame) {
   snap.trips.forEach((t, idx) => {
     const chargeBefore = idx > 0 && chargeDelta(snap.trips[idx - 1], t) > 0;
     const chargeAfter = idx < snap.trips.length - 1 && chargeDelta(t, snap.trips[idx + 1]) > 0;
-    const boltAtStart = state.chargeSel != null && state.trips[state.chargeSel + 1] === t;
+    const boltAtStart = snap.trips.length === 1 && state.trips.indexOf(t) > 0 && chargeDelta(state.trips[state.trips.indexOf(t) - 1], t) > 0;
     const marks = [];
     if (!chargeBefore && !boltAtStart) marks.push([t.points[0], '#16a34a']);
     if (!chargeAfter) marks.push([t.points[t.points.length - 1], '#dc2626']);
@@ -2281,53 +2278,26 @@ function chargeDelta(prev, next) {
   const d = b - a;
   return Math.round(d) >= 2 ? d : 0;
 }
-function selectCharge(i) {
-  const next = state.trips[i + 1];
-  if (!next) return;
-  state.chargeSel = i;
-  // 타임라인은 다음 운행 경로만으로 세팅하고, 패널은 충전 현황을 보여준다
-  state.selectedIds = [next.id];
-  refreshSelection();
-  state.p = 0;
-  $('rg2').value = '0';
-  const ytR = $('ytProgRow2');
-  if (ytR) ytR.style.setProperty('--yt-pct', '0%');
-  if (state.mode === '3d') {
-    state.pendingScrub3 = { ratio: 0, until: performance.now() + 900 };
-    postTo3D({ type: 'tepilot:scrub', ratio: 0 });
-    return;
-  }
-  draw2D(0);
-  const prev = state.trips[i];
-  if (state.map && prev && prev.points && prev.points.length) {
-    state.progZoom = true;
-    try { state.map.setView(prev.points[prev.points.length - 1], followZoom2D(), { animate: true }); }
-    finally { setTimeout(() => { state.progZoom = false; }, 450); }
-  }
-}
 function renderChips() {
   const box = $('chips2d');
   box.innerHTML = '';
   if (state.trips.length <= 1) { box.hidden = true; return; }
   box.hidden = false;
-  const add = (label, active, onClick, cls) => {
+  const add = (label, active, onClick) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip' + (cls ? ' ' + cls : '') + (active ? ' on' : '');
+    b.type = 'button'; b.className = 'chip' + (active ? ' on' : '');
     b.textContent = label;
     b.addEventListener('click', onClick);
     box.appendChild(b);
   };
-  add('전체 ' + state.trips.length + '건', !state.selectedIds && state.chargeSel == null, () => {
-    state.chargeSel = null; state.selectedIds = null; refreshSelection();
+  add('전체 ' + state.trips.length + '건', !state.selectedIds, () => {
+    state.selectedIds = null; refreshSelection();
   });
   state.trips.forEach((t, i) => {
-    const label = shortPlace(t.ba || t.b, 8) || '도착';
-    const active = state.chargeSel == null && !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
-    add(label, active, () => { state.chargeSel = null; state.selectedIds = [t.id]; refreshSelection(); });
-    const delta = i < state.trips.length - 1 ? chargeDelta(t, state.trips[i + 1]) : 0;
-    if (delta > 0) {
-      add('⚡ 충전 +' + Math.round(delta) + '%', state.chargeSel === i, () => selectCharge(i), 'charge');
-    }
+    const chargedBefore = i > 0 && chargeDelta(state.trips[i - 1], t) > 0;
+    const label = (chargedBefore ? '⚡ ' : '') + (shortPlace(t.ba || t.b, 8) || '도착');
+    const active = !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
+    add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); });
   });
   const onChip = box.querySelector('.chip.on');
   if (onChip) requestAnimationFrame(() => {
@@ -2443,19 +2413,26 @@ function renderFsdGauge(sel) {
     Math.round(fsd.km).toLocaleString() + 'km';
   return true;
 }
-function renderBatt(sel, charge) {
+function renderBatt(sel) {
   const side = $('battSide'); if (!side) return false;
-  let start, end, used, charged;
-  if (charge) {
-    start = Number(charge.prev.eb); end = Number(charge.next.sb);
-    used = 0; charged = end - start;
-  } else {
-    const trips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
-    if (!trips.length) { side.hidden = true; return false; }
-    start = Number(trips[0].sb); end = Number(trips[trips.length - 1].eb);
-    used = trips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
-    // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
-    charged = end - start + used;
+  const trips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
+  if (!trips.length) { side.hidden = true; return false; }
+  let start = Number(trips[0].sb), end = Number(trips[trips.length - 1].eb);
+  let used = trips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
+  // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
+  let charged = end - start + used;
+  let chargeArrow = null;
+  // 단일 구간 선택이고 그 앞에 충전이 있으면, 충전 시작 잔량부터 표시하고 왼편 상승 화살표로 충전 구간을 보여준다
+  if (sel.length === 1 && trips[0] === sel[0]) {
+    const idx = state.trips.indexOf(sel[0]);
+    const prev = idx > 0 ? state.trips[idx - 1] : null;
+    const delta = chargeDelta(prev, sel[0]);
+    if (delta > 0) {
+      start = Number(prev.eb);
+      used = Number(sel[0].sb) - Number(sel[0].eb);
+      charged = delta;
+      chargeArrow = { from: Number(prev.eb), to: Number(sel[0].sb) };
+    }
   }
   const chargedR = Math.round(charged);
   side.hidden = false;
@@ -2479,26 +2456,24 @@ function renderBatt(sel, charge) {
   }
   const startC = Math.max(0, Math.min(100, start));
   $('battArrow').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 5px)';
+  const ca = $('battChargeArrow');
+  if (ca) {
+    if (chargeArrow) {
+      const fromC = Math.max(0, Math.min(100, chargeArrow.from));
+      const toC = Math.max(0, Math.min(100, chargeArrow.to));
+      ca.hidden = false;
+      ca.style.bottom = 'calc(2px + (100% - 4px) * ' + (fromC / 100) + ')';
+      ca.style.height = 'calc((100% - 4px) * ' + ((toC - fromC) / 100) + ')';
+    } else ca.hidden = true;
+  }
   $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br>'
-    + (charge
-      ? '<span>충전</span> ' + chargedR + '%'
-      : chargedR >= 1
-        ? '<span class="battBoth"><span>소모</span>' + Math.round(used) + '<span>·충전</span>' + chargedR + '</span>'
-        : '<span>소모</span> ' + Math.round(used) + '%');
+    + (chargedR >= 1
+      ? '<span class="battBoth"><span>소모</span>' + Math.round(used) + '<span>·충전</span>' + chargedR + '</span>'
+      : '<span>소모</span> ' + Math.round(used) + '%');
   return true;
 }
-function renderTpms(sel, charge) {
+function renderTpms(sel) {
   const box = $('tpmsBox'); if (!box) return;
-  if (charge) {
-    if ($('fsdSide')) $('fsdSide').hidden = true;
-    if ($('tpmsSide')) $('tpmsSide').hidden = true;
-    box.classList.remove('noFsd');
-    box.classList.add('chargeOnly');
-    renderBatt(null, charge);
-    box.hidden = false;
-    return;
-  }
-  box.classList.remove('chargeOnly');
   const hasFsd = renderFsdGauge(sel);
   const hasBatt = renderBatt(sel);
   box.classList.toggle('noFsd', !hasFsd);
@@ -2521,24 +2496,6 @@ function renderTpms(sel, charge) {
   }
 }
 function updateMeta() {
-  if (state.chargeSel != null) {
-    const prev = state.trips[state.chargeSel], next = state.trips[state.chargeSel + 1];
-    const delta = chargeDelta(prev, next);
-    if (prev && next && delta > 0) {
-      const place = shortPlace(prev.ba || prev.b) || '충전 장소';
-      $('tt2').textContent = '⚡ 충전 · ' + place + ' · +' + Math.round(delta) + '%';
-      const fmtDt = (dt, tm) => [dt ? String(dt).slice(5) : '', tm || ''].filter(Boolean).join(' ');
-      $('tm2').textContent = [fmtDt(prev.dt, prev.et), fmtDt(next.dt, next.st)].filter(Boolean).join(' ~ ');
-      $('rt2').textContent = '🗺️ ' + (shortPlace(prev.b) || place) + ' · ' + Math.round(prev.eb) + '% → ' + Math.round(next.sb) + '%';
-      $('st2').textContent = '';
-      if ($('ytChapters2')) $('ytChapters2').hidden = true;
-      renderTpms(null, { prev, next });
-      if (window.__syncSheetHeight) window.__syncSheetHeight();
-      return;
-    }
-    state.chargeSel = null;
-  }
-  if ($('ytChapters2') && (state.segs2 || []).length > 1) $('ytChapters2').hidden = false;
   const sel = selectedTrips();
   if (!sel.length) {
     $('tt2').textContent = '경로 없음'; $('tm2').textContent = '';
@@ -3087,12 +3044,6 @@ function bindUI() {
     }, true);
   });
   $('pb2').addEventListener('click', () => {
-    // 충전 칩 선택 중 재생하면 타임라인에 세팅된 다음 운행 경로를 처음부터 재생
-    if (state.chargeSel != null && !state.playing) {
-      state.chargeSel = null;
-      renderChips();
-      updateMeta();
-    }
     if (state.mode === '3d') {
       postTo3D({ type: 'tepilot:playPause' });
       return;
@@ -3103,7 +3054,6 @@ function bindUI() {
   const jumpSeg2 = dir => {
     const segs = state.segs2 || [];
     if (!segs.length) return;
-    if (state.chargeSel != null) { state.chargeSel = null; renderChips(); }
     const cur = posAt2(state.p);
     const curIdx = cur ? cur.idx : 0;
     let targetU;
@@ -3172,7 +3122,6 @@ function bindUI() {
       return;
     }
     pause2D();
-    if (state.chargeSel != null) { state.chargeSel = null; renderChips(); }
     draw2D(state.p);
   });
   $('sp2').addEventListener('click', () => {
@@ -3389,8 +3338,6 @@ function bindUI() {
     if (chapEl) chapEl.hidden = true;
     const statH = Math.min(midH, Math.max(60, d2.scrollHeight));
     if (chapEl) chapEl.hidden = prevChap;
-    // 충전 선택 시에는 구간 리스트가 없으므로 중간 단계도 현황 높이까지만
-    if (state.chargeSel != null) midH = statH;
     d2.style.height = prevH;
     d2.style.maxHeight = prevMax;
     d2.style.transition = prevTr;
@@ -3442,8 +3389,8 @@ function bindUI() {
   window.__syncSheetHeight = () => {
     if (!d2 || sheetStage === 0 || d2.classList.contains('dragging')) return;
     const { statH, midH, fullH } = measureSheetStops();
-    // 복수 경로 중간 단계에서는 칩을 바꿔도 현재 높이 유지 (리스트 단계는 충전 선택 전환 시 높이 조정)
-    if (sheetStage < 3 && sheetStage !== 2 && state.trips && state.trips.length > 1) return;
+    // 복수 경로 중간 단계에서는 칩을 바꿔도 현재 높이 유지
+    if (sheetStage < 3 && state.trips && state.trips.length > 1) return;
     const targetH = [0, statH, midH, fullH][sheetStage];
     requestAnimationFrame(() => {
       d2.style.height = targetH + 'px';
