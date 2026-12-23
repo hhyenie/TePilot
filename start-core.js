@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '036';
+const VERSION = '037';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -128,6 +128,8 @@ function setStatus(kind, big, small) {
 }
 
 function updateSub() {
+  /* 문자·내비 중 하나라도 꺼져 있으면 설정 버튼에 노란 점 */
+  $('cfgBtn').classList.toggle('offdot', !sendOn || !navOn);
   const info = NAV_APPS[navApp];
   const navName = (navOn && info && info.name) ? info.name : '';
   if (sendOn && navName) $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내고 ' + navName + '를 열어요.';
