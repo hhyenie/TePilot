@@ -391,7 +391,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 270</div>
+        <div class="topMenuVer">Version 271</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2484,7 +2484,7 @@ function renderBatt(sel) {
     if (sel.length === 1) {
       uamt.hidden = false;
       uamt.textContent = (used >= 0 ? '-' : '+') + Math.abs(Math.round(used));
-      uamt.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 16px)';
+      uamt.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 21px)';
     } else uamt.hidden = true;
   }
   // 충전 포함 구간은 처음(충전 전) → 충전 후(출발) → 소모 후(도착) 세 단계로 표시
