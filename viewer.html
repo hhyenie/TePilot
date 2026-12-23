@@ -135,23 +135,30 @@
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
   .tpmsBox{margin:10px auto 2px;display:flex;gap:8px;align-items:flex-start}
   .tpmsSide{flex:1 1 0;min-width:0}
-  .fsdGaugeWrap{position:relative;width:118px;height:118px;margin:0 auto}
-  .fsdGaugeWrap svg{display:block}
+  .battSide{flex:0 0 64px;min-width:0}
+  .battBar{position:relative;width:26px;height:104px;margin:0 auto;background:#e2e8f0;border-radius:7px;overflow:hidden}
+  .battFill{position:absolute;left:0;right:0;bottom:0;background:#22c55e;border-radius:0 0 7px 7px;transition:height .4s ease}
+  .battUsed{position:absolute;left:0;right:0;background:#fca5a5;transition:all .4s ease}
+  .battTick{position:absolute;left:-2px;right:-2px;height:2px;background:#334155}
+  .battTxt{text-align:center;font-size:11px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .battTxt span{color:#94a3b8;font-weight:700}
+  .fsdGaugeWrap{position:relative;width:104px;height:104px;margin:0 auto}
+  .fsdGaugeWrap svg{display:block;width:104px;height:104px}
   .fsdPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-  .fsdPct b{font-size:30px;font-weight:800;color:#0f172a;line-height:1;font-variant-numeric:tabular-nums}
+  .fsdPct b{font-size:27px;font-weight:800;color:#0f172a;line-height:1;font-variant-numeric:tabular-nums}
   .fsdPct span{font-size:10.5px;font-weight:700;color:#94a3b8}
   .fsdPct .fsdVer{font-size:10px;font-weight:700;color:#cbd5e1}
   .fsdKmTxt{text-align:center;font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .fsdKmTxt span{color:#94a3b8;font-weight:700}
   .tpmsBox[hidden]{display:none!important}
   .tpmsTitle{text-align:center;font-size:12px;font-weight:800;color:#334155;margin-bottom:2px}
-  .tpmsGrid{display:grid;grid-template-columns:48px auto 48px;align-items:center;justify-content:center;column-gap:3px}
-  .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:118px;padding:10px 0;box-sizing:border-box}
-  .tpmsVal{font-size:15px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tpmsGrid{display:grid;grid-template-columns:44px auto 44px;align-items:center;justify-content:center;column-gap:3px}
+  .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:104px;padding:10px 0;box-sizing:border-box}
+  .tpmsVal{font-size:14px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .tpmsVal small{font-size:10px;font-weight:700;color:#94a3b8;margin-left:1px}
   .tpmsVal.low{color:#d97706}.tpmsVal.crit{color:#dc2626}
   .tpmsCol.l .tpmsVal{text-align:right}.tpmsCol.r .tpmsVal{text-align:left}
-  .tpmsCar{display:flex;justify-content:center}.tpmsCar img{height:128px;width:auto;display:block}
+  .tpmsCar{display:flex;justify-content:center}.tpmsCar img{height:112px;width:auto;display:block}
   .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(15,23,42,.08)}
   .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid rgba(15,23,42,.06);
     border-radius:12px;padding:11px 8px;min-height:54px;background:transparent;color:#1e293b;font-size:13.5px;text-align:left;cursor:pointer}
@@ -364,7 +371,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 231</div>
+        <div class="topMenuVer">Version 232</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -431,7 +438,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v231</div>
+        <div class="ldVer">v232</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -497,6 +504,11 @@
                 <div class="tpmsCar"><img src="start2_top.webp?v=1" alt=""></div>
                 <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
               </div>
+            </div>
+            <div class="battSide" id="battSide" hidden>
+              <div class="tpmsTitle">배터리</div>
+              <div class="battBar"><div class="battUsed" id="battUsed"></div><div class="battFill" id="battFill"></div><div class="battTick" id="battTick"></div></div>
+              <div class="battTxt" id="battTxt"></div>
             </div>
             <div class="tpmsSide" id="fsdSide" hidden>
               <div class="tpmsTitle">FSD 현황</div>
@@ -2339,9 +2351,25 @@ function renderFsdGauge(sel) {
     Math.round(fsd.km).toLocaleString() + 'km';
   return true;
 }
+function renderBatt(sel) {
+  const side = $('battSide'); if (!side) return false;
+  const trips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
+  if (!trips.length) { side.hidden = true; return false; }
+  const start = Number(trips[0].sb), end = Number(trips[trips.length - 1].eb);
+  const used = trips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
+  side.hidden = false;
+  $('battFill').style.height = Math.max(0, Math.min(100, end)) + '%';
+  const usedEl = $('battUsed');
+  usedEl.style.bottom = Math.max(0, Math.min(100, end)) + '%';
+  usedEl.style.height = Math.max(0, Math.min(100 - end, used)) + '%';
+  $('battTick').style.bottom = 'calc(' + Math.max(0, Math.min(100, start)) + '% - 1px)';
+  $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br><span>소모</span> ' + Math.round(used) + '%';
+  return true;
+}
 function renderTpms(sel) {
   const box = $('tpmsBox'); if (!box) return;
   const hasFsd = renderFsdGauge(sel);
+  const hasBatt = renderBatt(sel);
   const data = {};
   for (let i = sel.length - 1; i >= 0; i--) {
     const d = tpmsOf(sel[i]); if (!d) continue;
@@ -2349,7 +2377,7 @@ function renderTpms(sel) {
     if (Object.keys(data).length >= 4) break;
   }
   if ($('tpmsSide')) $('tpmsSide').hidden = !Object.keys(data).length;
-  if (!Object.keys(data).length && !hasFsd) { box.hidden = true; return; }
+  if (!Object.keys(data).length && !hasFsd && !hasBatt) { box.hidden = true; return; }
   box.hidden = false;
   if (!Object.keys(data).length) return;
   for (const pos of ['FL', 'FR', 'RL', 'RR']) {
@@ -2385,7 +2413,7 @@ function updateMeta() {
     ].filter(Boolean).join(' · ');
     $('rt2').textContent = metaLine;
     const stats = [];
-    if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '% · 소모 ' + Math.round(Number(t.sb) - Number(t.eb)) + '%');
+    // 배터리는 가운데 세로 막대로 표시
     const fsd1 = fsdInfoForSelection([t]);
     if (fsd1 != null) {
       // FSD 버전은 게이지 중앙에 표시
@@ -2409,11 +2437,7 @@ function updateMeta() {
     ].filter(Boolean).join(' · ');
     $('rt2').textContent = metaLine;
     const statParts = [];
-    const battTrips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
-    if (battTrips.length) {
-      const used = battTrips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
-      statParts.push('🔋 ' + battTrips[0].sb + '%→' + battTrips[battTrips.length - 1].eb + '% · 소모 ' + Math.round(used) + '%');
-    }
+    // 배터리는 가운데 세로 막대로 표시
     const fsd = fsdInfoForSelection(sel);
     if (fsd != null) {
       // 게이지가 대신 보여주므로 통계 줄에는 부분 기준일 때만 안내
