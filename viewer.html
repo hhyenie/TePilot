@@ -186,7 +186,7 @@
     background:rgba(15,23,42,.12);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
     opacity:0;pointer-events:none;transition:opacity .4s ease}
   #loadOverlay.on{opacity:1;pointer-events:auto}
-  body:has(#loadOverlay.on) #panel,body:has(#loadOverlay.on) .topRight,
+  body:has(#loadOverlay.on) #panel,body:has(#loadOverlay.on) .topRight,body:has(#loadOverlay.on) .topLeft,
   body:has(#loadOverlay.on) #tabsRow,body:has(#loadOverlay.on) #banner{pointer-events:none!important}
   #loadOverlay.fast{transition-duration:.25s}
   .ldPill{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
@@ -229,14 +229,31 @@
   .ldBtns[hidden]{display:none}
   #loadOverlay.paused .ldCar,#loadOverlay.paused .ldWheel,#loadOverlay.paused .ldRoadDash,#loadOverlay.paused .ldDot{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){.ldDot,.ldCar,.ldWheel,.ldRoadDash{animation-duration:3s}}
+  .topLeft{position:absolute;top:10px;left:10px;z-index:960}
   .topRight{position:absolute;top:10px;right:10px;z-index:960;display:flex;gap:6px}
-  #exTop{border:1px solid rgba(15,23,42,.08);
+  .topBtn{border:1px solid rgba(15,23,42,.08);
     background:rgba(255,255,255,.92);color:#0f172a;border-radius:999px;
     width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
     box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  #exTop svg{width:18px;height:18px;display:block}
-  #exTop:disabled{opacity:.6;cursor:default}
+  .topBtn:active{transform:scale(.94)}
+  #refreshTop svg{width:19px;height:19px;display:block}
+  #menuTop svg{width:20px;height:20px;display:block}
+  /* 점 세개 메뉴 툴팁 (start.html 설정 툴팁과 같은 형태, 뷰어 밝은 톤) */
+  #topMenu{position:absolute;top:calc(100% + 8px);right:0;width:172px;padding:6px;
+    background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.08);border-radius:16px;
+    box-shadow:0 14px 36px rgba(15,23,42,.28);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  #topMenu[hidden]{display:none!important}
+  #topMenu::before{content:"";position:absolute;top:-7px;right:13px;width:12px;height:12px;
+    transform:rotate(45deg);background:rgba(255,255,255,.97);
+    border-left:1px solid rgba(15,23,42,.08);border-top:1px solid rgba(15,23,42,.08)}
+  .topMenuItem{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;
+    padding:11px 12px;border:0;border-radius:11px;background:transparent;color:#0f172a;
+    font-size:14px;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
+  .topMenuItem:active{background:#f1f5f9}
+  .topMenuItem svg{width:18px;height:18px;display:block;flex:none}
+  #exTop:disabled{opacity:.5;cursor:default}
   #tr2.navFloat{position:absolute;right:10px;bottom:calc(100% + 10px);z-index:910;
     width:40px;height:40px;padding:0;border-radius:999px;
     display:inline-flex;align-items:center;justify-content:center;
@@ -250,15 +267,16 @@
   #tr2.navFloat.on{color:#2563eb;border-color:rgba(37,99,235,.28)}
   #tr2.navFloat.on svg{fill:#2563eb;stroke:#2563eb}
   #tr2.navFloat[hidden]{display:none}
-  #verBadge{position:absolute;top:17px;left:10px;z-index:1010;pointer-events:none;
+  #verBadge{position:absolute;top:calc(100% - 215px);left:20px;z-index:1010;pointer-events:none;
     background:rgba(255,255,255,.85);color:#475569;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     padding:5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.3px}
   /* 지도 터치 시 UI 숨김/표시 */
-  #tabsRow,.topRight,#verBadge{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  #tabsRow,.topLeft,.topRight,#verBadge{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  #verBadge.avoidTop{opacity:0;transform:scale(.82)}
   body.uiHidden #tabsRow{opacity:0;transform:translate(-50%,-10px);pointer-events:none!important;visibility:hidden;
     transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
-  body.uiHidden .topRight,body.uiHidden #verBadge{
+  body.uiHidden .topLeft,body.uiHidden .topRight,body.uiHidden #verBadge{
     opacity:0;transform:translateY(-10px);pointer-events:none!important;visibility:hidden;
     transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
   body.uiHidden #panel{opacity:0;transform:translateY(14px);pointer-events:none!important;visibility:hidden;
@@ -278,13 +296,20 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v153</div>
+    <div id="verBadge">v154</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
     </div>
+    <div class="topLeft">
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    </div>
     <div class="topRight">
-      <button id="exTop" type="button" aria-label="영상 저장" title="영상 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
+      <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+      <div id="topMenu" hidden>
+        <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
+        <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
+      </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
 
@@ -2573,6 +2598,7 @@ function initUiToggle() {
       if (pid === null || e.pointerId !== pid) return;
       pid = null;
       const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Date.now() < (window.__tepilotSuppressUiToggleUntil || 0)) return;
       if (Math.hypot(dx, dy) < 10 && performance.now() - st < 400) {
         const hiddenNow = document.body.classList.toggle('uiHidden');
         if (hiddenNow) clearAutoHide2D();
@@ -2944,8 +2970,9 @@ function bindUI() {
     panelEl.style.right = (10 * inv).toFixed(1) + 'px';
     panelEl.style.borderRadius = `20px 20px ${(20 * inv).toFixed(1)}px ${(20 * inv).toFixed(1)}px`;
     panelEl.style.bottom = `calc(${(10 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
-    // 패널이 상단 다운로드 버튼(#exTop) 가까이 올라가면 추적 아이콘(#tr2)을 부드럽게 숨겨 겹침 방지
+    // 패널이 상단 버튼 가까이 올라가면 추적 아이콘(#tr2)과 버전 배지를 부드럽게 숨겨 겹침 방지
     if ($('tr2')) $('tr2').classList.toggle('avoidTop', ratio > 0.72);
+    if ($('verBadge')) $('verBadge').classList.toggle('avoidTop', ratio > 0.72);
   };
   const clearPanelMorph = () => {
     if (!panelEl) return;
@@ -2954,6 +2981,7 @@ function bindUI() {
     panelEl.style.borderRadius = '';
     panelEl.style.bottom = '';
     if ($('tr2')) $('tr2').classList.remove('avoidTop');
+    if ($('verBadge')) $('verBadge').classList.remove('avoidTop');
   };
   const measureSheetStops = () => {
     if (!d2) return { midH: 0, fullH: 0, maxPanelH: 0 };
@@ -2996,6 +3024,7 @@ function bindUI() {
       panelEl.classList.toggle('docked', sheetStage === 2);
       panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
       if ($('tr2')) $('tr2').classList.toggle('avoidTop', sheetStage === 2);
+      if ($('verBadge')) $('verBadge').classList.toggle('avoidTop', sheetStage === 2);
     }
     const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
@@ -3217,7 +3246,50 @@ function bindUI() {
   if ($('ldNoBtn')) $('ldNoBtn').addEventListener('click', () => hideExportOverlay(0));
   if ($('ld2dBtn')) $('ld2dBtn').addEventListener('click', () => startExportNow('2d'));
   if ($('ld3dBtn')) $('ld3dBtn').addEventListener('click', () => startExportNow('3d'));
+  // 상단 점 세개 메뉴 툴팁: 영상 저장 · 운전 시작
+  const topMenuEl = $('topMenu'), menuTopEl = $('menuTop');
+  const setTopMenu = open => {
+    if (!topMenuEl || !menuTopEl) return;
+    topMenuEl.hidden = !open;
+    menuTopEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  if (menuTopEl) menuTopEl.addEventListener('click', () => setTopMenu(topMenuEl.hidden));
+  // 툴팁 밖을 누르면 닫힌다 (그 탭으로 UI가 숨겨지지 않게 막는다)
+  document.addEventListener('pointerdown', ev => {
+    if (!topMenuEl || topMenuEl.hidden) return;
+    if (topMenuEl.contains(ev.target) || (menuTopEl && menuTopEl.contains(ev.target))) return;
+    setTopMenu(false);
+    window.__tepilotSuppressUiToggleUntil = Date.now() + 400;
+  }, true);
+  // 좌상단 새로고침: start.html과 같이 캐시를 피해 최신 버전을 다시 받는다 (api/id/k 등 파라미터는 유지)
+  if ($('refreshTop')) $('refreshTop').addEventListener('click', () => {
+    const u = new URL(location.href);
+    u.searchParams.set('v', String(Date.now()));
+    location.replace(u.toString());
+  });
+  // 버전 배지 위치 동기화: 하단 패널 위쪽 좌측, 추적 아이콘(#tr2)과 같은 높이의 반대쪽 끝.
+  // 모달 blur보다 위에 보여야 해서 패널 안에 넣지 않고 패널 위치를 따라간다.
+  const syncVerBadge = () => {
+    const badge = $('verBadge'), panel = $('panel'), tr = $('tr2'), area = $('mapArea');
+    if (!badge || !panel || !tr || !area) return;
+    const a = area.getBoundingClientRect(), pr = panel.getBoundingClientRect(), trr = tr.getBoundingClientRect();
+    badge.style.left = (pr.left - a.left + 10) + 'px';
+    badge.style.top = (trr.top - a.top + (trr.height - badge.offsetHeight) / 2) + 'px';
+    badge.style.opacity = (document.body.classList.contains('uiHidden') || badge.classList.contains('avoidTop'))
+      ? '' : (panel.style.opacity || '');
+  };
+  syncVerBadge();
+  requestAnimationFrame(syncVerBadge);
+  if (window.ResizeObserver && $('panel')) new ResizeObserver(syncVerBadge).observe($('panel'));
+  if (window.MutationObserver && $('panel')) {
+    new MutationObserver(syncVerBadge).observe($('panel'), { attributes: true, attributeFilter: ['class', 'style'] });
+    new MutationObserver(syncVerBadge).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  window.addEventListener('resize', syncVerBadge);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncVerBadge);
+
   $('exTop').addEventListener('click', () => {
+    setTopMenu(false);
     if (state.mode === '2d' && state.exporting2d) { ex2.cancel = true; return; }
     if (state.mode === '3d' && state.exporting) return;
     const el = $('loadOverlay');
