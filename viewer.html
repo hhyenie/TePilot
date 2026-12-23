@@ -138,7 +138,6 @@
   #fsdSide.dim{opacity:.35;filter:grayscale(1)}
   #fsdSide .tpmsTitle,#fsdSide .fsdKmTxt{width:94px}
   #tpmsSide{display:flex;flex-direction:column;align-items:flex-end}
-  #tpmsSide .tpmsTitle{width:116px}
   .tpmsSide{flex:1 1 0;min-width:0}
   .battSide{flex:0 0 92px;min-width:0}
   .tpmsBox.noFsd .battSide{flex:1 1 0}
@@ -169,6 +168,7 @@
   .fsdKmTxt span{color:#94a3b8;font-weight:700}
   .tpmsBox[hidden]{display:none!important}
   .tpmsTitle{text-align:center;font-size:12px;font-weight:800;color:#334155;margin-bottom:2px}
+  .tpmsGrid .tpmsTitle{grid-column:1 / -1}
   .tpmsGrid{display:grid;grid-template-columns:30px auto 30px;align-items:center;justify-content:end;column-gap:3px}
   .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:112px;padding:10px 0;box-sizing:border-box}
   .tpmsVal{display:inline-flex;flex-direction:column;font-size:14px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.05}
@@ -396,7 +396,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 282</div>
+        <div class="topMenuVer">Version 283</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -543,8 +543,8 @@
               <div class="battTxt" id="battTxt"></div>
             </div>
             <div class="tpmsSide" id="tpmsSide">
-              <div class="tpmsTitle">타이어 공기압</div>
               <div class="tpmsGrid">
+                <div class="tpmsTitle">타이어 공기압</div>
                 <div class="tpmsCol l"><span class="tpmsVal" id="tpFL">-</span><span class="tpmsVal" id="tpRL">-</span></div>
                 <div class="tpmsCar"><img src="start2_top.webp?v=1" alt=""></div>
                 <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
