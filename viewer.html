@@ -260,6 +260,8 @@
     padding:11px 12px;border:0;border-radius:11px;background:transparent;color:#0f172a;
     font-size:14px;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
   .topMenuItem:active{background:#f1f5f9}
+  .topMenuVer{margin-top:4px;padding:8px 12px 4px;border-top:1px solid rgba(15,23,42,.08);
+    font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8}
   .topMenuItem svg{width:18px;height:18px;display:block;flex:none}
   #exTop:disabled{opacity:.5;cursor:default}
   #tr2.navFloat{position:absolute;right:10px;bottom:calc(100% + 10px);z-index:910;
@@ -310,6 +312,7 @@
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
+        <div class="topMenuVer">Release 194</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -376,7 +379,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v179</div>
+        <div class="ldVer">v194</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
