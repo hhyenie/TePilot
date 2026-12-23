@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '036';
+const VERSION = '037';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -128,6 +128,10 @@ function setStatus(kind, big, small) {
 }
 
 function updateSub() {
+  /* 토글 상태 표시: 하나 꺼짐=주황, 둘 다 꺼짐=빨강 */
+  const off = (sendOn ? 0 : 1) + (navOn ? 0 : 1);
+  $('cfgBtn').classList.toggle('off1', off === 1);
+  $('cfgBtn').classList.toggle('off2', off === 2);
   const info = NAV_APPS[navApp];
   const navName = (navOn && info && info.name) ? info.name : '';
   if (sendOn && navName) $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내고 ' + navName + '를 열어요.';
