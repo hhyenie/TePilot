@@ -364,7 +364,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 230</div>
+        <div class="topMenuVer">Version 231</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -431,7 +431,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v230</div>
+        <div class="ldVer">v231</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -3325,15 +3325,15 @@ function bindUI() {
       } else {
         const curH = Math.max(0, Math.min(fullH, startH - dy));
         // 현재 위치 + 손가락 속도(가볍게 튕긴 방향) 기준 자연스러운 스냅
-        const projH = Math.max(0, Math.min(fullH, curH - velY * 190));
+        const projH = Math.max(0, Math.min(fullH, curH - velY * 120));
         const d0 = Math.abs(projH - 0), d1 = Math.abs(projH - midH), d2d = Math.abs(projH - fullH);
         let next = (d0 <= d1 && d0 <= d2d) ? 0 : (d1 <= d2d ? 1 : 2);
         // 내릴 때 살짝만 내렸어도 최상단에 도로 붙지 않게 바로 아래 중간 단계로 유지
         if (sheetStage === 2 && dy > 24 && next === 2) next = 1;
         if (sheetStage === 1 && dy > 24 && next === 1) next = 0;
         if (sheetStage === 0 && dy < -24 && next === 0) next = 1;
-        if (velY < -0.45 && next <= sheetStage) next = Math.min(2, sheetStage + 1);
-        if (velY > 0.45 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
+        if (velY < -0.85 && next <= sheetStage) next = Math.min(2, sheetStage + 1);
+        if (velY > 0.85 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
         setSheetStage(next);
       }
     };
