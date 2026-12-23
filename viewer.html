@@ -392,7 +392,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 273</div>
+        <div class="topMenuVer">Version 274</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2451,6 +2451,14 @@ function renderBatt(sel) {
       charged = delta;
       chargeArrow = { from: Number(prev.eb), to: Number(sel[0].sb) };
     }
+  } else if (sel.length > 1) {
+    // 전체 선택: 첫 충전 지점에 표시하고 충전량은 전체 순충전량
+    for (let i = 0; i < sel.length - 1; i++) {
+      if (chargeDelta(sel[i], sel[i + 1]) > 0) {
+        chargeArrow = { from: Number(sel[i].eb), to: Number(sel[i + 1].sb), whole: true };
+        break;
+      }
+    }
   }
   const chargedR = Math.round(charged);
   side.hidden = false;
@@ -2476,34 +2484,29 @@ function renderBatt(sel) {
   $('battArrow').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 5px)';
   const ca = $('battChargeMark');
   if (ca) {
-    if (chargeArrow) {
+    if (chargeArrow && chargedR >= 1) {
       const fromC = Math.max(0, Math.min(100, chargeArrow.from));
       ca.hidden = false;
       ca.style.bottom = 'calc(2px + (100% - 4px) * ' + (fromC / 100) + ' - 5px)';
     } else ca.hidden = true;
   }
-  // 왼쪽 표시 위에는 충전량, 오른쪽 표시 아래에는 소모량 (단일 구간 칩 공통)
+  // 왼쪽 표시 위에는 충전량, 오른쪽 표시 아래에는 소모량 (전체·단일 칩 공통)
   const camt = $('battChargeAmt'), uamt = $('battUsedAmt');
   if (camt && uamt) {
-    if (chargeArrow) {
+    if (chargeArrow && chargedR >= 1) {
       const fromC = Math.max(0, Math.min(100, chargeArrow.from));
       camt.hidden = false;
       camt.textContent = '+' + chargedR;
       camt.style.bottom = 'calc(2px + (100% - 4px) * ' + (fromC / 100) + ' + 7px)';
     } else camt.hidden = true;
-    if (sel.length === 1) {
-      uamt.hidden = false;
-      uamt.textContent = (used >= 0 ? '-' : '+') + Math.abs(Math.round(used));
-      uamt.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 21px)';
-    } else uamt.hidden = true;
+    uamt.hidden = false;
+    uamt.textContent = (used >= 0 ? '-' : '+') + Math.abs(Math.round(used));
+    uamt.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 21px)';
   }
   // 충전 포함 구간은 처음(충전 전) → 충전 후(출발) → 소모 후(도착) 세 단계로 표시
-  $('battTxt').innerHTML = (chargeArrow
+  $('battTxt').innerHTML = (chargeArrow && !chargeArrow.whole
     ? '<span class="battFlow"><span class="battFirst">' + Math.round(chargeArrow.from) + '</span><span>→</span>' + Math.round(chargeArrow.to) + '<span>→</span>' + Math.round(end) + '%</span>'
-    : Math.round(start) + '<span>→</span>' + Math.round(end) + '%')
-    + (sel.length === 1 ? '' : '<br>' + (chargedR >= 1
-      ? '<span class="battBoth"><span>소모</span>' + Math.round(used) + '<span>·충전</span>' + chargedR + '</span>'
-      : '<span>소모</span> ' + Math.round(used) + '%'));
+    : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
   return true;
 }
 function renderTpms(sel) {
