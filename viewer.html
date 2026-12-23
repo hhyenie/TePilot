@@ -146,7 +146,7 @@
   .battSeg.on.low{background:#ef4444}
   .battSeg.used{background:repeating-linear-gradient(45deg,#fda4af 0 3px,#ffe4e6 3px 6px)}
   .battSeg.gain{background:#3b82f6}
-  .battTick{position:absolute;left:-4px;right:-4px;height:2px;background:#1e293b;border-radius:2px;z-index:1}
+  .battArrow{position:absolute;right:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #1e293b;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battTxt{text-align:center;font-size:11px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
   .battTxt span{color:#94a3b8;font-weight:700}
   .fsdGaugeWrap{position:relative;width:94px;height:94px;margin:0 auto}
@@ -378,7 +378,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 243</div>
+        <div class="topMenuVer">Version 244</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -513,7 +513,7 @@
             </div>
             <div class="battSide" id="battSide" hidden>
               <div class="tpmsTitle">배터리</div>
-              <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battTick" id="battTick"></div></div>
+              <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battArrow" id="battArrow"></div></div>
               <div class="battTxt" id="battTxt"></div>
             </div>
             <div class="tpmsSide" id="fsdSide" hidden>
@@ -2388,7 +2388,7 @@ function renderBatt(sel) {
         : center <= hi ? (end > start ? ' gain' : ' used') : '');
   }
   const startC = Math.max(0, Math.min(100, start));
-  $('battTick').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 1px)';
+  $('battArrow').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 5px)';
   $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br><span>소모</span> ' + Math.round(used) + '%'
     + (chargedR >= 1 ? '<br><span>충전</span> ' + chargedR + '%' : '');
   return true;
