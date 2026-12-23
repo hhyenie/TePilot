@@ -105,7 +105,7 @@ export function create(ctx) {
   const onError = () => videoFail();
 
   return {
-    locTextMinMs: 700, /* '현재 위치 확인 중…' 최소 0.7초 표시 (top과 동일) */
+    locTextMinMs: 0,
 
     mount(el) {
       root = el;

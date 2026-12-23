@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '036';
+const VERSION = '037';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
