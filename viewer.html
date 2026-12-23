@@ -220,9 +220,9 @@
   .ytCh .chMeta small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
 
   /* 2D */
-  #chips2d{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 17px 8px;margin:0 -17px 2px;border-bottom:1px solid #f0f2f4;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain}
+  #chips2d{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 17px 6px;margin:0 -17px 0;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain}
   #chips2d[hidden]{display:none!important}
-  #panel.docked #chips2d{padding:8px 16px;margin:0 -16px 2px}
+  #panel.docked #chips2d{padding:8px 16px 6px;margin:0 -16px 0}
   #chips2d::-webkit-scrollbar{display:none}
   .chip{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;border:0;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;scroll-snap-align:center;height:34px;min-height:34px;box-sizing:border-box;
     background:var(--panel2);color:#334155;white-space:nowrap}
@@ -247,7 +247,7 @@
   .summaryBtn .chev{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--panel2);
     color:#475569;display:inline-flex;align-items:center;justify-content:center;transition:transform .25s ease}
   .summaryBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
-  .pinCtl{border-top:1px solid rgba(15,23,42,.08);margin-top:4px;padding-top:2px}
+  .pinCtl{margin-top:4px;padding-top:2px}
   .details2{padding:0 2px;overflow:hidden;overflow-x:hidden;-webkit-overflow-scrolling:touch;flex:0 0 auto;
     height:0;max-height:none;overscroll-behavior:contain}
   .details2.open{padding:2px 2px 4px}
@@ -425,7 +425,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 299</div>
+        <div class="topMenuVer">Version 300</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
