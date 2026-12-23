@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '018';
+const VERSION = '019';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -65,7 +65,6 @@ if (kParam) { try { localStorage.setItem(LS_K, kParam); } catch (e) {} }
 if (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) {
   try { localStorage.setItem(LS_NAV, navParam); } catch (e) {}
 }
-
 let api = apiParam, key = kParam;
 let navApp = (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) ? navParam : '';
 if (!api) { try { api = (localStorage.getItem(LS_API) || '').trim(); } catch (e) {} }
@@ -185,10 +184,12 @@ async function copyConfigLink() {
     msg.textContent = e || '인증 키가 있어야 복사 링크를 만들 수 있어요.';
     return;
   }
+  let nv = ($('navIn').value || navApp).trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(NAV_APPS, nv)) nv = navApp;
   const u = new URL(location.origin + location.pathname);
   u.searchParams.set('api', a);
   u.searchParams.set('k', kk);
-  u.searchParams.set('nav', navApp);
+  u.searchParams.set('nav', nv);
   const link = u.toString();
   let ok = false;
   try {

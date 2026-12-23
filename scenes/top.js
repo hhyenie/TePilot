@@ -430,7 +430,7 @@ export function create(coreCtx) {
       anim.raf = 0; anim.last = 0;
       anim.speed = 0; anim.boost = 0; anim.stopT0 = 0;
       if (anim.blue === 'retracting') anim.blue = 'hidden';
-      if (!returning && !anim.restartAt) root.classList.remove('driving');
+      if (!returning && !anim.restartAt && !exiting) root.classList.remove('driving');
       draw();
     }
 
@@ -452,6 +452,8 @@ export function create(coreCtx) {
   var MIN_DRIVE_MS = 1900;  /* 파란선 등장 0.7초 + 차가 달리는 모습 최소 1.2초 */
   var CAR_EXIT_MS = 1100;
   var ROAD_ONLY_MS = 900;
+  var ROAD_RUN_LIMIT_MS = 30000; /* 차가 나간 뒤 도로만 달리는 최대 시간 */
+  var roadStopTimer = 0;
 
   function depart() {
     driveStartedAt = Date.now();
@@ -472,6 +474,11 @@ export function create(coreCtx) {
         clearTimeout(finishTimer);
         finishTimer = setTimeout(function () {
           anim.blue = 'hidden';
+          /* 도로만 30초까지 달리고 서서히 멈춘다. 탭하면 처음으로 돌아간다 */
+          clearTimeout(roadStopTimer);
+          roadStopTimer = setTimeout(function () {
+            if (exiting && !returning) beginRoadStop();
+          }, ROAD_RUN_LIMIT_MS);
           resolve();
         }, delay);
       }, wait);
@@ -480,6 +487,7 @@ export function create(coreCtx) {
 
   /* 전송 실패: 차는 제자리에서, 도로 점선과 파란선이 서서히 잦아들며 멈춘다 */
   function revert() {
+    clearTimeout(roadStopTimer);
     clearTimeout(exitTimer);
     clearTimeout(finishTimer);
     clearTimeout(restartTimer);
@@ -495,6 +503,7 @@ export function create(coreCtx) {
   /* 차가 올라간 상태에서 탭: 점선이 서서히 멈추고, 차가 아래에서 올라와
      자기 자리에 위치한다. 파란선은 없다 */
   function reset() {
+    clearTimeout(roadStopTimer);
     clearTimeout(exitTimer);
     clearTimeout(finishTimer);
     clearTimeout(restartTimer);
@@ -556,6 +565,7 @@ export function create(coreCtx) {
     revert: revert,
     reset: reset,
     unmount: function () {
+      clearTimeout(roadStopTimer);
       clearTimeout(exitTimer);
       clearTimeout(finishTimer);
       clearTimeout(returnTimer);
