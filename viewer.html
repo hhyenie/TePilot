@@ -68,15 +68,15 @@
 
   /* ---------- 하단 패널 ---------- */
   #panel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
-    background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.08);border-radius:20px;
-    box-shadow:0 8px 32px rgba(15,23,42,.22);padding:6px 14px 10px;
+    background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.08);border-radius:24px;
+    box-shadow:0 10px 32px rgba(15,23,42,.22);padding:8px 16px 12px;
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
     touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     max-height:calc(100dvh - 58px);display:flex;flex-direction:column;z-index:900;
     transition:left .28s cubic-bezier(.22,1,.36,1),right .28s cubic-bezier(.22,1,.36,1),
       bottom .28s cubic-bezier(.22,1,.36,1),border-radius .28s cubic-bezier(.22,1,.36,1),
       padding .28s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
-  #panel.docked{left:0;right:0;bottom:0;border-radius:20px 20px 0 0;border-left:0;border-right:0;border-bottom:0;
+  #panel.docked{left:0;right:0;bottom:0;border-radius:26px 26px 0 0;border-left:0;border-right:0;border-bottom:0;
     padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
   #panel.dragging{transition:none!important}
   #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:960;display:flex;gap:2px;padding:3px;
@@ -104,11 +104,11 @@
   .rgTick{position:absolute;top:50%;width:3px;height:14px;border-radius:2px;background:#f59e0b;
     transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1.5px #fff}
   /* 유튜브 스타일 2줄 플레이어 */
-  .ytProgRow{position:relative;width:auto;height:26px;display:flex;align-items:center;margin:2px 9px 0;touch-action:none}
-  .ytTrack{position:relative;width:100%;height:4px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
+  .ytProgRow{position:relative;width:auto;height:30px;display:flex;align-items:center;margin:0 2px;touch-action:none}
+  .ytTrack{position:relative;width:100%;height:5px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
   .ytProgRow.scrubbing .ytTrack{height:7px}
   .ytFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#ef4444;width:var(--yt-pct,0%)}
-  .ytThumb{position:absolute;top:50%;left:var(--yt-pct,0%);width:13px;height:13px;border-radius:50%;
+  .ytThumb{position:absolute;top:50%;left:var(--yt-pct,0%);width:15px;height:15px;border-radius:50%;
     background:#ef4444;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);
     transform:translate(-50%,-50%) scale(1);transition:transform .14s ease;pointer-events:none}
   .ytProgRow.scrubbing .ytThumb{transform:translate(-50%,-50%) scale(1.22)}
@@ -118,57 +118,65 @@
     border-radius:7px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.28);
     font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s ease;z-index:5}
   .ytProgRow.scrubbing .ytTip{opacity:1}
-  .ytCtrlRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:6px 0 2px}
+  .ytCtrlRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:2px 0 0}
   .ytLeft{display:flex;align-items:center;gap:4px;min-width:0}
-  .ytCenter{display:flex;align-items:center;justify-content:center;gap:8px}
+  .ytCenter{display:flex;align-items:center;justify-content:center;gap:6px}
   .ytRight{display:flex;align-items:center;justify-content:flex-end;gap:4px}
-  .ytPlayBtn{width:40px;height:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
-  .ytSkipBtn{width:32px;height:32px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:var(--panel2);color:#334155;border:0;cursor:pointer}
+  .ytPlayBtn{width:54px;height:54px;box-shadow:0 6px 16px rgba(37,99,235,.38);padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+  .ytSkipBtn{width:46px;height:46px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:var(--panel2);color:#334155;border:0;cursor:pointer}
   .ytSkipBtn:active{transform:scale(.94)}
-  .ytTime{font-size:11px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .ytChapNow{font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
-  .ytChapters{display:flex;flex-direction:column;gap:3px;overflow-y:auto;margin-top:6px;padding-top:6px;border-top:1px solid rgba(15,23,42,.08)}
-  .ytCh{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:8px;padding:6px 8px;
-    background:rgba(241,245,249,.7);color:#1e293b;font-size:11.5px;text-align:left;cursor:pointer}
-  .ytCh.on{background:#fee2e2;color:#b91c1c;font-weight:700}
-  .ytCh .chIdx{flex:0 0 auto;min-width:18px;font-weight:700;font-variant-numeric:tabular-nums}
-  .ytCh .chName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ytCh .chMeta{flex:0 0 auto;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ytTime{font-size:12px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
+  .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(15,23,42,.08)}
+  .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid rgba(15,23,42,.06);
+    border-radius:12px;padding:11px 8px;min-height:54px;background:transparent;color:#1e293b;font-size:13.5px;text-align:left;cursor:pointer}
+  .ytCh.on{background:#eaf1fe;color:#0f172a;font-weight:700}
+  .ytCh .chIdx{flex:0 0 auto;width:11px;height:11px;border-radius:50%;background:#cbd5e1;font-size:0}
+  .ytCh.done .chIdx{background:#93c5fd}
+  .ytCh.on .chIdx{background:var(--accent);box-shadow:0 0 0 4px rgba(37,99,235,.18)}
+  .ytCh .chName{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ytCh .chName small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ytCh .chMeta{flex:0 0 auto;text-align:right;font-size:13px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums}
+  .ytCh .chMeta small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
 
   /* 2D */
-  #chips2d{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+  #chips2d{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 2px;margin:0 -16px;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
   #chips2d::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;border:0;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;
+  .chip{flex:0 0 auto;border:0;border-radius:999px;padding:9px 13px;font-size:12.5px;font-weight:700;scroll-snap-align:center;min-height:38px;
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
   /* 패널 상단 바텀시트 드래그 핸들 */
-  .sheetHandle{display:flex;align-items:center;justify-content:center;height:18px;margin:-4px 0 5px;
+  .sheetHandle{display:flex;align-items:center;justify-content:center;height:22px;margin:-4px 0 2px;
     cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
-  .sheetHandle span{width:38px;height:4px;border-radius:999px;background:rgba(15,23,42,.22);transition:background .15s ease,width .15s ease}
+  .sheetHandle span{width:42px;height:5px;border-radius:999px;background:rgba(15,23,42,.22);transition:background .15s ease,width .15s ease}
   .sheetHandle.active span{background:rgba(15,23,42,.48);width:48px}
-  .summaryBtn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;
-    color:#0f172a;padding:4px 2px;cursor:pointer;text-align:left}
-  .summaryBtn .chev{display:none}
+  .summaryBtn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;
+    color:#0f172a;padding:6px 0 2px;cursor:pointer;text-align:left;min-height:48px}
+  .summaryBtn .sumTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .summaryBtn .chev{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--panel2);
+    color:#475569;display:inline-flex;align-items:center;justify-content:center;transition:transform .25s ease}
+  .summaryBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .pinCtl{border-top:1px solid rgba(15,23,42,.08);margin-top:8px;padding-top:4px}
   .details2{padding:0 2px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;height:0;max-height:0;opacity:0;
     transition:height .28s cubic-bezier(.22,1,.36,1),max-height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
   .details2.open{opacity:1;padding:2px 2px 4px}
   .details2.dragging{transition:none!important}
   .metaRow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}
-  .title2{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .time2{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-  .route2{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-  .stats2{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .title2{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .time2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .route2{font-size:12.5px;color:#334155;font-weight:600;line-height:1.45;margin-top:6px;word-break:keep-all}
+  .stats2{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px;word-break:keep-all}
 
   /* 3D */
   .seg{display:flex;gap:4px}
-  .seg button{border:0;border-radius:8px;padding:5px 7px;font-size:11.5px;font-weight:600;
+  .seg button{border:0;border-radius:999px;padding:9px 11px;font-size:12.5px;font-weight:700;min-height:38px;
     background:var(--panel2);color:#334155}
   .seg button.on{background:var(--accent);color:#fff}
   .lbl{font-size:11.5px;color:var(--muted);white-space:nowrap}
   .zGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;margin:3px 0}
-  .zRow{display:flex;align-items:center;gap:6px;margin:3px 0;min-width:0}
+  .zRow{display:flex;align-items:center;gap:8px;margin:6px 0;min-width:0;min-height:40px}
   .zGrid .zRow{margin:0}
-  .zRow label{font-size:11px;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+  .zRow label{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;flex:0 0 auto}
   .zRow label b{color:#0f172a;margin-left:3px;font-variant-numeric:tabular-nums;display:inline-block;min-width:26px;text-align:right}
   .zRow input{flex:1 1 0;min-width:0;width:0}
   @media (max-width:360px){.zGrid{gap:4px 8px}.zRow{gap:4px}.zRow label{font-size:10.5px}}
@@ -300,7 +308,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v156</div>
+    <div id="verBadge">v157</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -428,7 +436,37 @@
     <div id="panelBody">
       <!-- 평면모드 패널 -->
       <div id="pane2d" class="pane">
+        <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
+          <span class="sumTxt"><span class="title2" id="tt2"></span><span class="time2" id="tm2"></span></span>
+          <span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></span>
+        </button>
         <div id="chips2d" hidden></div>
+        <div id="details2" class="details2">
+          <div class="route2" id="rt2"></div>
+          <div class="stats2" id="st2"></div>
+          <div class="ytChapters" id="ytChapters2" hidden></div>
+          <div id="setDrawer2" class="setDrawer" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(15,23,42,.08)">
+            <div class="zRow">
+              <label for="za2">주행 줌<b id="zv2">12.0</b></label>
+              <input id="za2" type="range" min="70" max="180" step="1" value="120">
+            </div>
+            <div class="zGrid">
+              <div class="zRow">
+                <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
+                <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
+              </div>
+              <div class="zRow">
+                <label for="cs2">차 크기<b id="cv2">100%</b></label>
+                <input id="cs2" type="range" min="50" max="160" step="5" value="100">
+              </div>
+            </div>
+            <div id="set3dOnly" class="toggles" hidden>
+              <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
+              <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
+            </div>
+          </div>
+        </div>
+        <div class="pinCtl">
         <div class="ytProgRow" id="ytProgRow2">
           <div class="ytTip" id="ytTip2">00:00 · 0.0km</div>
           <div class="ytTrack">
@@ -462,34 +500,6 @@
           <progress id="exProg2" max="1" value="0"></progress>
           <span id="exTxt2"></span>
         </div>
-        <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
-          <span class="title2" id="tt2"></span>
-        </button>
-        <div id="details2" class="details2">
-          <div class="metaRow"><div class="time2" id="tm2"></div></div>
-          <div class="route2" id="rt2"></div>
-          <div class="stats2" id="st2"></div>
-          <div class="ytChapters" id="ytChapters2" hidden></div>
-          <div id="setDrawer2" class="setDrawer" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(15,23,42,.08)">
-            <div class="zRow">
-              <label for="za2">주행 줌<b id="zv2">12.0</b></label>
-              <input id="za2" type="range" min="70" max="180" step="1" value="120">
-            </div>
-            <div class="zGrid">
-              <div class="zRow">
-                <label for="fa2">전체 경로 줌<b id="fv2">기본</b></label>
-                <input id="fa2" type="range" min="-15" max="15" step="1" value="0">
-              </div>
-              <div class="zRow">
-                <label for="cs2">차 크기<b id="cv2">100%</b></label>
-                <input id="cs2" type="range" min="50" max="160" step="5" value="100">
-              </div>
-            </div>
-            <div id="set3dOnly" class="toggles" hidden>
-              <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
-              <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1429,7 +1439,7 @@ function draw2D(u) {
   }
   const chBox = $('ytChapters2');
   if (chBox && !chBox.hidden && st) {
-    chBox.querySelectorAll('.ytCh').forEach((b, idx) => b.classList.toggle('on', idx === st.idx));
+    chBox.querySelectorAll('.ytCh').forEach((b, idx) => { b.classList.toggle('on', idx === st.idx); b.classList.toggle('done', idx < st.idx); });
   }
   updateMeta();
 }
@@ -1510,9 +1520,11 @@ function renderYtChapters2() {
     btn.type = 'button';
     btn.className = 'ytCh';
     btn.dataset.idx = String(i);
-    const label = (stopName2(t, 'from') || '출발') + ' → ' + (stopName2(t, 'to') || '도착');
-    const meta = [(t.st || ''), fmtKm(t.displayKm) + 'km'].filter(Boolean).join(' · ');
-    btn.innerHTML = `<span class="chIdx">${i + 1}</span><span class="chName">${escHtml2(label)}</span><span class="chMeta">${escHtml2(meta)}</span>`;
+    const label = (t.st ? t.st + ' ' : '') + (stopName2(t, 'from') || '출발') + ' → ' + (stopName2(t, 'to') || '도착');
+    const sub = [(t.st && t.et) ? (t.st + ' – ' + t.et) : '', (t.d != null && isFinite(t.d)) ? (t.d + '분') : ''].filter(Boolean).join(' · ');
+    const fsdPct = (t.fsdKm != null && isFinite(t.fsdKm) && t.displayKm > 0)
+      ? Math.max(0, Math.min(100, Math.round(t.fsdKm / t.displayKm * 100))) : null;
+    btn.innerHTML = `<span class="chIdx"></span><span class="chName">${escHtml2(label)}${sub ? `<small>${escHtml2(sub)}</small>` : ''}</span><span class="chMeta">${escHtml2(fmtKm(t.displayKm) + 'km')}${fsdPct != null ? `<small>FSD ${fsdPct}%</small>` : ''}</span>`;
     btn.addEventListener('click', () => {
       if (state.mode === '3d') {
         state.p = seg.from;
@@ -2151,6 +2163,10 @@ function renderChips() {
     const active = !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
     add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); });
   });
+  const onChip = box.querySelector('.chip.on');
+  if (onChip) requestAnimationFrame(() => {
+    try { onChip.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch { /* noop */ }
+  });
 }
 function refreshSelection() {
   build2DLayers();
@@ -2226,8 +2242,8 @@ function updateMeta() {
     const sumParts = [baseTitle, fmtKm(t.displayKm) + 'km'];
     if (t.d != null && isFinite(t.d)) sumParts.push(t.d + '분');
     $('tt2').textContent = sumParts.join(' · ');
-    $('tm2').textContent = '';
     const spanTime = (t.st && t.et) ? (t.st + ' ~ ' + t.et) : (t.st || t.et || '');
+    $('tm2').textContent = spanTime;
     const metaLine = [
       '🗺️ ' + (shortPlace(t.a) || '출발') + ' → ' + (shortPlace(t.b) || '도착'),
       spanTime,
@@ -2252,9 +2268,9 @@ function updateMeta() {
       ? state.title
       : (shortPlace(first.aa || first.a) || '출발') + ' → ' + (shortPlace(last.ba || last.b) || '도착');
     $('tt2').textContent = baseTitle + ' · ' + fmtKm(state.totalKm2) + 'km · ' + sel.length + '개 구간';
-    $('tm2').textContent = '';
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
+    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + totalMin + '분') : ''].filter(Boolean).join(' · ');
     const metaLine = [
       '🗺️ ' + (shortPlace(first.a) || '출발') + ' → ' + (shortPlace(last.b) || '도착'),
       spanTime,
@@ -2345,7 +2361,7 @@ function update3DPanel(st) {
       }
       const chBox = $('ytChapters2');
       if (chBox && !chBox.hidden && stPos) {
-        chBox.querySelectorAll('.ytCh').forEach((b, idx) => b.classList.toggle('on', idx === stPos.idx));
+        chBox.querySelectorAll('.ytCh').forEach((b, idx) => { b.classList.toggle('on', idx === stPos.idx); b.classList.toggle('done', idx < stPos.idx); });
       }
     }
   }
@@ -2972,7 +2988,7 @@ function bindUI() {
     const inv = Math.max(0, Math.min(1, 1 - ratio));
     panelEl.style.left = (10 * inv).toFixed(1) + 'px';
     panelEl.style.right = (10 * inv).toFixed(1) + 'px';
-    panelEl.style.borderRadius = `20px 20px ${(20 * inv).toFixed(1)}px ${(20 * inv).toFixed(1)}px`;
+    panelEl.style.borderRadius = `26px 26px ${(24 * inv).toFixed(1)}px ${(24 * inv).toFixed(1)}px`;
     panelEl.style.bottom = `calc(${(10 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
     // 패널이 상단 버튼 가까이 올라가면 추적 아이콘(#tr2)과 버전 배지를 부드럽게 숨겨 겹침 방지
     if ($('tr2')) $('tr2').classList.toggle('avoidTop', ratio > 0.72);
