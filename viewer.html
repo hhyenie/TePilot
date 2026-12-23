@@ -136,9 +136,11 @@
   .tpmsBox{margin:10px auto 2px;display:flex;gap:8px;align-items:flex-start}
   .tpmsSide{flex:1 1 0;min-width:0}
   .battSide{flex:0 0 64px;min-width:0}
-  .battBar{position:relative;width:14px;height:84px;margin:0 auto;background:#eef2f7;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(15,23,42,.05)}
+  .battBar{position:relative;width:14px;height:84px;margin:0 auto;background:#eef2f7;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(15,23,42,.05);transition:height .45s cubic-bezier(.32,.72,0,1)}
+  .battSide.charged .battBar{height:69px}
   .battFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#34d399,#10b981);border-radius:0;transition:height .45s cubic-bezier(.32,.72,0,1)}
   .battUsed{position:absolute;left:0;right:0;background:repeating-linear-gradient(45deg,#fecaca 0 3px,#fee2e2 3px 6px);transition:all .45s cubic-bezier(.32,.72,0,1)}
+  .battUsed.gain{background:linear-gradient(180deg,#60a5fa,#3b82f6)}
   .battTick{position:absolute;left:0;right:0;height:2px;background:#1e293b;border-radius:2px}
   .battTxt{text-align:center;font-size:11px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
   .battTxt span{color:#94a3b8;font-weight:700}
@@ -371,7 +373,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 240</div>
+        <div class="topMenuVer">Version 241</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2357,13 +2359,22 @@ function renderBatt(sel) {
   if (!trips.length) { side.hidden = true; return false; }
   const start = Number(trips[0].sb), end = Number(trips[trips.length - 1].eb);
   const used = trips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
+  // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
+  const charged = end - start + used;
+  const chargedR = Math.round(charged);
   side.hidden = false;
-  $('battFill').style.height = Math.max(0, Math.min(100, end)) + '%';
+  side.classList.toggle('charged', chargedR >= 1);
+  // 막대는 시작→종료 순변화만 표시: 초록은 낮은 쪽까지, 그 위 구간은 감소면 빗금·증가면 파랑
+  const lo = Math.max(0, Math.min(100, Math.min(start, end)));
+  const hi = Math.max(0, Math.min(100, Math.max(start, end)));
+  $('battFill').style.height = lo + '%';
   const usedEl = $('battUsed');
-  usedEl.style.bottom = Math.max(0, Math.min(100, end)) + '%';
-  usedEl.style.height = Math.max(0, Math.min(100 - end, used)) + '%';
+  usedEl.style.bottom = lo + '%';
+  usedEl.style.height = (hi - lo) + '%';
+  usedEl.classList.toggle('gain', end > start);
   $('battTick').style.bottom = 'calc(' + Math.max(0, Math.min(100, start)) + '% - 1px)';
-  $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br><span>소모</span> ' + Math.round(used) + '%';
+  $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br><span>소모</span> ' + Math.round(used) + '%'
+    + (chargedR >= 1 ? '<br><span>충전</span> ' + chargedR + '%' : '');
   return true;
 }
 function renderTpms(sel) {
