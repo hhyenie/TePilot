@@ -91,6 +91,16 @@ padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;max-heig
 .cfg input,.cfg select{width:100%;background:#0b1220;border:1px solid #2a3a55;border-radius:10px;color:var(--fg);
 padding:11px 12px;font-size:14px;outline:none}
 .cfg input:focus,.cfg select:focus{border-color:#60a5fa}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+padding:10px 2px;border-top:1px solid rgba(100,116,139,.25);font-size:14px;color:var(--fg)}
+.switch{position:relative;flex:none;width:52px;height:30px}
+.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.switch .track{position:absolute;inset:0;border-radius:999px;background:#334155;transition:background .2s ease;pointer-events:none}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+background:#e2e8f0;transition:transform .2s ease}
+.switch input:checked + .track{background:#1d4ed8}
+.switch input:checked + .track::after{transform:translateX(22px)}
+.switch input:focus-visible + .track{outline:2px solid #93c5fd;outline-offset:2px}
 .cfg .save{background:#1d4ed8;border:0;color:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
 .cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
 .cfg-msg.err{color:var(--err)}
@@ -106,7 +116,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.011</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.012</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -131,6 +141,12 @@ padding:11px 12px;font-size:14px;outline:none}
       <option value="google">구글 지도</option>
       <option value="none">열지 않음</option>
     </select>
+    <div class="toggle-row"><span>메시지 전송</span>
+      <label class="switch"><input id="sendOnIn" type="checkbox" aria-label="메시지 전송 켜기/끄기"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row"><span>내비게이션 열기</span>
+      <label class="switch"><input id="navOnIn" type="checkbox" aria-label="내비게이션 열기 켜기/끄기"><span class="track"></span></label>
+    </div>
     <button id="save" class="save" type="button">저장</button>
     <div id="cfgMsg" class="cfg-msg" role="status"></div>
   </div>
@@ -144,6 +160,8 @@ padding:11px 12px;font-size:14px;outline:none}
   var LS_API = 'tepilot_api';
   var LS_K = 'tepilot_start_k';
   var LS_NAV = 'tepilot_start_nav';
+  var LS_SEND_ON = 'tepilot_start_send_on';
+  var LS_NAV_ON = 'tepilot_start_nav_on';
   var DEF_LABEL = '운전을 시작합니다';
   var NAV_APPS = {
     naver: {
@@ -184,6 +202,11 @@ padding:11px 12px;font-size:14px;outline:none}
   if (!key) { try { key = (localStorage.getItem(LS_K) || '').trim(); } catch (e) {} }
   if (!navApp) { try { navApp = (localStorage.getItem(LS_NAV) || '').trim().toLowerCase(); } catch (e) {} }
   if (!Object.prototype.hasOwnProperty.call(NAV_APPS, navApp)) navApp = 'naver';
+  var sendOn = true, navOn = true;
+  try {
+    sendOn = localStorage.getItem(LS_SEND_ON) !== '0';
+    navOn = localStorage.getItem(LS_NAV_ON) !== '0';
+  } catch (e) {}
 
   function getNavUrl(id) {
     var info = NAV_APPS[id];
@@ -194,9 +217,11 @@ padding:11px 12px;font-size:14px;outline:none}
 
   function updateSub() {
     var info = NAV_APPS[navApp];
-    $('sub').textContent = (info && info.name)
-      ? '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 ' + info.name + '를 열어요.'
-      : '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
+    var navName = (navOn && info && info.name) ? info.name : '';
+    if (sendOn && navName) $('sub').textContent = '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’를 보내고 ' + navName + '를 열어요.';
+    else if (sendOn) $('sub').textContent = '탭하면 텔레그램으로 ‘🚘운전을 시작합니다.’가 전송돼요.';
+    else if (navName) $('sub').textContent = '탭하면 ' + navName + '를 열어요.';
+    else $('sub').textContent = '탭하면 출발 애니메이션이 재생돼요.';
   }
 
   /* ══ 탑뷰 도로 캔버스 (대기 중 정지, 탭하면 가속 스크롤) ══ */
@@ -596,8 +621,10 @@ padding:11px 12px;font-size:14px;outline:none}
     navLaunched = true;
     anim.blue = 'hidden';
     document.body.classList.add('done');
+    setBusy(false);
     goBtn.disabled = false;
     goBtn.setAttribute('aria-label', '대기 화면으로 돌아가기');
+    if (!navOn) { $('navOpen').hidden = true; return; }
     var info = NAV_APPS[navApp];
     var href = getNavUrl(navApp);
     var link = $('navOpen');
@@ -749,12 +776,15 @@ padding:11px 12px;font-size:14px;outline:none}
     $('cfg').hidden = !open;
     document.body.classList.toggle('cfg-open', !!open);
     $('cfgBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { $('apiIn').value = api || ''; $('kIn').value = key || ''; $('navIn').value = navApp; }
+    if (open) {
+      $('apiIn').value = api || ''; $('kIn').value = key || ''; $('navIn').value = navApp;
+      $('sendOnIn').checked = sendOn; $('navOnIn').checked = navOn;
+    }
   }
 
   function updateConfigState() {
     var e = apiError(api);
-    var missing = e || !key;
+    var missing = sendOn && (e || !key);
     var hint = $('hint');
     if (missing) {
       hint.hidden = false;
@@ -782,11 +812,17 @@ padding:11px 12px;font-size:14px;outline:none}
     var nv = ($('navIn').value || 'naver').trim().toLowerCase();
     if (!Object.prototype.hasOwnProperty.call(NAV_APPS, nv)) nv = 'naver';
     var msg = $('cfgMsg');
+    sendOn = $('sendOnIn').checked;
+    navOn = $('navOnIn').checked;
     var e = apiError(a);
-    if (e) { msg.className = 'cfg-msg err'; msg.textContent = e; return; }
-    if (!kk) { msg.className = 'cfg-msg err'; msg.textContent = '인증 키를 입력해 주세요.'; return; }
+    if (sendOn && e) { msg.className = 'cfg-msg err'; msg.textContent = e; return; }
+    if (sendOn && !kk) { msg.className = 'cfg-msg err'; msg.textContent = '인증 키를 입력해 주세요.'; return; }
     api = a; key = kk; navApp = nv;
-    try { localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); localStorage.setItem(LS_NAV, navApp); } catch (err) {}
+    try {
+      localStorage.setItem(LS_API, api); localStorage.setItem(LS_K, key); localStorage.setItem(LS_NAV, navApp);
+      localStorage.setItem(LS_SEND_ON, sendOn ? '1' : '0');
+      localStorage.setItem(LS_NAV_ON, navOn ? '1' : '0');
+    } catch (err) {}
     msg.className = 'cfg-msg'; msg.textContent = '저장했어요.';
     updateConfigState();
     setTimeout(function () { if (msg.textContent === '저장했어요.') msg.textContent = ''; }, 1800);
@@ -794,6 +830,18 @@ padding:11px 12px;font-size:14px;outline:none}
 
   function send() {
     if (sending || navLaunched) return;
+    if (!sendOn) {
+      $('navOpen').hidden = true;
+      exiting = false;
+      driveStartedAt = Date.now();
+      clearTimeout(exitTimer);
+      clearTimeout(navDelayTimer);
+      setStatus('', '', '');
+      setBusy(true);
+      sendOk = true; /* 전송 단계가 없으므로 바로 출발 흐름으로 */
+      maybeStartExit();
+      return;
+    }
     var e = apiError(api);
     if (e || !key) {
       setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
@@ -913,7 +961,7 @@ padding:11px 12px;font-size:14px;outline:none}
       return;
     }
     var e = apiError(api);
-    if (e || !key) {
+    if (sendOn && (e || !key)) {
       setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
       openCfg(true);
       return;
@@ -922,6 +970,16 @@ padding:11px 12px;font-size:14px;outline:none}
     send();
   });
   $('cfgBtn').addEventListener('click', function () { openCfg($('cfg').hidden); });
+  $('sendOnIn').addEventListener('change', function () {
+    sendOn = $('sendOnIn').checked;
+    try { localStorage.setItem(LS_SEND_ON, sendOn ? '1' : '0'); } catch (e) {}
+    updateConfigState();
+  });
+  $('navOnIn').addEventListener('change', function () {
+    navOn = $('navOnIn').checked;
+    try { localStorage.setItem(LS_NAV_ON, navOn ? '1' : '0'); } catch (e) {}
+    updateSub();
+  });
   $('save').addEventListener('click', saveConfig);
   ['apiIn', 'kIn'].forEach(function (id) {
     $(id).addEventListener('keydown', function (ev) {
