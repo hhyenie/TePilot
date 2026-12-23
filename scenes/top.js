@@ -52,14 +52,17 @@ export function preloadAssets() {
   img.src = 'start2_top.webp?v=1';
 }
 
-export function create(ctx) {
-  const reduced = ctx.reduced;
+export function create(coreCtx) {
+  const reduced = coreCtx.reduced;
   let root = null;
     /* ══ 탑뷰 도로 캔버스 (대기 중 정지, 탭하면 가속 스크롤) ══ */
-    var cv = root.querySelector('.road');
-    var ctx = cv.getContext('2d');
-    var carEl = root.querySelector('.car');
-    var labelEl = root.querySelector('.touch-label');
+    var cv = null, ctx = null, carEl = null, labelEl = null;
+    function initCanvas() {
+      cv = root.querySelector('.road');
+      ctx = cv.getContext('2d');
+      carEl = root.querySelector('.car');
+      labelEl = root.querySelector('.touch-label');
+    }
     var W = 0, H = 0, DPR = 1, G = {};
     var noisePat = null;
     var laneSprites = [];
