@@ -159,12 +159,13 @@
   .fsdKmTxt span{color:#94a3b8;font-weight:700}
   .tpmsBox[hidden]{display:none!important}
   .tpmsTitle{text-align:center;font-size:12px;font-weight:800;color:#334155;margin-bottom:2px}
-  .tpmsGrid{display:grid;grid-template-columns:44px auto 44px;align-items:center;justify-content:center;column-gap:3px}
+  .tpmsGrid{display:grid;grid-template-columns:30px auto 30px;align-items:center;justify-content:center;column-gap:3px}
   .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:112px;padding:10px 0;box-sizing:border-box}
-  .tpmsVal{font-size:14px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .tpmsVal small{font-size:10px;font-weight:700;color:#94a3b8;margin-left:1px}
+  .tpmsVal{display:inline-flex;flex-direction:column;font-size:14px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.05}
+  .tpmsVal small{font-size:9px;font-weight:700;color:#94a3b8}
   .tpmsVal.low{color:#d97706}.tpmsVal.crit{color:#dc2626}
-  .tpmsCol.l .tpmsVal{text-align:right}.tpmsCol.r .tpmsVal{text-align:left}
+  .tpmsCol.l{align-items:flex-end}.tpmsCol.r{align-items:flex-start}
+  .tpmsCol.l .tpmsVal{align-items:flex-end;text-align:right}.tpmsCol.r .tpmsVal{align-items:flex-start;text-align:left}
   .tpmsCar{display:flex;justify-content:center}.tpmsCar img{height:112px;width:auto;display:block}
   .ytChapters{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(15,23,42,.08)}
   .ytCh{display:flex;align-items:center;gap:11px;width:100%;border:0;border-bottom:1px solid rgba(15,23,42,.06);
@@ -378,7 +379,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 251</div>
+        <div class="topMenuVer">Version 252</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
