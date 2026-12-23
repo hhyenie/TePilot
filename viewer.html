@@ -383,7 +383,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 257</div>
+        <div class="topMenuVer">Version 258</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2422,13 +2422,13 @@ function renderBatt(sel) {
   // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
   let charged = end - start + used;
   let chargeArrow = null;
-  // 단일 구간 선택이고 그 앞에 충전이 있으면, 충전 시작 잔량부터 표시하고 왼편 상승 화살표로 충전 구간을 보여준다
+  // 단일 구간 선택이고 출발 전에 충전이 있었으면, 시작은 출발 잔량 그대로 두고
+  // 왼편 상승 화살표로 출발 전 충전 구간(이전 종료 잔량→출발 잔량)을 보여준다
   if (sel.length === 1 && trips[0] === sel[0]) {
     const idx = state.trips.indexOf(sel[0]);
     const prev = idx > 0 ? state.trips[idx - 1] : null;
     const delta = chargeDelta(prev, sel[0]);
     if (delta > 0) {
-      start = Number(prev.eb);
       used = Number(sel[0].sb) - Number(sel[0].eb);
       charged = delta;
       chargeArrow = { from: Number(prev.eb), to: Number(sel[0].sb) };
