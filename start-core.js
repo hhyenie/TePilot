@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '029';
+const VERSION = '030';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -152,12 +152,12 @@ function updateConfigState() {
   const hint = $('hint');
   if (missing) {
     hint.hidden = false;
-    hint.textContent = e || (api ? '인증 키가 없어요. 아래 ⚙ 설정에서 입력해 주세요.' : 'Apps Script 주소와 인증 키를 아래 ⚙ 설정에서 입력해 주세요.');
+    hint.textContent = e || (api ? '인증 키가 없어요. 우측 상단 메뉴에서 입력해 주세요.' : 'Apps Script 주소와 인증 키를 우측 상단 메뉴에서 입력해 주세요.');
     openCfg(true);
   } else {
     hint.hidden = true;
   }
-  $('cfgBtn').textContent = missing ? '⚙ 설정 (필요)' : '⚙ 설정';
+  $('cfgBtn').classList.toggle('needed', !!missing);
   updateSub();
 }
 
@@ -388,7 +388,7 @@ function doSend(loc) {
 function startDeparture() {
   const e = apiError(api);
   if (sendOn && (e || !key)) {
-    setStatus('err', e || '인증 키가 필요해요.', '아래 ⚙ 설정에서 입력해 주세요.');
+    setStatus('err', e || '인증 키가 필요해요.', '우측 상단 메뉴에서 입력해 주세요.');
     openCfg(true);
     return;
   }
