@@ -309,7 +309,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v169</div>
+    <div id="verBadge">v170</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2278,6 +2278,12 @@ function updateMeta() {
       totalMin > 0 ? ('총 ' + totalMin + '분') : ''
     ].filter(Boolean).join(' · ');
     $('rt2').textContent = metaLine;
+    const statParts = [];
+    const battTrips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
+    if (battTrips.length) {
+      const used = battTrips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
+      statParts.push('🔋 ' + battTrips[0].sb + '%→' + battTrips[battTrips.length - 1].eb + '% · 소모 ' + Math.round(used) + '%');
+    }
     const fsd = fsdInfoForSelection(sel);
     if (fsd != null) {
       const validKm = fsd.validCount < fsd.totalCount
@@ -2286,12 +2292,13 @@ function updateMeta() {
       const pct = validKm > 0 ? clampPct(fsd.km / validKm * 100) : 0;
       const prefix = fsd.exact ? '' : '≈';
       const partialNote = fsd.validCount < fsd.totalCount ? (' · ' + fsd.validCount + '/' + fsd.totalCount + '건 기준') : '';
-      $('st2').textContent = '🤖 FSD ' + prefix + fsd.km.toFixed(1) + 'km (' + pct + '%) · 직접 ' +
-        Math.max(0, validKm - fsd.km).toFixed(1) + 'km' + partialNote;
+      statParts.push('🤖 FSD ' + prefix + fsd.km.toFixed(1) + 'km (' + pct + '%) · 직접 ' +
+        Math.max(0, validKm - fsd.km).toFixed(1) + 'km' + partialNote);
     } else {
       const lastFr = [...sel].reverse().find(tr => tr.fr != null && isFinite(tr.fr));
-      $('st2').textContent = lastFr ? '🤖 FSD 누적 사용률 ' + lastFr.fr + '%' : '';
+      if (lastFr) statParts.push('🤖 FSD 누적 사용률 ' + lastFr.fr + '%');
     }
+    $('st2').textContent = statParts.join(' · ');
   }
 }
 
