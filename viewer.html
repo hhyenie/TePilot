@@ -87,7 +87,7 @@
     padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
   .tab.active{color:#fff;background:var(--accent)}
   .tab .dot{font-size:11px;color:var(--accent2);line-height:1}
-  #panelBody{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:0;
+  #panelBody{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:0;overscroll-behavior:contain;
     max-width:560px;width:100%;margin:0 auto}
   .pane{padding:2px 0 2px}
 
@@ -104,7 +104,7 @@
   .rgTick{position:absolute;top:50%;width:3px;height:14px;border-radius:2px;background:#f59e0b;
     transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1.5px #fff}
   /* 유튜브 스타일 2줄 플레이어 */
-  .ytProgRow{position:relative;width:auto;height:30px;display:flex;align-items:center;margin:0 2px;touch-action:none}
+  .ytProgRow{position:relative;width:auto;height:30px;display:flex;align-items:center;margin:0 9px;touch-action:none}
   .ytTrack{position:relative;width:100%;height:5px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
   .ytProgRow.scrubbing .ytTrack{height:7px}
   .ytFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#ef4444;width:var(--yt-pct,0%)}
@@ -118,7 +118,7 @@
     border-radius:7px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.28);
     font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s ease;z-index:5}
   .ytProgRow.scrubbing .ytTip{opacity:1}
-  .ytCtrlRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:2px 0 0}
+  .ytCtrlRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:2px 0 0;padding-bottom:9px}
   .ytLeft{display:flex;align-items:center;gap:4px;min-width:0}
   .ytCenter{display:flex;align-items:center;justify-content:center;gap:6px}
   .ytRight{display:flex;align-items:center;justify-content:flex-end;gap:4px}
@@ -140,7 +140,7 @@
   .ytCh .chMeta small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
 
   /* 2D */
-  #chips2d{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 2px;margin:0 -16px;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  #chips2d{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 16px 2px;margin:0 -16px;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain}
   #chips2d::-webkit-scrollbar{display:none}
   .chip{flex:0 0 auto;border:0;border-radius:999px;padding:9px 13px;font-size:12.5px;font-weight:700;scroll-snap-align:center;min-height:38px;
     background:var(--panel2);color:#334155;white-space:nowrap}
@@ -308,7 +308,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v157</div>
+    <div id="verBadge">v158</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -482,13 +482,13 @@
           </div>
           <div class="ytCenter">
             <button id="prevSeg2" class="ytSkipBtn" type="button" aria-label="이전 구간">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
             </button>
             <button id="pb2" class="btn ytPlayBtn" type="button" aria-label="재생">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:3px"><path d="M8 5v14l11-7z"/></svg>
             </button>
             <button id="nextSeg2" class="ytSkipBtn" type="button" aria-label="다음 구간">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
             </button>
           </div>
           <div class="ytRight">
@@ -1479,13 +1479,13 @@ function setPb2Icon(kind) {
   const el = $('pb2');
   if (!el) return;
   if (kind === 'pause') {
-    el.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+    el.innerHTML = '<svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
     el.setAttribute('aria-label', '일시정지');
   } else if (kind === 'replay') {
     el.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>';
     el.setAttribute('aria-label', '다시 재생');
   } else {
-    el.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    el.innerHTML = '<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:3px"><path d="M8 5v14l11-7z"/></svg>';
     el.setAttribute('aria-label', '재생');
   }
 }
@@ -2165,7 +2165,8 @@ function renderChips() {
   });
   const onChip = box.querySelector('.chip.on');
   if (onChip) requestAnimationFrame(() => {
-    try { onChip.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch { /* noop */ }
+    // scrollIntoView는 패널까지 같이 스크롤시키므로 칩 박스만 직접 스크롤
+    box.scrollTo({ left: Math.max(0, onChip.offsetLeft - (box.clientWidth - onChip.offsetWidth) / 2), behavior: 'smooth' });
   });
 }
 function refreshSelection() {
