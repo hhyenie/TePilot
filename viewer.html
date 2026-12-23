@@ -147,7 +147,8 @@
   .chip{flex:0 0 auto;border:0;border-radius:12px;padding:6px 13px;font-size:12.5px;font-weight:700;scroll-snap-align:center;height:34px;min-height:34px;box-sizing:border-box;
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
-  #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px}
+  #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
+  #sp2:active{transform:scale(.94);filter:brightness(.94)}
   /* 패널 상단 바텀시트 드래그 핸들 */
   .sheetHandle{display:flex;align-items:center;justify-content:center;height:22px;margin:-12px 0 4px;
     cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -318,7 +319,7 @@
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
-        <div class="topMenuVer">Version 200</div>
+        <div class="topMenuVer">Version 201</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -385,7 +386,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v200</div>
+        <div class="ldVer">v201</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
