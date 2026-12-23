@@ -150,6 +150,7 @@
   .battTxt span{color:#94a3b8;font-weight:700}
   .battTxt .battBoth{font-size:9px;letter-spacing:-.5px;color:#000}
   .battTxt .battFlow{font-size:10px;letter-spacing:-.5px;color:#000}
+  .battTxt .battFirst{color:#2563eb}
   .fsdGaugeWrap{position:relative;width:94px;height:94px;margin:0 auto}
   .fsdGaugeWrap svg{display:block;width:94px;height:94px}
   .fsdPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
@@ -188,7 +189,7 @@
   .chip.on{background:var(--accent);color:#fff}
   .charge-ic{background:transparent;border:0}
   .chargeMark{width:22px;height:22px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-  .battChargeMark{position:absolute;left:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #16a34a;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
+  .battChargeMark{position:absolute;left:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #2563eb;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
   /* 패널 상단 바텀시트 드래그 핸들 */
@@ -383,7 +384,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 264</div>
+        <div class="topMenuVer">Version 265</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2423,7 +2424,7 @@ function renderBatt(sel) {
   let charged = end - start + used;
   let chargeArrow = null;
   // 단일 구간 선택이고 출발 전에 충전이 있었으면, 시작은 출발 잔량 그대로 두고
-  // 왼편 초록 > 표시로 충전 시작 지점(이전 종료 잔량)만 보여준다
+  // 왼편 파란 > 표시로 충전 시작 지점(이전 종료 잔량)만 보여준다
   if (sel.length === 1 && trips[0] === sel[0]) {
     const idx = state.trips.indexOf(sel[0]);
     const prev = idx > 0 ? state.trips[idx - 1] : null;
@@ -2466,7 +2467,7 @@ function renderBatt(sel) {
   }
   // 충전 포함 구간은 처음(충전 전) → 충전 후(출발) → 소모 후(도착) 세 단계로 표시
   $('battTxt').innerHTML = (chargeArrow
-    ? '<span class="battFlow">' + Math.round(chargeArrow.from) + '<span>→</span>' + Math.round(chargeArrow.to) + '<span>→</span>' + Math.round(end) + '%</span>'
+    ? '<span class="battFlow"><span class="battFirst">' + Math.round(chargeArrow.from) + '</span><span>→</span>' + Math.round(chargeArrow.to) + '<span>→</span>' + Math.round(end) + '%</span>'
     : Math.round(start) + '<span>→</span>' + Math.round(end) + '%') + '<br>'
     + (chargedR >= 1
       ? '<span class="battBoth"><span>소모</span>' + Math.round(used) + '<span>·충전</span>' + chargedR + '</span>'
