@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '029';
+const VERSION = '030';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -125,6 +125,12 @@ function setStatus(kind, big, small) {
   st.textContent = '';
   if (big) { const b = document.createElement('div'); b.className = 'big'; b.textContent = big; st.appendChild(b); }
   if (small) { const s = document.createElement('div'); s.className = 'time'; s.textContent = small; st.appendChild(s); }
+}
+
+function syncCornerBtns() {
+  const sb = $('sendBtn'), nb = $('navBtn');
+  if (sb) { sb.classList.toggle('on', sendOn); sb.setAttribute('aria-pressed', sendOn ? 'true' : 'false'); }
+  if (nb) { nb.classList.toggle('on', navOn); nb.setAttribute('aria-pressed', navOn ? 'true' : 'false'); }
 }
 
 function updateSub() {
@@ -505,17 +511,35 @@ $('refreshBtn').addEventListener('click', () => {
 });
 $('sendOnIn').addEventListener('change', () => {
   sendOn = $('sendOnIn').checked;
+  syncCornerBtns();
   try { localStorage.setItem(LS_SEND_ON, sendOn ? '1' : '0'); } catch (e) {}
   updateConfigState();
 });
 $('navOnIn').addEventListener('change', () => {
   navOn = $('navOnIn').checked;
+  syncCornerBtns();
   try { localStorage.setItem(LS_NAV_ON, navOn ? '1' : '0'); } catch (e) {}
+  updateSub();
+});
+
+$('sendBtn').addEventListener('click', () => {
+  sendOn = !sendOn;
+  try { localStorage.setItem(LS_SEND_ON, sendOn ? '1' : '0'); } catch (e) {}
+  $('sendOnIn').checked = sendOn;
+  syncCornerBtns();
+  updateConfigState();
+});
+$('navBtn').addEventListener('click', () => {
+  navOn = !navOn;
+  try { localStorage.setItem(LS_NAV_ON, navOn ? '1' : '0'); } catch (e) {}
+  $('navOnIn').checked = navOn;
+  syncCornerBtns();
   updateSub();
 });
 
 /* ── 시작: ?scene= 지정이 없으면 랜덤 ── */
 (async function init() {
+  syncCornerBtns();
   updateConfigState();
   const wanted = (q.get('scene') || '').trim().toLowerCase();
   let index = SCENES.findIndex((s) => s.id === wanted);
