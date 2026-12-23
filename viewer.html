@@ -384,7 +384,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 255</div>
+        <div class="topMenuVer">Version 256</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1252,17 +1252,20 @@ function build2DLayers() {
     const driven = L.polyline([], { color: '#1d4ed8', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
     const chargeBefore = idx > 0 && chargeDelta(sel[idx - 1], t) > 0;
     const chargeAfter = idx < sel.length - 1 && chargeDelta(t, sel[idx + 1]) > 0;
-    const start = chargeBefore ? null
+    const boltAtStart = state.chargeSel != null && state.trips[state.chargeSel + 1] === t;
+    const boltMarker = ll => L.marker(ll, {
+      icon: L.divIcon({
+        className: 'charge-ic',
+        html: '<div class="chargeMark"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>',
+        iconSize: [22, 22], iconAnchor: [11, 11]
+      }),
+      interactive: false, keyboard: false, zIndexOffset: 400
+    }).addTo(map);
+    const start = boltAtStart ? boltMarker(t.points[0])
+      : chargeBefore ? null
       : L.circleMarker(t.points[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(map);
     const end = chargeAfter
-      ? L.marker(t.points[t.points.length - 1], {
-          icon: L.divIcon({
-            className: 'charge-ic',
-            html: '<div class="chargeMark"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>',
-            iconSize: [22, 22], iconAnchor: [11, 11]
-          }),
-          interactive: false, keyboard: false, zIndexOffset: 400
-        }).addTo(map)
+      ? boltMarker(t.points[t.points.length - 1])
       : L.circleMarker(t.points[t.points.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map);
     state.layers.push({ trip: t, full, driven, start, end });
   });
@@ -2013,8 +2016,9 @@ function ex2DrawRoute(snap, frame) {
   snap.trips.forEach((t, idx) => {
     const chargeBefore = idx > 0 && chargeDelta(snap.trips[idx - 1], t) > 0;
     const chargeAfter = idx < snap.trips.length - 1 && chargeDelta(t, snap.trips[idx + 1]) > 0;
+    const boltAtStart = state.chargeSel != null && state.trips[state.chargeSel + 1] === t;
     const marks = [];
-    if (!chargeBefore) marks.push([t.points[0], '#16a34a']);
+    if (!chargeBefore && !boltAtStart) marks.push([t.points[0], '#16a34a']);
     if (!chargeAfter) marks.push([t.points[t.points.length - 1], '#dc2626']);
     marks.forEach(([ll, color]) => {
       const q = ex2.map.latLngToContainerPoint(ll);
@@ -2024,8 +2028,8 @@ function ex2DrawRoute(snap, frame) {
       ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.restore();
     });
-    if (chargeAfter) {
-      const q = ex2.map.latLngToContainerPoint(t.points[t.points.length - 1]);
+    if (chargeAfter || boltAtStart) {
+      const q = ex2.map.latLngToContainerPoint(boltAtStart ? t.points[0] : t.points[t.points.length - 1]);
       ctx.save();
       ctx.beginPath(); ctx.arc(q.x, q.y, 11 * s, 0, Math.PI * 2);
       ctx.fillStyle = '#2563eb'; ctx.fill();
@@ -2278,21 +2282,22 @@ function chargeDelta(prev, next) {
   return Math.round(d) >= 2 ? d : 0;
 }
 function selectCharge(i) {
+  const next = state.trips[i + 1];
+  if (!next) return;
   state.chargeSel = i;
-  state.selectedIds = null;
+  // 타임라인은 다음 운행 경로만으로 세팅하고, 패널은 충전 현황을 보여준다
+  state.selectedIds = [next.id];
   refreshSelection();
-  const seg = (state.segs2 || [])[i + 1];
-  if (!seg) return;
-  state.p = seg.from;
-  $('rg2').value = String(Math.round(seg.from * 1000));
+  state.p = 0;
+  $('rg2').value = '0';
   const ytR = $('ytProgRow2');
-  if (ytR) ytR.style.setProperty('--yt-pct', (seg.from * 100).toFixed(2) + '%');
+  if (ytR) ytR.style.setProperty('--yt-pct', '0%');
   if (state.mode === '3d') {
-    state.pendingScrub3 = { ratio: seg.from, until: performance.now() + 900 };
-    postTo3D({ type: 'tepilot:scrub', ratio: seg.from });
+    state.pendingScrub3 = { ratio: 0, until: performance.now() + 900 };
+    postTo3D({ type: 'tepilot:scrub', ratio: 0 });
     return;
   }
-  draw2D(seg.from);
+  draw2D(0);
   const prev = state.trips[i];
   if (state.map && prev && prev.points && prev.points.length) {
     state.progZoom = true;
@@ -3082,7 +3087,7 @@ function bindUI() {
     }, true);
   });
   $('pb2').addEventListener('click', () => {
-    // 충전 칩 선택 중 재생하면 다음 운행 시작점(state.p에 이미 맞춰 둠)부터 재생
+    // 충전 칩 선택 중 재생하면 타임라인에 세팅된 다음 운행 경로를 처음부터 재생
     if (state.chargeSel != null && !state.playing) {
       state.chargeSel = null;
       renderChips();
