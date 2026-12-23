@@ -78,7 +78,7 @@
   #panel.docked{left:0;right:0;bottom:0;border-radius:26px 26px 0 0;border-left:0;border-right:0;border-bottom:0;
     padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
   #panel.dragging{transition:none!important}
-  #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:960;display:flex;gap:2px;padding:3px;
+  #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1100;display:flex;gap:2px;padding:3px;
     background:rgba(255,255,255,.92);border:1px solid rgba(15,23,42,.08);border-radius:999px;
     box-shadow:0 2px 10px rgba(15,23,42,.18);
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -195,7 +195,7 @@
     opacity:0;pointer-events:none;transition:opacity .4s ease}
   #loadOverlay.on{opacity:1;pointer-events:auto}
   body:has(#loadOverlay.on) #panel,body:has(#loadOverlay.on) .topRight,body:has(#loadOverlay.on) .topLeft,
-  body:has(#loadOverlay.on) #tabsRow,body:has(#loadOverlay.on) #banner{pointer-events:none!important}
+  body:has(#loadOverlay.on) #banner{pointer-events:none!important}
   #loadOverlay.fast{transition-duration:.25s}
   .ldPill{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
     width:272px;max-width:calc(100vw - 36px);box-sizing:border-box;
@@ -312,7 +312,7 @@
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="start.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
-        <div class="topMenuVer">Release 194</div>
+        <div class="topMenuVer">Release 195</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -379,7 +379,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v194</div>
+        <div class="ldVer">v195</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
