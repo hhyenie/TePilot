@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '034';
+const VERSION = '035';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -387,13 +387,13 @@ function doSend(loc) {
 }
 
 function startDeparture() {
-  document.body.classList.add('driving');
   const e = apiError(api);
   if (sendOn && (e || !key)) {
     setStatus('err', e || '인증 키가 필요해요.', '우측 상단 메뉴에서 입력해 주세요.');
     openCfg(true);
     return;
   }
+  document.body.classList.add('driving');
   state = 'sending';
   navLaunched = false;
   $('navOpen').hidden = true;
