@@ -309,7 +309,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v170</div>
+    <div id="verBadge">v171</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2159,7 +2159,7 @@ function renderChips() {
     state.selectedIds = null; refreshSelection();
   });
   state.trips.forEach(t => {
-    const label = ((t.st || '') + ' ' + shortPlace(t.ba || t.b, 8)).trim();
+    const label = shortPlace(t.ba || t.b, 8) || '도착';
     const active = !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
     add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); });
   });
