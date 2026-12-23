@@ -68,20 +68,41 @@
   .brow button.ghost{background:var(--panel2);color:#334155}
   .brow a{color:var(--accent);font-size:12px;text-decoration:none;white-space:nowrap;flex:1}
 
-  /* ---------- 하단 패널 ---------- */
-  #panel{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));
-    background:#fff;border:1px solid #eceef1;border-radius:28px;
-    box-shadow:0 2px 12px rgba(0,0,0,.08);padding:10px 17px 10px;
-    touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-    max-height:calc(100dvh - 58px);display:flex;flex-direction:column;z-index:900;
-    transition:left .28s cubic-bezier(.32,.72,0,1),right .28s cubic-bezier(.32,.72,0,1),
-      bottom .28s cubic-bezier(.32,.72,0,1),border-radius .28s cubic-bezier(.32,.72,0,1),
-      padding .28s cubic-bezier(.32,.72,0,1),opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  /* ---------- 하단 패널: transform 기반 4단계 바텀시트 ---------- */
+  #panel{position:absolute;inset:0;z-index:900;pointer-events:none;
+    --sheet-ease:cubic-bezier(.32,.72,0,1);--sheet-dur:.32s;
+    transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  #panel.dragging,#panel.noAnim{transition:none!important}
+  #panel.dragging #sheetUpper,#panel.dragging #sheetFooter,#panel.dragging #panelBody,
+  #panel.noAnim #sheetUpper,#panel.noAnim #sheetFooter,#panel.noAnim #panelBody{transition:none!important}
+  /* 클리핑 창: 화면 상단 여유(그림자)부터 푸터 윗변까지. 안쪽 #sheetUpper가 translateY로 오르내린다 */
+  #panelBody{position:absolute;left:0;right:0;top:54px;bottom:200px;overflow:hidden;pointer-events:none;
+    transition:top var(--sheet-dur) var(--sheet-ease),bottom var(--sheet-dur) var(--sheet-ease)}
+  /* 카드 윗부분(핸들·요약·칩·상세): 높이는 fullH 기준 고정, transform:translateY만 바꿔 60fps로 이동 */
+  #sheetUpper{position:absolute;left:8px;right:8px;margin:0 auto;max-width:560px;top:0;height:600px;
+    box-sizing:border-box;background:#fff;
+    padding:10px 17px 0;border-radius:28px 28px 0 0;
+    box-shadow:inset 1px 0 0 #eceef1,inset -1px 0 0 #eceef1,inset 0 1px 0 #eceef1,0 2px 12px rgba(0,0,0,.08);
+    pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    will-change:transform;transform:translateY(0);
+    transition:transform var(--sheet-dur) var(--sheet-ease),left var(--sheet-dur) var(--sheet-ease),
+      right var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
+      border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
+  #panel.docked #sheetUpper{left:0;right:0;padding:8px 16px 0;border-radius:28px 28px 0 0;
+    box-shadow:inset 0 1px 0 #eceef1,0 -8px 28px rgba(15,23,42,.18)}
+  /* 카드 아랫부분(재생 바·버튼): 화면 하단 고정, 손가락을 따라 내려가지 않는다 */
+  #sheetFooter{position:absolute;left:8px;right:8px;margin:0 auto;max-width:560px;
+    bottom:calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;background:#fff;
+    padding:0 17px 10px;border-radius:0 0 28px 28px;
+    box-shadow:inset 1px 0 0 #eceef1,inset -1px 0 0 #eceef1,inset 0 -1px 0 #eceef1,0 4px 12px rgba(0,0,0,.07);
+    pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    transition:left var(--sheet-dur) var(--sheet-ease),right var(--sheet-dur) var(--sheet-ease),
+      bottom var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
+      border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
+  #panel.docked #sheetFooter{left:0;right:0;bottom:0;padding:0 16px calc(12px + env(safe-area-inset-bottom));
+    border-radius:0;box-shadow:none}
   #summary2{touch-action:none}
   #panel:not(.docked) .ytCh{touch-action:none}
-  #panel.docked{left:0;right:0;bottom:0;border-radius:26px 26px 0 0;border-left:0;border-right:0;border-bottom:0;
-    padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(15,23,42,.18)}
-  #panel.dragging{transition:none!important}
   #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1100;display:flex;gap:2px;padding:3px;
     background:rgba(255,255,255,.92);border:1px solid rgba(15,23,42,.08);border-radius:999px;
     box-shadow:0 2px 10px rgba(15,23,42,.18);
@@ -90,8 +111,6 @@
     padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
   .tab.active{color:#fff;background:var(--accent)}
   .tab .dot{font-size:11px;color:var(--accent2);line-height:1}
-  #panelBody{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:0;overscroll-behavior:contain;
-    max-width:560px;width:100%;margin:0 auto}
   .pane{padding:2px 0 2px}
 
   .row{display:flex;align-items:center;gap:8px;margin:6px 0}
@@ -216,10 +235,9 @@
     color:#475569;display:inline-flex;align-items:center;justify-content:center;transition:transform .25s ease}
   .summaryBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
   .pinCtl{border-top:1px solid rgba(15,23,42,.08);margin-top:4px;padding-top:2px}
-  .details2{padding:0 2px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;height:0;max-height:0;opacity:0;
-    transition:height .34s cubic-bezier(.32,.72,0,1),max-height .34s cubic-bezier(.32,.72,0,1),opacity .22s ease,padding .22s ease}
-  .details2.open{opacity:1;padding:2px 2px 4px}
-  .details2.dragging{transition:none!important}
+  .details2{padding:0 2px;overflow:hidden;overflow-x:hidden;-webkit-overflow-scrolling:touch;flex:0 0 auto;
+    height:0;max-height:none;overscroll-behavior:contain}
+  .details2.open{padding:2px 2px 4px}
   .metaRow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}
   .title2{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .time2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -253,7 +271,7 @@
     background:rgba(15,23,42,.12);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
     opacity:0;pointer-events:none;transition:opacity .4s ease}
   #loadOverlay.on{opacity:1;pointer-events:auto}
-  body:has(#loadOverlay.on) #panel,body:has(#loadOverlay.on) .topRight,body:has(#loadOverlay.on) .topLeft,
+  body:has(#loadOverlay.on) #panel,body:has(#loadOverlay.on) #panel *,body:has(#loadOverlay.on) .topRight,body:has(#loadOverlay.on) .topLeft,
   body:has(#loadOverlay.on) #banner{pointer-events:none!important}
   #loadOverlay.fast{transition-duration:.25s}
   .ldPill{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
@@ -370,7 +388,6 @@
 
   @media (max-height:560px){
     #routeRow2,.stats2,.route2{display:none}
-    #panel{max-height:62vh}
   }
 </style>
 </head>
@@ -396,7 +413,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 283</div>
+        <div class="topMenuVer">Version 284</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -513,123 +530,123 @@
   </div>
 
   <div id="panel">
-    <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate trOff" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-fixed trOn" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
     <div id="panelBody">
-      <!-- 평면모드 패널 -->
-      <div id="pane2d" class="pane">
-        <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
-          <span class="sumTxt"><span class="title2" id="tt2"></span><span class="time2" id="tm2"></span></span>
-        </button>
-        <div id="chips2d" hidden></div>
-        <div id="details2" class="details2">
-          <div class="route2" id="rt2"></div>
-          <div class="stats2" id="st2"></div>
-          <div id="tpmsBox" class="tpmsBox" hidden>
-            <div class="tpmsSide" id="fsdSide" hidden>
-              <div class="tpmsTitle">FSD</div>
-              <div class="fsdGaugeWrap">
-                <svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true">
-                  <path d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#e2e8f0" stroke-width="9" stroke-linecap="round"/>
-                  <path id="fsdArc" d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#2f6df6" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 245"/>
-                </svg>
-                <div class="fsdPct"><b id="fsdPctTxt">0%</b><span>풀 셀프 드라이빙</span><span class="fsdVer" id="fsdVerTxt"></span></div>
+      <div id="sheetUpper">
+        <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate trOff" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-fixed trOn" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
+          <div id="pane2d" class="pane">
+            <button id="summary2" class="summaryBtn" type="button" aria-expanded="false">
+              <span class="sumTxt"><span class="title2" id="tt2"></span><span class="time2" id="tm2"></span></span>
+            </button>
+            <div id="chips2d" hidden></div>
+            <div id="details2" class="details2">
+              <div class="route2" id="rt2"></div>
+              <div class="stats2" id="st2"></div>
+              <div id="tpmsBox" class="tpmsBox" hidden>
+                <div class="tpmsSide" id="fsdSide" hidden>
+                  <div class="tpmsTitle">FSD</div>
+                  <div class="fsdGaugeWrap">
+                    <svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true">
+                      <path d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#e2e8f0" stroke-width="9" stroke-linecap="round"/>
+                      <path id="fsdArc" d="M 23.2 96.8 A 52 52 0 1 1 96.8 96.8" fill="none" stroke="#2f6df6" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 245"/>
+                    </svg>
+                    <div class="fsdPct"><b id="fsdPctTxt">0%</b><span>풀 셀프 드라이빙</span><span class="fsdVer" id="fsdVerTxt"></span></div>
+                  </div>
+                  <div class="fsdKmTxt" id="fsdKmTxt"></div>
+                </div>
+                <div class="battSide" id="battSide" hidden>
+                  <div class="tpmsTitle">배터리</div>
+                  <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battChargeMark" id="battChargeMark" hidden></div><div class="battAmt battChargeAmt" id="battChargeAmt" hidden></div><div class="battArrow" id="battArrow"></div><div class="battAmt battUsedAmt" id="battUsedAmt" hidden></div></div>
+                  <div class="battTxt" id="battTxt"></div>
+                </div>
+                <div class="tpmsSide" id="tpmsSide">
+                  <div class="tpmsGrid">
+                    <div class="tpmsTitle">타이어 공기압</div>
+                    <div class="tpmsCol l"><span class="tpmsVal" id="tpFL">-</span><span class="tpmsVal" id="tpRL">-</span></div>
+                    <div class="tpmsCar"><img src="start2_top.webp?v=1" alt=""></div>
+                    <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
+                  </div>
+                </div>
               </div>
-              <div class="fsdKmTxt" id="fsdKmTxt"></div>
+              <div class="ytChapters" id="ytChapters2" hidden></div>
             </div>
-            <div class="battSide" id="battSide" hidden>
-              <div class="tpmsTitle">배터리</div>
-              <div class="battBar"><div class="battSegs" id="battSegs"></div><div class="battChargeMark" id="battChargeMark" hidden></div><div class="battAmt battChargeAmt" id="battChargeAmt" hidden></div><div class="battArrow" id="battArrow"></div><div class="battAmt battUsedAmt" id="battUsedAmt" hidden></div></div>
-              <div class="battTxt" id="battTxt"></div>
+          </div>
+          <div id="pane3d" class="pane" hidden>
+            <div class="row">
+              <button id="pb3" class="btn" type="button" aria-label="재생">▶</button>
+              <input id="rg3" type="range" min="0" max="1000" value="0" aria-label="입체모드 재생 위치">
+              <button id="rs3" class="btn ghost" type="button" title="처음부터">↺</button>
             </div>
-            <div class="tpmsSide" id="tpmsSide">
-              <div class="tpmsGrid">
-                <div class="tpmsTitle">타이어 공기압</div>
-                <div class="tpmsCol l"><span class="tpmsVal" id="tpFL">-</span><span class="tpmsVal" id="tpRL">-</span></div>
-                <div class="tpmsCar"><img src="start2_top.webp?v=1" alt=""></div>
-                <div class="tpmsCol r"><span class="tpmsVal" id="tpFR">-</span><span class="tpmsVal" id="tpRR">-</span></div>
+            <div class="row">
+              <span class="lbl">시간</span>
+              <div class="seg" id="dur3">
+                <button type="button" data-dur="6">6초</button>
+                <button type="button" data-dur="10">10초</button>
+                <button type="button" data-dur="15">15초</button>
+                <button type="button" data-dur="20">20초</button>
+                <button type="button" data-dur="30">30초</button>
+              </div>
+              <span class="clock" id="t3label" style="margin-left:auto;color:var(--muted);font-size:11px">0.0 / 10.0초</span>
+            </div>
+            <div id="setDrawer3" class="setDrawer" hidden>
+              <div class="zGrid">
+                <div class="zRow">
+                  <label for="za3">주행 줌<b id="zv3">-</b></label>
+                  <input id="za3" type="range" min="-30" max="60" step="1" value="0">
+                </div>
+                <div class="zRow">
+                  <label for="fa3">전체 경로 줌<b id="fv3">-</b></label>
+                  <input id="fa3" type="range" min="-15" max="15" step="1" value="0">
+                </div>
+              </div>
+              <div class="zRow">
+                <label for="cs3">차 크기<b id="cv3">100%</b></label>
+                <input id="cs3" type="range" min="50" max="160" step="5" value="100">
               </div>
             </div>
-          </div>
-          <div class="ytChapters" id="ytChapters2" hidden></div>
-        </div>
-        <div class="pinCtl">
-        <div class="ytProgRow" id="ytProgRow2">
-          <div class="ytTip" id="ytTip2">00:00 · 0.0km</div>
-          <div class="ytTrack">
-            <div class="ytFill" id="ytFill2"></div>
-            <span id="rgTicks"></span>
-            <div class="ytThumb" id="ytThumb2"></div>
-          </div>
-          <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
-        </div>
-        <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
-        <div class="ytCtrlRow">
-          <div class="ytLeft">
-            <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
-          </div>
-          <div class="ytCenter">
-            <button id="prevSeg2" class="ytSkipBtn" type="button" aria-label="이전 구간">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-            </button>
-            <button id="pb2" class="btn ytPlayBtn" type="button" aria-label="재생">
-              <svg width="29" height="29" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:-1px"><path d="M8 5v14l11-7z"/></svg>
-            </button>
-            <button id="nextSeg2" class="ytSkipBtn" type="button" aria-label="다음 구간">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
-            </button>
-          </div>
-          <div class="ytRight">
-            <button id="sp2" class="btn ghost" type="button">10초</button>
-          </div>
-        </div>
-        <div class="ytChapNow" id="ytChapNow2"></div>
-        <div id="exWrap2" hidden>
-          <progress id="exProg2" max="1" value="0"></progress>
-          <span id="exTxt2"></span>
-        </div>
-        </div>
-      </div>
-
-      <!-- 입체모드 패널 -->
-      <div id="pane3d" class="pane" hidden>
-        <div class="row">
-          <button id="pb3" class="btn" type="button" aria-label="재생">▶</button>
-          <input id="rg3" type="range" min="0" max="1000" value="0" aria-label="입체모드 재생 위치">
-          <button id="rs3" class="btn ghost" type="button" title="처음부터">↺</button>
-        </div>
-        <div class="row">
-          <span class="lbl">시간</span>
-          <div class="seg" id="dur3">
-            <button type="button" data-dur="6">6초</button>
-            <button type="button" data-dur="10">10초</button>
-            <button type="button" data-dur="15">15초</button>
-            <button type="button" data-dur="20">20초</button>
-            <button type="button" data-dur="30">30초</button>
-          </div>
-          <span class="clock" id="t3label" style="margin-left:auto;color:var(--muted);font-size:11px">0.0 / 10.0초</span>
-        </div>
-        <div id="setDrawer3" class="setDrawer" hidden>
-          <div class="zGrid">
-            <div class="zRow">
-              <label for="za3">주행 줌<b id="zv3">-</b></label>
-              <input id="za3" type="range" min="-30" max="60" step="1" value="0">
-            </div>
-            <div class="zRow">
-              <label for="fa3">전체 경로 줌<b id="fv3">-</b></label>
-              <input id="fa3" type="range" min="-15" max="15" step="1" value="0">
+            <div id="exWrap" hidden>
+              <progress id="exProg" max="1" value="0"></progress>
+              <span id="exTxt"></span>
             </div>
           </div>
-          <div class="zRow">
-            <label for="cs3">차 크기<b id="cv3">100%</b></label>
-            <input id="cs3" type="range" min="50" max="160" step="5" value="100">
-          </div>
-        </div>
-        <div id="exWrap" hidden>
-          <progress id="exProg" max="1" value="0"></progress>
-          <span id="exTxt"></span>
-        </div>
-      </div>
+    </div>
+    </div>
+    <div id="sheetFooter">
+            <div class="pinCtl">
+            <div class="ytProgRow" id="ytProgRow2">
+              <div class="ytTip" id="ytTip2">00:00 · 0.0km</div>
+              <div class="ytTrack">
+                <div class="ytFill" id="ytFill2"></div>
+                <span id="rgTicks"></span>
+                <div class="ytThumb" id="ytThumb2"></div>
+              </div>
+              <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+            </div>
+            <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
+            <div class="ytCtrlRow">
+              <div class="ytLeft">
+                <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
+              </div>
+              <div class="ytCenter">
+                <button id="prevSeg2" class="ytSkipBtn" type="button" aria-label="이전 구간">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button id="pb2" class="btn ytPlayBtn" type="button" aria-label="재생">
+                  <svg width="29" height="29" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:-1px"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button id="nextSeg2" class="ytSkipBtn" type="button" aria-label="다음 구간">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+                </button>
+              </div>
+              <div class="ytRight">
+                <button id="sp2" class="btn ghost" type="button">10초</button>
+              </div>
+            </div>
+            <div class="ytChapNow" id="ytChapNow2"></div>
+            <div id="exWrap2" hidden>
+              <progress id="exProg2" max="1" value="0"></progress>
+              <span id="exTxt2"></span>
+            </div>
     </div>
   </div>
 </div>
@@ -1023,8 +1040,10 @@ function followZoom2D() {
   return clampZoom2D(baseFollowZoom2D() + (Number(state.zoomAdj) || 0));
 }
 function panelReservePx() {
-  const p = document.getElementById('panel');
-  return p ? p.offsetHeight + 20 : 0;
+  const u = document.getElementById('sheetUpper'), f = document.getElementById('sheetFooter');
+  if (!u || !f) return 0;
+  const ub = u.getBoundingClientRect(), fb = f.getBoundingClientRect();
+  return Math.max(0, Math.round(fb.bottom - ub.top)) + 20;
 }
 function fitZoom2D(bounds) {
   const base = state.map.getBoundsZoom(bounds, false, L.point(100, 170 + panelReservePx()));
@@ -1626,6 +1645,7 @@ function syncYtTimesRow() {
 }
 if ($('ytTime2')) new MutationObserver(syncYtTimesRow).observe($('ytTime2'), { childList: true, characterData: true, subtree: true });
 function renderYtChapters2() {
+  if (window.__invalidateSheet) window.__invalidateSheet();
   const box = $('ytChapters2');
   if (!box) return;
   const segs = state.segs2 || [];
@@ -2291,6 +2311,7 @@ function chargeDelta(prev, next) {
   return Math.round(d) >= 2 ? d : 0;
 }
 function renderChips() {
+  if (window.__invalidateSheet) window.__invalidateSheet();
   const box = $('chips2d');
   box.innerHTML = '';
   if (state.trips.length <= 1) { box.hidden = true; return; }
@@ -2930,6 +2951,7 @@ function animatePanelBody(mode) {
     el.style.transition = 'transform .18s ease, opacity .18s ease';
     el.style.transform = 'translateX(0)';
     el.style.opacity = '1';
+    setTimeout(() => { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; }, 240);
   });
 }
 function initUiToggle() {
@@ -3328,8 +3350,10 @@ function bindUI() {
     if (state.mode === '2d' && state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
     if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
   };
-  const d2 = $('details2'), panelEl = $('panel'), setD2 = $('setDrawer2');
-  // 0: 접힘(플로팅 카드), 1: 중간(상세+챕터까지만), 2: 전체(슬라이더·3D 옵션까지)
+  const d2 = $('details2'), panelEl = $('panel'), clipEl = $('panelBody'), upperEl = $('sheetUpper'), footerEl = $('sheetFooter'), tr2El = $('tr2');
+  // 4단계 바텀시트
+  //  0: 접힘(플로팅 카드)  1: statH(FSD·배터리·공기압까지)  2: midH(챕터까지)  3: fullH(전체 도킹, 상단 탭 아래 10px)
+  //  #details2 높이는 fullH로 고정해 두고 #sheetUpper 전체를 transform:translateY로만 움직인다(합성 전용 60fps).
   let sheetStage = 0, d2Open = false;
   let sheetHistPushed = false, ignoringPop = false;
   const syncSheetHistory = (nextStage, fromPop) => {
@@ -3353,61 +3377,88 @@ function bindUI() {
       setSheetStage(0, { fromPop: true });
     }
   });
-  const applyPanelMorph = ratio => {
-    if (!panelEl) return;
-    const inv = Math.max(0, Math.min(1, 1 - ratio));
-    panelEl.style.left = (8 * inv).toFixed(1) + 'px';
-    panelEl.style.right = (8 * inv).toFixed(1) + 'px';
-    panelEl.style.borderRadius = `28px 28px ${(28 * inv).toFixed(1)}px ${(28 * inv).toFixed(1)}px`;
-    panelEl.style.bottom = `calc(${(8 * inv).toFixed(1)}px + env(safe-area-inset-bottom))`;
-    // 패널이 상단 버튼 가까이 올라가면 추적 아이콘(#tr2)과 버전 배지를 부드럽게 숨겨 겹침 방지
-    if ($('tr2')) $('tr2').classList.toggle('avoidTop', ratio > 0.72);
+  const SHEET_SHADOW_PAD = 44;
+  // ---- 시트 치수(캐시): 리사이즈·데이터·칩·챕터 변경 때만 재측정 ----
+  let sheetM = null, sheetSafeB = null;
+  const invalidateSheetMetrics = () => { sheetM = null; };
+  window.__invalidateSheet = invalidateSheetMetrics;
+  const measureSafeB = () => {
+    if (sheetSafeB != null) return sheetSafeB;
+    const p = document.createElement('div');
+    p.style.cssText = 'position:fixed;left:-10px;top:0;visibility:hidden;pointer-events:none;height:0;padding-bottom:env(safe-area-inset-bottom)';
+    document.body.appendChild(p);
+    sheetSafeB = p.getBoundingClientRect().height || 0;
+    p.remove();
+    return sheetSafeB;
   };
-  const clearPanelMorph = () => {
-    if (!panelEl) return;
-    panelEl.style.left = '';
-    panelEl.style.right = '';
-    panelEl.style.borderRadius = '';
-    panelEl.style.bottom = '';
-    if ($('tr2')) $('tr2').classList.remove('avoidTop');
-  };
-  const measureSheetStops = () => {
-    if (!d2) return { midH: 0, fullH: 0, maxPanelH: 0 };
-    const prevH = d2.style.height, prevMax = d2.style.maxHeight, prevTr = d2.style.transition;
-    const prevSetH = setD2 ? setD2.hidden : false;
-    d2.style.transition = 'none';
-    d2.style.height = 'auto';
-    d2.style.maxHeight = 'none';
-    // 현재 패널의 기본 크롬 높이(핸들·재생바·요약줄) 계산
-    const curPanelH = panelEl ? panelEl.getBoundingClientRect().height : 160;
-    const curDetH = d2.getBoundingClientRect().height || 0;
-    const baseChromeH = Math.max(100, curPanelH - curDetH);
-    // 최대 확장 상한: 상단 2D/3D 탭 버튼 하단 + 10px
+  const measureSheetMetrics = () => {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
     const tabsEl = $('tabsRow');
-    const tabsBottom = tabsEl ? tabsEl.getBoundingClientRect().bottom : 52;
-    const maxPanelH = Math.max(200, Math.round(window.innerHeight - (tabsBottom + 10)));
-    const fullH = Math.max(100, maxPanelH - baseChromeH - 6);
-    // midH: 슬라이더(#setDrawer2)를 뺀 챕터까지의 자연 높이 (최대 fullH의 65% 이하로 깔끔히 제한)
-    if (setD2) setD2.hidden = true;
-    const midNatural = Math.max(60, d2.scrollHeight);
-    let midH = Math.min(Math.round(fullH * 0.72), midNatural);
-    // 복수 경로에서는 중간 단계를 전체 칩 기준으로 고정 (칩 전환 시 높이 변동 방지)
+    const tabsBottom = tabsEl ? tabsEl.getBoundingClientRect().bottom : 44;
+    const sheetTop = Math.round(tabsBottom + 10);
+    const maxPanelH = Math.max(200, Math.round(vh - sheetTop));
+    const safeB = measureSafeB();
+    const dockedNow = panelEl.classList.contains('docked');
+    const topChromeNow = d2.getBoundingClientRect().top - upperEl.getBoundingClientRect().top;
+    const footerNow = footerEl.offsetHeight;
+    const padTopDiff = -2;              // 도킹 8px - 플로팅 10px
+    const padBotDiff = (12 + safeB) - 10; // 도킹(12+safe) - 플로팅 10
+    const topChromeD = dockedNow ? topChromeNow : topChromeNow + padTopDiff;
+    const topChromeF = dockedNow ? topChromeNow - padTopDiff : topChromeNow;
+    const footerD = dockedNow ? footerNow : footerNow + padBotDiff;
+    const footerF = dockedNow ? footerNow - padBotDiff : footerNow;
+    const fullH = Math.max(80, maxPanelH - topChromeD - footerD);
+    // 클리핑 창(top)은 그림자 여유 44px만큼 위에서 시작하므로 translateY 기준도 그만큼 더한다
+    const baseF = SHEET_SHADOW_PAD + maxPanelH - (8 + safeB) - topChromeF - footerF; // 플로팅 모드: translateY = baseF - T
+    // 상세 내용의 자연 높이 (이때만 height=0으로 내려 scrollHeight를 읽는다)
+    const prevH = d2.style.height, prevMax = d2.style.maxHeight, prevTr = d2.style.transition, prevOv = d2.style.overflowY;
+    const hadOpen = d2.classList.contains('open');
+    d2.classList.add('open');
+    d2.style.transition = 'none';
+    d2.style.overflowY = 'hidden';
+    d2.style.height = '0px';
+    d2.style.maxHeight = '0px';
+    const chapEl = $('ytChapters2');
+    const prevChapHidden = chapEl ? chapEl.hidden : true;
+    const midNatural = Math.max(0, d2.scrollHeight);       // 챕터까지 포함한 자연 높이
+    if (chapEl) chapEl.hidden = true;
+    const statNatural = Math.max(0, d2.scrollHeight);      // FSD·배터리·공기압까지
+    if (chapEl) chapEl.hidden = prevChapHidden;
+    d2.style.height = prevH;
+    d2.style.maxHeight = prevMax;
+    d2.style.transition = prevTr;
+    d2.style.overflowY = prevOv;
+    if (!hadOpen) d2.classList.remove('open');
+    let midH = Math.min(Math.round(fullH * 0.72), Math.max(60, midNatural));
+    // 복수 경로에서는 중간 단계 높이를 전체 칩 기준으로 고정 (칩 전환 시 높이 변동 방지)
     if (state.trips && state.trips.length > 1) {
       const key = state.trips.length + '|' + (state.title || '');
       const prev = (window.__midCache && window.__midCache.key === key) ? window.__midCache.h : 0;
       midH = Math.max(midH, prev);
       window.__midCache = { key, h: midH };
     }
-    if (setD2) setD2.hidden = prevSetH;
-    const chapEl = $('ytChapters2');
-    const prevChap = chapEl ? chapEl.hidden : false;
-    if (chapEl) chapEl.hidden = true;
-    const statH = Math.min(midH, Math.max(60, d2.scrollHeight));
-    if (chapEl) chapEl.hidden = prevChap;
-    d2.style.height = prevH;
-    d2.style.maxHeight = prevMax;
-    d2.style.transition = prevTr;
-    return { statH, midH, fullH, maxPanelH };
+    const statH = Math.min(midH, Math.max(60, statNatural));
+    sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural };
+    return sheetM;
+  };
+  const getSheetMetrics = () => sheetM || measureSheetMetrics();
+  // 모드(플로팅/도킹)에 맞춘 고정 레이아웃: 클리핑 창 위치·윗부분 높이·상세 높이(fullH 고정)
+  const applySheetChrome = (m, docked) => {
+    const footerH = docked ? m.footerD : m.footerF;
+    const fbottom = docked ? 0 : 8 + m.safeB;
+    clipEl.style.top = Math.max(0, m.sheetTop - SHEET_SHADOW_PAD) + 'px';
+    clipEl.style.bottom = Math.round(fbottom + footerH) + 'px';
+    upperEl.style.height = Math.round((docked ? m.topChromeD : m.topChromeF) + m.fullH) + 'px';
+    d2.style.height = Math.round(m.fullH) + 'px';
+    d2.style.maxHeight = 'none';
+  };
+  // 목표 상세 높이 T → #sheetUpper를 translateY(dy)로 이동 (합성 전용)
+  const sheetDyOf = (m, T, docked) => SHEET_SHADOW_PAD + (docked ? (m.fullH - T) : (m.baseF - SHEET_SHADOW_PAD - T));
+  const applySheetTarget = (m, T, docked) => {
+    const dy = sheetDyOf(m, T, docked);
+    upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
+    const ratio = m.fullH > 0 ? Math.max(0, Math.min(1, T / m.fullH)) : 0;
+    if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
@@ -3415,104 +3466,90 @@ function bindUI() {
     syncSheetHistory(nextStage, !!(opts && opts.fromPop));
     sheetStage = nextStage;
     d2Open = sheetStage > 0;
+    const docked = sheetStage === 3;
+    panelEl.classList.remove('dragging');
+    panelEl.style.transform = '';
+    panelEl.style.opacity = '';
     d2.classList.remove('dragging');
-    const { statH, midH, fullH, maxPanelH } = measureSheetStops();
-    if (panelEl) {
-      panelEl.classList.remove('dragging');
-      clearPanelMorph();
-      // 좌우·하단 화면 끝 밀착(docked)은 최상단(2D/3D 탭 아래 10px, stage===2)일 때만
-      panelEl.classList.toggle('docked', sheetStage === 3);
-      panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
-      if ($('tr2')) $('tr2').classList.toggle('avoidTop', sheetStage === 3);
-    }
+    panelEl.classList.toggle('docked', docked);
     const exp = d2Open ? 'true' : 'false';
     if ($('summary2')) $('summary2').setAttribute('aria-expanded', exp);
     if ($('sheetHandle')) $('sheetHandle').setAttribute('aria-expanded', exp);
-    if (sheetStage === 0) {
-      d2.classList.remove('open');
-      d2.style.height = '0px';
-      d2.style.maxHeight = '0px';
-      d2.style.opacity = '0';
-      if (setD2) setD2.hidden = true;
-    } else {
-      const targetH = [0, statH, midH, fullH][sheetStage];
-      if (setD2) setD2.hidden = (sheetStage < 3 || state.mode !== '3d');
-      d2.classList.add('open');
-      if (panelEl && sheetStage < 3) {
-        // 중간 단계에서도 전체 확장 비율에 맞춰 살짝 부드럽게 보간
-        const ratio = fullH > 0 ? Math.min(1, targetH / fullH) : 0;
-        applyPanelMorph(ratio);
-      }
-      requestAnimationFrame(() => {
-        d2.style.height = targetH + 'px';
-        d2.style.maxHeight = targetH + 'px';
-        d2.style.opacity = '1';
-      });
-    }
+    const instant = !!(opts && opts.instant);
+    if (instant) panelEl.classList.add('noAnim');
+    const m = getSheetMetrics();
+    applySheetChrome(m, docked);
+    d2.classList.toggle('open', d2Open);
+    d2.style.overflowY = docked ? 'auto' : 'hidden';
+    if (!docked) d2.scrollTop = 0;
+    applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
+    if (instant) requestAnimationFrame(() => panelEl.classList.remove('noAnim'));
     if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
   };
   const setDetails2Open = open => setSheetStage(open ? 1 : 0);
   window.__syncSheetHeight = () => {
-    if (!d2 || sheetStage === 0 || d2.classList.contains('dragging')) return;
-    const { statH, midH, fullH } = measureSheetStops();
-    // 복수 경로 중간 단계에서는 칩을 바꿔도 현재 높이 유지
-    if (sheetStage < 3 && state.trips && state.trips.length > 1) return;
-    const targetH = [0, statH, midH, fullH][sheetStage];
-    requestAnimationFrame(() => {
-      d2.style.height = targetH + 'px';
-      d2.style.maxHeight = targetH + 'px';
-    });
+    invalidateSheetMetrics();
+    if (!d2 || panelEl.classList.contains('dragging')) return;
+    // 복수 경로 중간 단계(stage 1~2)에서는 칩을 바꿔도 현재 높이 유지
+    if (sheetStage > 0 && sheetStage < 3 && state.trips && state.trips.length > 1) return;
+    const m = getSheetMetrics();
+    const docked = sheetStage === 3;
+    applySheetChrome(m, docked);
+    applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
   };
+  window.__syncSheetNow = () => {
+    invalidateSheetMetrics();
+    if (!d2) return;
+    const m = getSheetMetrics();
+    const docked = sheetStage === 3;
+    applySheetChrome(m, docked);
+    applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
+  };
+  setSheetStage(0, { instant: true });
   $('summary2').addEventListener('click', () => setSheetStage(sheetStage === 0 ? 1 : 0));
   const sh = $('sheetHandle');
   if (sh && d2) {
-    let startY = 0, startH = 0, statH = 100, midH = 140, fullH = 420, maxPanelH = 600;
-    let tracking = false, pid = null, lastDy = 0, lastY = 0, lastTs = 0, velY = 0, rafId = 0;
+    let startY = 0, tracking = false, pid = null, lastDy = 0, lastY = 0, lastTs = 0, velY = 0, rafId = 0;
+    let dragM = null, startT = 0, dragDocked = false, dragFromBg = false;
     const renderDragFrame = () => {
       rafId = 0;
-      if (!tracking) return;
+      if (!tracking || !dragM) return;
       // 접힌 상태에서 핸들을 아래로 더 당기면 패널이 손가락을 따라 내려가며 숨김 예고
       if (sheetStage === 0 && lastDy > 0) {
-        d2.style.height = '0px';
-        d2.style.maxHeight = '0px';
-        d2.style.opacity = '0';
-        d2.classList.remove('open');
-        if (panelEl) {
-          const pull = Math.min(90, lastDy);
-          panelEl.style.transform = `translateY(${pull.toFixed(1)}px)`;
-          panelEl.style.opacity = String(Math.max(0.25, 1 - pull / 110).toFixed(3));
-        }
+        const pull = Math.min(90, lastDy);
+        panelEl.style.transform = `translateY(${pull.toFixed(1)}px)`;
+        panelEl.style.opacity = String(Math.max(0.25, 1 - pull / 110).toFixed(3));
         return;
       }
-      if (panelEl) { panelEl.style.transform = ''; panelEl.style.opacity = ''; }
-      const rawH = startH - lastDy;
-      const h = rawH > fullH ? fullH + (rawH - fullH) * 0.35
-        : rawH < 0 ? rawH * 0.35 : rawH;
-      const morphRatio = fullH > 0 ? Math.max(0, Math.min(1, h / fullH)) : 0;
-      const opRatio = Math.min(1, Math.max(0, h) / 40);
-      d2.style.height = Math.max(0, h).toFixed(1) + 'px';
-      d2.style.maxHeight = Math.max(0, h).toFixed(1) + 'px';
-      d2.style.opacity = String(Math.max(0, opRatio).toFixed(3));
-      d2.classList.toggle('open', h > 8);
-      applyPanelMorph(morphRatio);
+      panelEl.style.transform = '';
+      panelEl.style.opacity = '';
+      let T = startT - lastDy;
+      if (T > dragM.fullH) T = dragM.fullH + (T - dragM.fullH) * 0.35;
+      else if (T < 0) T = T * 0.35;
+      const clampedT = Math.max(0, Math.min(dragM.fullH, T));
+      const dy = Math.max(0, sheetDyOf(dragM, clampedT, dragDocked));
+      upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
+      const ratio = dragM.fullH > 0 ? Math.max(0, Math.min(1, clampedT / dragM.fullH)) : 0;
+      if (tr2El) tr2El.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
     };
-    sh.addEventListener('pointerdown', e => {
-      tracking = true; pid = e.pointerId; startY = e.clientY; lastY = e.clientY; lastDy = 0;
-      lastTs = performance.now(); velY = 0;
-      const stops = measureSheetStops();
-      statH = stops.statH; midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
-      startH = sheetStage === 0 ? 0 : d2.getBoundingClientRect().height;
-      if (setD2) setD2.hidden = false;
+    const beginDrag = (y, fromBg) => {
+      tracking = true;
+      dragFromBg = !!fromBg;
+      dragM = getSheetMetrics();
+      dragDocked = panelEl.classList.contains('docked');
+      startT = [0, dragM.statH, dragM.midH, dragM.fullH][sheetStage];
+      startY = y; lastY = y; lastDy = 0; lastTs = performance.now(); velY = 0;
       sh.classList.add('active');
       d2.classList.add('dragging');
-      if (panelEl) {
-        panelEl.classList.add('dragging');
-        panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
-      }
+      panelEl.classList.add('dragging');
+    };
+    sh.addEventListener('pointerdown', e => {
+      pid = e.pointerId;
+      beginDrag(e.clientY, false);
       try { sh.setPointerCapture(pid); } catch { /* noop */ }
     });
     sh.addEventListener('pointermove', e => {
-      if (!tracking || (pid !== null && e.pointerId !== pid)) return;
+      if (!tracking || dragFromBg || (pid !== null && e.pointerId !== pid)) return;
       const now = performance.now();
       const dt = Math.max(1, now - lastTs);
       velY = velY * 0.6 + ((e.clientY - lastY) / dt) * 0.4; // px/ms 평활
@@ -3521,34 +3558,35 @@ function bindUI() {
       if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
     });
     const finishDrag = e => {
-      if (!tracking || (pid !== null && e.pointerId !== pid)) return;
+      if (!tracking) return;
+      if (!dragFromBg && pid !== null && e.pointerId != null && e.pointerId !== pid) return;
       tracking = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       sh.classList.remove('active');
-      const dy = e.clientY - startY;
-      pid = null;
-      if (panelEl) {
-        panelEl.classList.remove('dragging');
-        panelEl.style.transform = '';
-        panelEl.style.opacity = '';
-      }
+      const dy = (e.clientY != null ? e.clientY : lastY) - startY;
+      const fromBg = dragFromBg;
+      pid = null; dragFromBg = false;
+      panelEl.classList.remove('dragging');
+      d2.classList.remove('dragging');
+      panelEl.style.transform = '';
+      panelEl.style.opacity = '';
       // 접힌 상태에서 아래로 충분히(38px+) 당기면 모든 패널·버튼 숨김
       if (sheetStage === 0 && dy > 38) {
-        clearPanelMorph();
-        d2.classList.remove('dragging');
         clearAutoHide2D();
         document.body.classList.add('uiHidden');
         return;
       }
-      if (Math.abs(dy) < 8) {
+      // 핸들 탭(|dy| < 8)만 다음 단계로 순환. 배경 스와이프(fromBg)는 절대 탭으로 오인하지 않는다
+      if (!fromBg && Math.abs(dy) < 8) {
         setSheetStage((sheetStage + 1) % 4);
       } else {
-        const curH = Math.max(0, Math.min(fullH, startH - dy));
+        const m = dragM || getSheetMetrics();
+        const curT = Math.max(0, Math.min(m.fullH, startT - dy));
         // 현재 위치 + 손가락 속도(가볍게 튕긴 방향) 기준 자연스러운 스냅
-        const projH = Math.max(0, Math.min(fullH, curH - velY * 120));
-        const stopsArr = [0, statH, midH, fullH];
+        const projT = Math.max(0, Math.min(m.fullH, curT - velY * 120));
+        const stopsArr = [0, m.statH, m.midH, m.fullH];
         let next = 0;
-        for (let i = 1; i < 4; i++) if (Math.abs(projH - stopsArr[i]) < Math.abs(projH - stopsArr[next])) next = i;
+        for (let i = 1; i < 4; i++) if (Math.abs(projT - stopsArr[i]) < Math.abs(projT - stopsArr[next])) next = i;
         // 살짝만 움직였어도 원래 단계로 도로 붙지 않게 한 단계 이동
         if (dy > 24 && next >= sheetStage && sheetStage > 0) next = sheetStage - 1;
         if (dy < -24 && next <= sheetStage && sheetStage < 3) next = sheetStage + 1;
@@ -3566,9 +3604,8 @@ function bindUI() {
     // 모바일 Chrome에서 touch-action:pan-y가 pointermove를 취소(pointercancel)하므로 touchstart/touchmove({passive:false})로 처리
     if (panelEl) {
       let bgActive = false, bgStartY = 0, bgStartX = 0, bgEngaged = false, bgTid = null;
-      const bodyEl = $('panelBody');
       const isInteractive = el => !!(el && el.closest && el.closest('input,a,select,textarea,#sheetHandle,.ytProgRow'));
-      const isScrolled = () => (d2 && d2.scrollTop > 2) || (bodyEl && bodyEl.scrollTop > 2);
+      const isScrolled = () => (d2 && d2.scrollTop > 2) || (clipEl && clipEl.scrollTop > 2);
       const getTouch = (list, id) => {
         for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
         return null;
@@ -3581,26 +3618,19 @@ function bindUI() {
       };
       const moveBg = (x, y, cancelableEvent) => {
         if (!bgActive) return;
-        const dy = y - bgStartY;
         const dx = x - bgStartX;
         if (!bgEngaged) {
-          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { bgActive = false; return; }
+          const dy0 = y - bgStartY;
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy0)) { bgActive = false; return; }
           // 아래로 쓸면 내리고, 위로 쓸면 올린다. 단 목록이 스크롤된 상태의 아래 쓸기와
           // 최대 펼침에서의 위 쓸기는 내부 스크롤로 양보한다
-          if (dy > 6 && isScrolled()) { bgActive = false; return; }
-          if (dy < -6 && sheetStage === 3) { bgActive = false; return; }
-          if (Math.abs(dy) <= 6) return;
+          if (dy0 > 6 && isScrolled()) { bgActive = false; return; }
+          if (dy0 < -6 && sheetStage === 3) { bgActive = false; return; }
+          if (Math.abs(dy0) <= 6) return;
           bgEngaged = true;
-          tracking = true; pid = null; startY = y; lastY = y; lastDy = 0;
-          lastTs = performance.now(); velY = 0;
-          const stops = measureSheetStops();
-          statH = stops.statH; midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
-          startH = sheetStage === 0 ? 0 : d2.getBoundingClientRect().height;
-          if (setD2) setD2.hidden = false;
-          sh.classList.add('active');
-          d2.classList.add('dragging');
-          panelEl.classList.add('dragging');
-          panelEl.style.maxHeight = maxPanelH > 0 ? maxPanelH + 'px' : '';
+          // 기준점을 엥게이지 지점으로 다시 잡아 lastDy와 finishDrag의 dy가 1px도 어긋나지 않게 한다
+          bgStartY = y;
+          beginDrag(y, true);
         }
         if (bgEngaged && tracking) {
           if (cancelableEvent && cancelableEvent.cancelable) cancelableEvent.preventDefault();
@@ -3608,16 +3638,16 @@ function bindUI() {
           const dt = Math.max(1, now - lastTs);
           velY = velY * 0.6 + ((y - lastY) / dt) * 0.4;
           lastY = y; lastTs = now;
-          lastDy = dy;
+          lastDy = y - bgStartY; // finishDrag의 (endY - startY)와 같은 기준
           if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
         }
       };
       const endBg = y => {
         if (!bgActive) return;
         bgActive = false;
-        if (bgEngaged) panelEl.dataset.suppressClick = String(Date.now());
         if (bgEngaged) {
           bgEngaged = false;
+          panelEl.dataset.suppressClick = String(Date.now());
           finishDrag({ pointerId: null, clientY: y });
         }
       };
@@ -3778,6 +3808,8 @@ function bindUI() {
   window.addEventListener('resize', () => {
     if (state.mode === '2d') setTimeout(() => { try { state.map && state.map.invalidateSize(); } catch { /* noop */ } }, 80);
     if (state.frameReady) postTo3D({ type: 'tepilot:resize' });
+    clearTimeout(window.__sheetResizeT);
+    window.__sheetResizeT = setTimeout(() => { if (window.__syncSheetNow) window.__syncSheetNow(); }, 60);
   });
 }
 
