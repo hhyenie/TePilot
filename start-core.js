@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '035';
+const VERSION = '036';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -279,8 +279,11 @@ async function showScene(index, dir) {
 }
 
 async function switchScene(dir) {
-  if (state !== 'idle' || SCENES.length < 2) return;
+  if ((state !== 'idle' && state !== 'done') || SCENES.length < 2) return;
   state = 'switching';
+  document.body.classList.remove('driving');
+  $('navOpen').hidden = true;
+  setStatus('', '', '');
   const next = (sceneIndex + dir + SCENES.length) % SCENES.length;
   try {
     await showScene(next, dir);
@@ -473,7 +476,8 @@ goBtn.addEventListener('pointerup', (ev) => {
   const dx = ev.clientX - press.x;
   const dy = ev.clientY - press.y;
   press = null;
-  if (state !== 'idle') return;
+  /* 정지 상태, 또는 door 마지막 정지화면(done)에서는 스와이프로 장면 전환 */
+  if (state !== 'idle' && !(state === 'done' && SCENES[sceneIndex].id === 'door')) return;
   if (!$('cfg').hidden) return;
   if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
     suppressClickUntil = Date.now() + 400;
