@@ -185,6 +185,11 @@
   .chip{flex:0 0 auto;border:0;border-radius:12px;padding:6px 13px;font-size:12.5px;font-weight:700;scroll-snap-align:center;height:34px;min-height:34px;box-sizing:border-box;
     background:var(--panel2);color:#334155;white-space:nowrap}
   .chip.on{background:var(--accent);color:#fff}
+  .chip.charge{background:#dbeafe;color:#1d4ed8}
+  .chip.charge.on{background:var(--accent);color:#fff}
+  .charge-ic{background:transparent;border:0}
+  .chargeMark{width:22px;height:22px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+  .tpmsBox.chargeOnly .battSide{flex:1 1 0}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
   /* 패널 상단 바텀시트 드래그 핸들 */
@@ -379,7 +384,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 253</div>
+        <div class="topMenuVer">Version 254</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -634,7 +639,7 @@ const FIT_MIN = -1.5, FIT_MAX = 1.5;
 const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44;
 
 const state = {
-  trips: [], selectedIds: null, title: '', api: '', k: '',
+  trips: [], selectedIds: null, chargeSel: null, title: '', api: '', k: '',
   map: null, layers: [], car: null, segs2: null, totalKm2: 0,
   p: 0, playing: false, dur: 10, lastTs: 0, raf2: 0, track: true, zooming: false,
   mode: '2d', frame: null, frameReady: false, frameTimer: 0, send3DTs: 0,
@@ -799,7 +804,7 @@ function buildSampleTrips() {
   const defs = [
     { a: '서울', aa: '집', b: '안성', ba: '안성', from: 0, to: 5, dt: '2026-12-20', st: '08:10', et: '08:52', d: 42, sb: 82, eb: 74, fk: 0.92 },
     { a: '안성', aa: '안성', b: '금산', ba: '금산', from: 5, to: 11, dt: '2026-12-20', st: '09:05', et: '10:15', d: 70, sb: 74, eb: 59, fk: 0.78 },
-    { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 59, eb: 47, fk: 0.64 }
+    { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 80, eb: 47, fk: 0.64 }
   ];
   // 샘플 FSD 정보: 구간별 fsdKm·누적 사용률(fr)·raw 누적값까지 실제 응답과 같은 형태로 기록
   let cumKm = 2351, cumFsd = 1827;
@@ -952,6 +957,7 @@ async function loadData() {
 function applyData(trips, title) {
   state.trips = trips;
   state.selectedIds = null;
+  state.chargeSel = null;
   state.title = title || '';
   build2DLayers();
   build2DTimeline();
@@ -1241,11 +1247,23 @@ function build2DLayers() {
   state.layers = [];
   if (state.car) { map.removeLayer(state.car); state.car = null; }
   const sel = selectedTrips();
-  sel.forEach(t => {
+  sel.forEach((t, idx) => {
     const full = L.polyline(t.points, { color: '#60a5fa', weight: 4.5, opacity: 0.7, interactive: false }).addTo(map);
     const driven = L.polyline([], { color: '#1d4ed8', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
-    const start = L.circleMarker(t.points[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(map);
-    const end = L.circleMarker(t.points[t.points.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map);
+    const chargeBefore = idx > 0 && chargeDelta(sel[idx - 1], t) > 0;
+    const chargeAfter = idx < sel.length - 1 && chargeDelta(t, sel[idx + 1]) > 0;
+    const start = chargeBefore ? null
+      : L.circleMarker(t.points[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(map);
+    const end = chargeAfter
+      ? L.marker(t.points[t.points.length - 1], {
+          icon: L.divIcon({
+            className: 'charge-ic',
+            html: '<div class="chargeMark"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>',
+            iconSize: [22, 22], iconAnchor: [11, 11]
+          }),
+          interactive: false, keyboard: false, zIndexOffset: 400
+        }).addTo(map)
+      : L.circleMarker(t.points[t.points.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map);
     state.layers.push({ trip: t, full, driven, start, end });
   });
   addStopLabels2D(map, sel);
@@ -1613,6 +1631,7 @@ function renderYtChapters2() {
       ? Math.max(0, Math.min(100, Math.round(t.fsdKm / t.displayKm * 100))) : null;
     btn.innerHTML = `<span class="chIdx"></span><span class="chName">${escHtml2(label)}${sub ? `<small>${escHtml2(sub)}</small>` : ''}</span><span class="chMeta">${escHtml2(fmtKm(t.displayKm) + 'km')}${fsdPct != null ? `<small>FSD ${fsdPct}%</small>` : ''}</span>`;
     btn.addEventListener('click', () => {
+      if (state.chargeSel != null) { state.chargeSel = null; renderChips(); }
       if (state.mode === '3d') {
         state.p = seg.from;
         state.pendingScrub3 = { ratio: seg.from, until: performance.now() + 900 };
@@ -1991,8 +2010,13 @@ function ex2DrawRoute(snap, frame) {
       stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#1d4ed8', 6 * s, 0.95);
     }
   });
-  snap.trips.forEach(t => {
-    [[t.points[0], '#16a34a'], [t.points[t.points.length - 1], '#dc2626']].forEach(([ll, color]) => {
+  snap.trips.forEach((t, idx) => {
+    const chargeBefore = idx > 0 && chargeDelta(snap.trips[idx - 1], t) > 0;
+    const chargeAfter = idx < snap.trips.length - 1 && chargeDelta(t, snap.trips[idx + 1]) > 0;
+    const marks = [];
+    if (!chargeBefore) marks.push([t.points[0], '#16a34a']);
+    if (!chargeAfter) marks.push([t.points[t.points.length - 1], '#dc2626']);
+    marks.forEach(([ll, color]) => {
       const q = ex2.map.latLngToContainerPoint(ll);
       ctx.save();
       ctx.beginPath(); ctx.arc(q.x, q.y, 6 * s, 0, Math.PI * 2);
@@ -2000,6 +2024,21 @@ function ex2DrawRoute(snap, frame) {
       ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.restore();
     });
+    if (chargeAfter) {
+      const q = ex2.map.latLngToContainerPoint(t.points[t.points.length - 1]);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 11 * s, 0, Math.PI * 2);
+      ctx.fillStyle = '#2563eb'; ctx.fill();
+      ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath();
+      const bolt = [[1, -10], [-7, 2], [-1, 2], [-2, 10], [7, -2], [1, -2]];
+      bolt.forEach(([bx, by], bi) => {
+        const px = q.x + bx * 0.9 * s, py = q.y + by * 0.9 * s;
+        if (bi === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.restore();
+    }
   });
 }
 async function ex2DrawFrame(snap, frame) {
@@ -2230,25 +2269,60 @@ async function exportViewer2D() {
 }
 
 /* ================= 평면모드 UI ================= */
+// 운행 사이 충전 판정: 다음 시작 잔량이 이전 종료보다 2% 이상 높으면 순증가분 반환
+function chargeDelta(prev, next) {
+  if (!prev || !next || prev.eb == null || next.sb == null || prev.eb === '' || next.sb === '') return 0;
+  const a = Number(prev.eb), b = Number(next.sb);
+  if (!isFinite(a) || !isFinite(b)) return 0;
+  const d = b - a;
+  return Math.round(d) >= 2 ? d : 0;
+}
+function selectCharge(i) {
+  state.chargeSel = i;
+  state.selectedIds = null;
+  refreshSelection();
+  const seg = (state.segs2 || [])[i + 1];
+  if (!seg) return;
+  state.p = seg.from;
+  $('rg2').value = String(Math.round(seg.from * 1000));
+  const ytR = $('ytProgRow2');
+  if (ytR) ytR.style.setProperty('--yt-pct', (seg.from * 100).toFixed(2) + '%');
+  if (state.mode === '3d') {
+    state.pendingScrub3 = { ratio: seg.from, until: performance.now() + 900 };
+    postTo3D({ type: 'tepilot:scrub', ratio: seg.from });
+    return;
+  }
+  draw2D(seg.from);
+  const prev = state.trips[i];
+  if (state.map && prev && prev.points && prev.points.length) {
+    state.progZoom = true;
+    try { state.map.setView(prev.points[prev.points.length - 1], followZoom2D(), { animate: true }); }
+    finally { setTimeout(() => { state.progZoom = false; }, 450); }
+  }
+}
 function renderChips() {
   const box = $('chips2d');
   box.innerHTML = '';
   if (state.trips.length <= 1) { box.hidden = true; return; }
   box.hidden = false;
-  const add = (label, active, onClick) => {
+  const add = (label, active, onClick, cls) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip' + (active ? ' on' : '');
+    b.type = 'button'; b.className = 'chip' + (cls ? ' ' + cls : '') + (active ? ' on' : '');
     b.textContent = label;
     b.addEventListener('click', onClick);
     box.appendChild(b);
   };
-  add('전체 ' + state.trips.length + '건', !state.selectedIds, () => {
-    state.selectedIds = null; refreshSelection();
+  add('전체 ' + state.trips.length + '건', !state.selectedIds && state.chargeSel == null, () => {
+    state.chargeSel = null; state.selectedIds = null; refreshSelection();
   });
-  state.trips.forEach(t => {
+  state.trips.forEach((t, i) => {
     const label = shortPlace(t.ba || t.b, 8) || '도착';
-    const active = !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
-    add(label, active, () => { state.selectedIds = [t.id]; refreshSelection(); });
+    const active = state.chargeSel == null && !!state.selectedIds && state.selectedIds.length === 1 && state.selectedIds[0] === t.id;
+    add(label, active, () => { state.chargeSel = null; state.selectedIds = [t.id]; refreshSelection(); });
+    const delta = i < state.trips.length - 1 ? chargeDelta(t, state.trips[i + 1]) : 0;
+    if (delta > 0) {
+      add('⚡ 충전 +' + Math.round(delta) + '%', state.chargeSel === i, () => selectCharge(i), 'charge');
+    }
   });
   const onChip = box.querySelector('.chip.on');
   if (onChip) requestAnimationFrame(() => {
@@ -2364,14 +2438,20 @@ function renderFsdGauge(sel) {
     Math.round(fsd.km).toLocaleString() + 'km';
   return true;
 }
-function renderBatt(sel) {
+function renderBatt(sel, charge) {
   const side = $('battSide'); if (!side) return false;
-  const trips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
-  if (!trips.length) { side.hidden = true; return false; }
-  const start = Number(trips[0].sb), end = Number(trips[trips.length - 1].eb);
-  const used = trips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
-  // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
-  const charged = end - start + used;
+  let start, end, used, charged;
+  if (charge) {
+    start = Number(charge.prev.eb); end = Number(charge.next.sb);
+    used = 0; charged = end - start;
+  } else {
+    const trips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
+    if (!trips.length) { side.hidden = true; return false; }
+    start = Number(trips[0].sb); end = Number(trips[trips.length - 1].eb);
+    used = trips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
+    // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
+    charged = end - start + used;
+  }
   const chargedR = Math.round(charged);
   side.hidden = false;
   // 막대는 10칸 세그먼트 점등: 시작→종료 순변화만 표시하고, 낮은 쪽까지는 잔량(아래 2칸 빨강),
@@ -2395,13 +2475,25 @@ function renderBatt(sel) {
   const startC = Math.max(0, Math.min(100, start));
   $('battArrow').style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 5px)';
   $('battTxt').innerHTML = Math.round(start) + '<span>→</span>' + Math.round(end) + '%<br>'
-    + (chargedR >= 1
-      ? '<span class="battBoth"><span>소모</span>' + Math.round(used) + '<span>·충전</span>' + chargedR + '</span>'
-      : '<span>소모</span> ' + Math.round(used) + '%');
+    + (charge
+      ? '<span>충전</span> ' + chargedR + '%'
+      : chargedR >= 1
+        ? '<span class="battBoth"><span>소모</span>' + Math.round(used) + '<span>·충전</span>' + chargedR + '</span>'
+        : '<span>소모</span> ' + Math.round(used) + '%');
   return true;
 }
-function renderTpms(sel) {
+function renderTpms(sel, charge) {
   const box = $('tpmsBox'); if (!box) return;
+  if (charge) {
+    if ($('fsdSide')) $('fsdSide').hidden = true;
+    if ($('tpmsSide')) $('tpmsSide').hidden = true;
+    box.classList.remove('noFsd');
+    box.classList.add('chargeOnly');
+    renderBatt(null, charge);
+    box.hidden = false;
+    return;
+  }
+  box.classList.remove('chargeOnly');
   const hasFsd = renderFsdGauge(sel);
   const hasBatt = renderBatt(sel);
   box.classList.toggle('noFsd', !hasFsd);
@@ -2424,6 +2516,22 @@ function renderTpms(sel) {
   }
 }
 function updateMeta() {
+  if (state.chargeSel != null) {
+    const prev = state.trips[state.chargeSel], next = state.trips[state.chargeSel + 1];
+    const delta = chargeDelta(prev, next);
+    if (prev && next && delta > 0) {
+      const place = shortPlace(prev.ba || prev.b) || '충전 장소';
+      $('tt2').textContent = '⚡ 충전 · ' + place + ' · +' + Math.round(delta) + '%';
+      const fmtDt = (dt, tm) => [dt ? String(dt).slice(5) : '', tm || ''].filter(Boolean).join(' ');
+      $('tm2').textContent = [fmtDt(prev.dt, prev.et), fmtDt(next.dt, next.st)].filter(Boolean).join(' ~ ');
+      $('rt2').textContent = '🗺️ ' + (shortPlace(prev.b) || place) + ' · ' + Math.round(prev.eb) + '% → ' + Math.round(next.sb) + '%';
+      $('st2').textContent = '';
+      renderTpms(null, { prev, next });
+      if (window.__syncSheetHeight) window.__syncSheetHeight();
+      return;
+    }
+    state.chargeSel = null;
+  }
   const sel = selectedTrips();
   if (!sel.length) {
     $('tt2').textContent = '경로 없음'; $('tm2').textContent = '';
@@ -2972,6 +3080,12 @@ function bindUI() {
     }, true);
   });
   $('pb2').addEventListener('click', () => {
+    // 충전 칩 선택 중 재생하면 다음 운행 시작점(state.p에 이미 맞춰 둠)부터 재생
+    if (state.chargeSel != null && !state.playing) {
+      state.chargeSel = null;
+      renderChips();
+      updateMeta();
+    }
     if (state.mode === '3d') {
       postTo3D({ type: 'tepilot:playPause' });
       return;
@@ -2982,6 +3096,7 @@ function bindUI() {
   const jumpSeg2 = dir => {
     const segs = state.segs2 || [];
     if (!segs.length) return;
+    if (state.chargeSel != null) { state.chargeSel = null; renderChips(); }
     const cur = posAt2(state.p);
     const curIdx = cur ? cur.idx : 0;
     let targetU;
@@ -3050,6 +3165,7 @@ function bindUI() {
       return;
     }
     pause2D();
+    if (state.chargeSel != null) { state.chargeSel = null; renderChips(); }
     draw2D(state.p);
   });
   $('sp2').addEventListener('click', () => {
