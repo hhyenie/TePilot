@@ -371,7 +371,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 232</div>
+        <div class="topMenuVer">Version 233</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -438,7 +438,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v232</div>
+        <div class="ldVer">v233</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -2421,7 +2421,7 @@ function updateMeta() {
       stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
     if (state.selectedIds && t.dt && new Set(state.trips.map(tr => tr.dt).filter(Boolean)).size > 1) stats.push('📅 ' + t.dt);
-    $('st2').textContent = stats.join(' · '); renderTpms(sel);
+    $('st2').textContent = stats.join(' · '); renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
   } else {
     const baseTitle = (state.title && sel.length === state.trips.length)
       ? state.title
@@ -2446,7 +2446,7 @@ function updateMeta() {
       const lastFr = [...sel].reverse().find(tr => tr.fr != null && isFinite(tr.fr));
       if (lastFr) statParts.push('🤖 FSD 누적 사용률 ' + lastFr.fr + '%');
     }
-    $('st2').textContent = statParts.join(' · '); renderTpms(sel);
+    $('st2').textContent = statParts.join(' · '); renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
   }
 }
 
@@ -3267,6 +3267,15 @@ function bindUI() {
     if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
   };
   const setDetails2Open = open => setSheetStage(open ? 1 : 0);
+  window.__syncSheetHeight = () => {
+    if (!d2 || sheetStage === 0 || d2.classList.contains('dragging')) return;
+    const { midH, fullH } = measureSheetStops();
+    const targetH = sheetStage === 1 ? midH : fullH;
+    requestAnimationFrame(() => {
+      d2.style.height = targetH + 'px';
+      d2.style.maxHeight = targetH + 'px';
+    });
+  };
   $('summary2').addEventListener('click', () => setSheetStage(sheetStage === 0 ? 1 : 0));
   const sh = $('sheetHandle');
   if (sh && d2) {
@@ -3305,7 +3314,7 @@ function bindUI() {
       lastTs = performance.now(); velY = 0;
       const stops = measureSheetStops();
       midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
-      startH = sheetStage === 0 ? 0 : (sheetStage === 1 ? midH : fullH);
+      startH = sheetStage === 0 ? 0 : d2.getBoundingClientRect().height;
       if (setD2) setD2.hidden = false;
       sh.classList.add('active');
       d2.classList.add('dragging');
@@ -3399,7 +3408,7 @@ function bindUI() {
           lastTs = performance.now(); velY = 0;
           const stops = measureSheetStops();
           midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
-          startH = [0, midH, fullH][sheetStage] || 0;
+          startH = sheetStage === 0 ? 0 : d2.getBoundingClientRect().height;
           if (setD2) setD2.hidden = false;
           sh.classList.add('active');
           d2.classList.add('dragging');
