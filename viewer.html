@@ -423,7 +423,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 296</div>
+        <div class="topMenuVer">Version 297</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3036,13 +3036,27 @@ function animatePanelBody(mode) {
 }
 function initUiToggle() {
   // 지도 화면을 가볍게 터치하면 버튼·패널이 스스륵 사라지고, 다시 터치하면 떠오릅니다.
-  // 드래그/핀치와 구분하기 위해 짧고 거의 움직이지 않은 터치만 인정합니다.
+  // 드래그/핀치 및 버튼·패널 주변 18px 안전 여백(오터치 방지)과 구분합니다.
+  const PAD = 18;
+  const inDeadzone = (x, y) => {
+    const sels = ['#tabsRow', '.topLeft', '.topRight', '#topMenu', '#tr2', '#sheetUpper', '#sheetFooter'];
+    for (const s of sels) {
+      const el = document.querySelector(s);
+      if (!el || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (getComputedStyle(el).visibility === 'hidden' || parseFloat(getComputedStyle(el).opacity) === 0) continue;
+      if (x >= r.left - PAD && x <= r.right + PAD && y >= r.top - PAD && y <= r.bottom + PAD) return true;
+    }
+    return false;
+  };
   const attach = (target, isControl) => {
     if (!target || target.__uiToggle) return;
     target.__uiToggle = true;
     let sx = 0, sy = 0, st = 0, pid = null;
     target.addEventListener('pointerdown', e => {
       if (isControl && isControl(e.target)) { pid = null; return; }
+      if (!document.body.classList.contains('uiHidden') && inDeadzone(e.clientX, e.clientY)) { pid = null; return; }
       sx = e.clientX; sy = e.clientY; st = performance.now(); pid = e.pointerId;
     }, true);
     target.addEventListener('pointerup', e => {
@@ -3057,7 +3071,7 @@ function initUiToggle() {
       }
     }, true);
   };
-  attach($('mapArea'), t => t.closest && t.closest('button,input,a,#banner,#loadOverlay'));
+  attach($('mapArea'), t => t.closest && t.closest('button,input,a,#banner,#loadOverlay,#panel,#tabsRow,.topLeft,.topRight,#topMenu'));
 }
 function initPinch3D() {
   // iframe 위 투명 레이어에서 핀치를 받아 입체 줌을 조절합니다.
