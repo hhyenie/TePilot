@@ -135,6 +135,7 @@
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
   .tpmsBox{margin:10px auto 2px;display:flex;gap:4px;align-items:flex-start}
   #fsdSide{display:flex;flex-direction:column;align-items:flex-start}
+  #fsdSide.dim{opacity:.35;filter:grayscale(1)}
   #fsdSide .tpmsTitle,#fsdSide .fsdKmTxt{width:94px}
   #tpmsSide{display:flex;flex-direction:column;align-items:flex-end}
   #tpmsSide .tpmsTitle{width:116px}
@@ -391,7 +392,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 272</div>
+        <div class="topMenuVer">Version 273</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2406,13 +2407,22 @@ function tpmsPsi(v) {
 function renderFsdGauge(sel) {
   const side = $('fsdSide'); if (!side) return false;
   const fsd = sel.length ? fsdInfoForSelection(sel) : null;
-  if (!fsd) { side.hidden = true; return false; }
-  const validKm = fsd.validCount < fsd.totalCount
+  const validKm = fsd ? (fsd.validCount < fsd.totalCount
     ? sel.filter(tr => tr.fsdKm != null && isFinite(tr.fsdKm)).reduce((sum, tr) => sum + tr.displayKm, 0)
-    : sel.reduce((sum, tr) => sum + tr.displayKm, 0);
-  if (!(validKm > 0)) { side.hidden = true; return false; }
+    : sel.reduce((sum, tr) => sum + tr.displayKm, 0)) : 0;
+  if (!fsd || !(validKm > 0)) {
+    // FSD 데이터가 없어도 칸은 차지하고 전체를 흐리게 표시
+    side.hidden = false;
+    side.classList.add('dim');
+    $('fsdPctTxt').textContent = '--%';
+    $('fsdVerTxt').textContent = '';
+    $('fsdArc').setAttribute('stroke-dasharray', '0 245');
+    $('fsdKmTxt').textContent = '—';
+    return false;
+  }
   const pct = clampPct(fsd.km / validKm * 100);
   side.hidden = false;
+  side.classList.remove('dim');
   $('fsdPctTxt').textContent = pct + '%';
   const fvTrip = [...sel].reverse().find(tr => tr.fv);
   $('fsdVerTxt').textContent = fvTrip ? 'v' + fvTrip.fv : '';
@@ -2500,7 +2510,7 @@ function renderTpms(sel) {
   const box = $('tpmsBox'); if (!box) return;
   const hasFsd = renderFsdGauge(sel);
   const hasBatt = renderBatt(sel);
-  box.classList.toggle('noFsd', !hasFsd);
+  box.classList.remove('noFsd');
   const data = {};
   for (let i = sel.length - 1; i >= 0; i--) {
     const d = tpmsOf(sel[i]); if (!d) continue;
