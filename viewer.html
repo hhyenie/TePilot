@@ -113,7 +113,7 @@
     transform:translate(-50%,-50%) scale(1);transition:transform .14s ease;pointer-events:none}
   .ytProgRow.scrubbing .ytThumb{transform:translate(-50%,-50%) scale(1.22)}
   .ytProgRow input[type=range]{position:absolute;inset:0;width:100%;height:26px;margin:0;opacity:0;cursor:pointer;z-index:2}
-  .ytTip{position:absolute;bottom:28px;left:var(--yt-pct,0%);transform:translateX(-50%);
+  .ytTip{position:absolute;bottom:28px;left:clamp(78px,var(--yt-pct,0%),calc(100% - 78px));transform:translateX(-50%);max-width:calc(100vw - 40px);overflow:hidden;text-overflow:ellipsis;
     background:rgba(15,23,42,.92);color:#fff;font-size:11px;font-weight:700;padding:4px 8px;
     border-radius:7px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.28);
     font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s ease;z-index:5}
@@ -308,7 +308,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v161</div>
+    <div id="verBadge">v165</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
