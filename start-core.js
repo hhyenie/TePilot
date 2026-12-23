@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '023';
+const VERSION = '024';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -489,6 +489,15 @@ goBtn.addEventListener('click', () => {
 $('cfgBtn').addEventListener('click', () => openCfg($('cfg').hidden));
 $('save').addEventListener('click', saveConfig);
 $('copyLink').addEventListener('click', copyConfigLink);
+$('refreshBtn').addEventListener('click', () => {
+  /* 캐시를 피해 최신 버전을 다시 받는다. scene 지정은 유지 */
+  const u = new URL(location.href);
+  u.searchParams.delete('api');
+  u.searchParams.delete('k');
+  u.searchParams.delete('nav');
+  u.searchParams.set('v', String(Date.now()));
+  location.replace(u.toString());
+});
 ['apiIn', 'kIn'].forEach((id) => {
   $(id).addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') { ev.preventDefault(); saveConfig(); }
