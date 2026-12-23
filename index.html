@@ -1653,12 +1653,12 @@ const drawLabelAt = (text, x, y, opts) => {
   placed.push(box);
   ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
-  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 8 * unit; ctx.shadowOffsetY = 2 * unit;
+  ctx.shadowColor = 'rgba(0,0,0,0.10)'; ctx.shadowBlur = 10 * unit; ctx.shadowOffsetY = 2 * unit;
   roundRectPath(ctx, box.x, box.y, w, h, h / 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.shadowColor = 'transparent';
-  ctx.fillStyle = '#33383f';
+  ctx.fillStyle = '#0f172a';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, cx, cy + 1);
   ctx.restore();
@@ -1824,9 +1824,11 @@ if (title) {
   ctx.font = `700 ${fs}px "Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
   const w = ctx.measureText(title).width + 34 * unit, h = fs + 22 * unit;
   ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.10)'; ctx.shadowBlur = 10 * unit; ctx.shadowOffsetY = 2 * unit;
   roundRectPath(ctx, 18 * unit, 18 * unit, w, h, h / 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
-  ctx.fillStyle = '#1c1e21'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(title, 18 * unit + 17 * unit, 18 * unit + h / 2 + 1);
   ctx.restore();
 }
