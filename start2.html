@@ -73,7 +73,9 @@ body.driving .dot,body.driving .touch-label{opacity:0}
 .bottom{position:absolute;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;align-items:center;
 gap:8px;padding:0 18px calc(env(safe-area-inset-bottom) + 14px);text-align:center}
 .status{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;line-height:1.45;
-text-shadow:0 1px 10px rgba(0,0,0,.75)}
+text-shadow:0 1px 10px rgba(0,0,0,.75);padding:10px 20px;border-radius:999px;
+background:rgba(7,11,20,.66);border:1px solid rgba(255,255,255,.22);
+-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .status:empty{display:none}
 .status .big{font-size:24px;font-weight:800;letter-spacing:-.01em}
 .status.ok .big{color:var(--ok)}
@@ -109,7 +111,7 @@ padding:11px 12px;font-size:14px;outline:none}
   <img id="car" class="car" src="start2_top.webp?v=1" alt="" width="439" height="900" decoding="async" fetchpriority="high">
   <div class="shade"></div>
 </div>
-<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.006</span></header>
+<header class="top"><span class="brand">TEPILOT</span><span class="ver">V.007</span></header>
 
 <button id="go" class="go" type="button" aria-label="운전을 시작합니다">
   <span id="dot" class="dot"></span>
@@ -794,16 +796,23 @@ padding:11px 12px;font-size:14px;outline:none}
     clearTimeout(exitTimer);
     clearTimeout(navDelayTimer);
     setBusy(true);
+    setStatus('', '현재 위치 확인 중…', '');
+    /* 위치가 캐시로 즉시 잡혀도 문구가 번쩍 사라지지 않게,
+       파란선이 자라는 0.7초 동안은 '현재 위치 확인 중…'을 유지한다 */
+    function sendAfterLocText(loc) {
+      var wait = Math.max(0, driveStartedAt + 700 - Date.now());
+      if (wait > 0) setTimeout(function () { doSend(loc); }, wait);
+      else doSend(loc);
+    }
     if (!(navigator.geolocation && navigator.geolocation.getCurrentPosition)) {
-      doSend(null);
+      sendAfterLocText(null);
       return;
     }
-    setStatus('', '현재 위치 확인 중…', '');
     var locDone = false;
     var locTimer = setTimeout(function () {
       if (locDone) return;
       locDone = true;
-      doSend(null);
+      sendAfterLocText(null);
     }, 6300);
     function onLoc(coords) {
       if (locDone) return;
@@ -812,9 +821,9 @@ padding:11px 12px;font-size:14px;outline:none}
       var la = coords ? Number(coords.latitude) : NaN;
       var ln = coords ? Number(coords.longitude) : NaN;
       if (isFinite(la) && isFinite(ln) && la >= -90 && la <= 90 && ln >= -180 && ln <= 180) {
-        doSend({ lat: la, lng: ln });
+        sendAfterLocText({ lat: la, lng: ln });
       } else {
-        doSend(null);
+        sendAfterLocText(null);
       }
     }
     try {
