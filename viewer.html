@@ -361,7 +361,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 225</div>
+        <div class="topMenuVer">Version 226</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -428,7 +428,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v225</div>
+        <div class="ldVer">v226</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -2380,7 +2380,7 @@ function updateMeta() {
     ].filter(Boolean).join(' · ');
     $('rt2').textContent = metaLine;
     const stats = [];
-    if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '%');
+    if (t.sb != null && t.eb != null) stats.push('🔋 ' + t.sb + '%→' + t.eb + '% · 소모 ' + Math.round(Number(t.sb) - Number(t.eb)) + '%');
     const fsd1 = fsdInfoForSelection([t]);
     if (fsd1 != null) {
       if (t.fv) stats.push('🤖 FSD v' + t.fv);
