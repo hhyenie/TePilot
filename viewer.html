@@ -361,7 +361,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 221</div>
+        <div class="topMenuVer">Version 222</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -428,7 +428,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v221</div>
+        <div class="ldVer">v222</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -3347,15 +3347,15 @@ function bindUI() {
     if (panelEl) {
       let bgActive = false, bgStartY = 0, bgStartX = 0, bgEngaged = false, bgTid = null;
       const bodyEl = $('panelBody');
-      const isInteractive = el => !!(el && el.closest && el.closest('input,button,a,select,textarea,#sheetHandle,.ytProgRow,.ytCh'));
+      const isInteractive = el => !!(el && el.closest && el.closest('input,a,select,textarea,#sheetHandle,.ytProgRow,.ytCh'));
       const isScrolled = () => (d2 && d2.scrollTop > 2) || (bodyEl && bodyEl.scrollTop > 2);
       const getTouch = (list, id) => {
         for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
         return null;
       };
       const beginBg = (x, y, target) => {
-        if (sheetStage === 0 || tracking) return false;
-        if (isInteractive(target) || isScrolled()) return false;
+        if (tracking) return false;
+        if (isInteractive(target)) return false;
         bgActive = true; bgStartX = x; bgStartY = y; bgEngaged = false;
         return true;
       };
@@ -3365,14 +3365,17 @@ function bindUI() {
         const dx = x - bgStartX;
         if (!bgEngaged) {
           if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { bgActive = false; return; }
-          if (dy < -8) { bgActive = false; return; } // 위로 미는 건 내부 스크롤로 양보
-          if (dy <= 6 || isScrolled()) return;
+          // 아래로 쓸면 내리고, 위로 쓸면 올린다. 단 목록이 스크롤된 상태의 아래 쓸기와
+          // 최대 펼침에서의 위 쓸기는 내부 스크롤로 양보한다
+          if (dy > 6 && isScrolled()) { bgActive = false; return; }
+          if (dy < -6 && sheetStage === 2) { bgActive = false; return; }
+          if (Math.abs(dy) <= 6) return;
           bgEngaged = true;
           tracking = true; pid = null; startY = bgStartY; lastY = y; lastDy = dy;
           lastTs = performance.now(); velY = 0;
           const stops = measureSheetStops();
           midH = stops.midH; fullH = stops.fullH; maxPanelH = stops.maxPanelH;
-          startH = sheetStage === 1 ? midH : fullH;
+          startH = [0, midH, fullH][sheetStage] || 0;
           if (setD2) setD2.hidden = false;
           sh.classList.add('active');
           d2.classList.add('dragging');
@@ -3392,11 +3395,17 @@ function bindUI() {
       const endBg = y => {
         if (!bgActive) return;
         bgActive = false;
+        if (bgEngaged) panelEl.dataset.suppressClick = String(Date.now());
         if (bgEngaged) {
           bgEngaged = false;
           finishDrag({ pointerId: null, clientY: y });
         }
       };
+      panelEl.addEventListener('click', e => {
+        if (Date.now() - Number(panelEl.dataset.suppressClick || 0) < 350) {
+          e.preventDefault(); e.stopPropagation();
+        }
+      }, true);
       panelEl.addEventListener('touchstart', e => {
         if (e.touches.length !== 1) { bgActive = false; return; }
         const t = e.touches[0];
