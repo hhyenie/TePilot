@@ -128,6 +128,8 @@
   .ytSkipBtn{width:46px;height:46px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:var(--panel2);color:#334155;border:0;cursor:pointer}
   .ytSkipBtn:active{transform:scale(.94)}
   .ytTime{font-size:12px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ytTimesRow{display:flex;justify-content:space-between;margin:-2px 9px 0;font-size:12px;font-weight:600;
+    color:#94a3b8;font-variant-numeric:tabular-nums;line-height:16px}
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
   .tpmsBox{margin:10px auto 2px;max-width:320px}
   .tpmsBox[hidden]{display:none!important}
@@ -351,7 +353,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 215</div>
+        <div class="topMenuVer">Version 216</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -418,7 +420,7 @@
     </div>
     <div id="loadOverlay" class="on" aria-hidden="false">
       <div class="ldPill">
-        <div class="ldVer">v215</div>
+        <div class="ldVer">v216</div>
         <div class="ldStage" aria-hidden="true">
           <div class="ldCar">
             <img class="ldBody" src="car_side.webp?v=1" alt="">
@@ -495,9 +497,10 @@
           </div>
           <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
         </div>
+        <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
         <div class="ytCtrlRow">
           <div class="ytLeft">
-            <span class="ytTime" id="ytTime2">0:00 / 0:10</span>
+            <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
           </div>
           <div class="ytCenter">
             <button id="prevSeg2" class="ytSkipBtn" type="button" aria-label="이전 구간">
@@ -1524,8 +1527,15 @@ function scheduleAutoHide2D() {
 }
 function fmtYtSec(sec) {
   const s = Math.max(0, Math.round(sec));
-  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 }
+function syncYtTimesRow() {
+  const t = $('ytTime2'); if (!t) return;
+  const parts = String(t.textContent || '').split('/').map(x => x.trim());
+  if ($('ytCur2') && parts[0]) $('ytCur2').textContent = parts[0];
+  if ($('ytTot2') && parts[1]) $('ytTot2').textContent = parts[1];
+}
+if ($('ytTime2')) new MutationObserver(syncYtTimesRow).observe($('ytTime2'), { childList: true, characterData: true, subtree: true });
 function renderYtChapters2() {
   const box = $('ytChapters2');
   if (!box) return;
