@@ -17,7 +17,7 @@
 */
 'use strict';
 
-const VERSION = '019';
+const VERSION = '020';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -64,6 +64,17 @@ if (apiParam) { try { localStorage.setItem(LS_API, apiParam); } catch (e) {} }
 if (kParam) { try { localStorage.setItem(LS_K, kParam); } catch (e) {} }
 if (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) {
   try { localStorage.setItem(LS_NAV, navParam); } catch (e) {}
+}
+/* 설정 복사 링크로 들어온 경우 저장 직후 주소창에서 주소·키를 지운다.
+   scene·v 같은 다른 파라미터와 해시는 그대로 둔다 */
+if (q.has('api') || q.has('k') || q.has('nav')) {
+  try {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('api');
+    clean.searchParams.delete('k');
+    clean.searchParams.delete('nav');
+    history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
+  } catch (e) {}
 }
 let api = apiParam, key = kParam;
 let navApp = (navParam && Object.prototype.hasOwnProperty.call(NAV_APPS, navParam)) ? navParam : '';
