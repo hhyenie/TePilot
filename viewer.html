@@ -309,7 +309,7 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="verBadge">v168</div>
+    <div id="verBadge">v169</div>
     <div id="tabsRow">
       <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
@@ -2262,7 +2262,7 @@ function updateMeta() {
     } else if (t.fr != null && isFinite(t.fr)) {
       stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
     } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
-    if (state.trips.length > 1 && state.selectedIds) stats.push('📅 ' + (t.dt || ''));
+    if (state.selectedIds && t.dt && new Set(state.trips.map(tr => tr.dt).filter(Boolean)).size > 1) stats.push('📅 ' + t.dt);
     $('st2').textContent = stats.join(' · ');
   } else {
     const baseTitle = (state.title && sel.length === state.trips.length)
