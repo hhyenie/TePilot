@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 349</div>
+        <div class="topMenuVer">Version 350</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2953,7 +2953,7 @@ function updateBattLive(frac, active, segIdxHint) {
       };
       const prevP = (typeof window.__wholeDispChgP === 'number' && isFinite(window.__wholeDispChgP)) ? Math.max(0, window.__wholeDispChgP) : 0;
       const prevK = (typeof window.__wholeDispChgK === 'number' && isFinite(window.__wholeDispChgK)) ? Math.max(0, window.__wholeDispChgK) : 0;
-      if (state.playing && !showOrig && f < 0.99 && targetP > prevP + 0.5) {
+      if (state.playing && !showOrig && f < 0.99 && targetP > prevP + 0.5 && window.__wholeChgTargetP !== targetP) {
         if (window.__wholeChgAnim) cancelAnimationFrame(window.__wholeChgAnim);
         const startTs = performance.now(), fromP = prevP, fromK = prevK, toP = targetP, toK = targetK != null ? Math.max(0, targetK) : null;
         window.__wholeChgTargetP = toP;
@@ -2973,6 +2973,7 @@ function updateBattLive(frac, active, segIdxHint) {
         // 진행 중인 카운트업 유지
       } else {
         if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; }
+        window.__wholeChgTargetP = targetP;
         window.__wholeDispChgP = targetP;
         window.__wholeDispChgK = targetK;
         renderChg(targetP, targetK);
