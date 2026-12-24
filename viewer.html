@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 325</div>
+        <div class="topMenuVer">Version 326</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2614,18 +2614,19 @@ function renderBatt(sel) {
     }
   }
   const isWhole = sel.length > 1;
+  const nCells = (v) => Math.max(0, Math.min(10, Math.ceil((Number(v) || 0) / 10)));
+  const loN = nCells(lo), hiN = nCells(hi), endN = nCells(end), chgN = chargeArrow ? nCells(chargeArrow.to) : 0;
   for (let i = 0; i < 10; i++) {
-    const center = i * 10 + 5;
     const seg = segsEl.children[i];
     let cls = 'battSeg';
     if (chargeArrow && !chargeArrow.whole) {
       cls = 'battSeg'
-        + (center <= end ? ' on' + (i < 2 ? ' low' : '')
-          : center <= chargeArrow.to ? ' gain' : '');
+        + (i < endN ? ' on' + (i < 2 ? ' low' : '')
+          : i < chgN ? ' gain' : '');
     } else {
       cls = 'battSeg'
-        + (center <= lo ? ' on' + (i < 2 ? ' low' : '')
-          : center <= hi ? (end > start ? ' gain' : ' used') : '');
+        + (i < loN ? ' on' + (i < 2 ? ' low' : '')
+          : i < hiN ? (end > start ? ' gain' : ' used') : '');
     }
     seg.className = cls;
     seg.dataset.bcls = cls;
@@ -2768,13 +2769,14 @@ function updateBattLive(frac, active) {
           const cf = 1 - Math.pow(1 - raw, 2);
           const lvl = info.end + (info.chargeTo - info.end) * cf;
           setChargeTxt(cf);
+          const endN2 = Math.max(0, Math.min(10, Math.ceil(info.end / 10)));
+          const lvlN = Math.max(0, Math.min(10, Math.ceil(lvl / 10)));
           for (let i = 0; i < 10; i++) {
-            const center = i * 10 + 5;
             const seg = segsEl.children[i];
             let cls = 'battSeg';
-            if (center <= info.end) {
+            if (i < endN2) {
               cls = 'battSeg on' + (i < 2 ? ' low' : '');
-            } else if (center <= lvl) {
+            } else if (i < lvlN) {
               cls = 'battSeg gain';
             } else {
               cls = 'battSeg';
@@ -2796,15 +2798,13 @@ function updateBattLive(frac, active) {
       if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
       window.__battChargeDone = false;
       setChargeTxt((f === 0 && !state.playing) ? 1 : 0);
-      let topOn = -1;
+      const curN = Math.max(0, Math.min(10, Math.ceil(curPct / 10)));
+      const startN = Math.max(0, Math.min(10, Math.ceil(info.start / 10)));
+      const topOn = curN - 1;
       for (let i = 0; i < 10; i++) {
-        if (i * 10 + 5 <= curPct) topOn = i;
-      }
-      for (let i = 0; i < 10; i++) {
-        const center = i * 10 + 5;
         const seg = segsEl.children[i];
-        const base = center <= curPct ? ('battSeg on' + (i < 2 ? ' low' : ''))
-          : center <= info.start ? 'battSeg used' : 'battSeg';
+        const base = i < curN ? ('battSeg on' + (i < 2 ? ' low' : ''))
+          : i < startN ? 'battSeg used' : 'battSeg';
         const cls = (i === topOn && f < 0.99 && state.playing) ? (base + ' breathe') : base;
         if (seg.dataset.bcls !== cls) {
           seg.dataset.bcls = cls;
