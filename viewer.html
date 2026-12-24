@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 320</div>
+        <div class="topMenuVer">Version 321</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2667,7 +2667,9 @@ function renderBatt(sel) {
     }
     if (chargedR >= 1 && (isWhole || chargeArrow)) {
       camt.hidden = false;
-      camt.innerHTML = (kwhMode && chargeTxt !== '-') ? chargeTxt + '<small>kWh</small>' : chargeTxt;
+      if (!window.__battChargeAnim) {
+        camt.innerHTML = (kwhMode && chargeTxt !== '-') ? chargeTxt + '<small>kWh</small>' : chargeTxt;
+      }
       camt.style.bottom = isWhole
         ? (kwhMode ? 'calc(100% - 25px)' : 'calc(100% - 16px)')
         : 'max(2px, calc(2px + (100% - 4px) * ' + (Math.max(0, Math.min(100, chargeArrow.from)) / 100) + ' + 7px))';
@@ -2758,7 +2760,8 @@ function updateBattLive(frac, active) {
       if (!window.__battChargeAnim && !window.__battChargeDone) {
         window.__battChargeStartTs = performance.now();
         const stepCharge = (now) => {
-          const cf = Math.min(1, (now - window.__battChargeStartTs) / 650);
+          const raw = Math.min(1, (now - window.__battChargeStartTs) / 1100);
+          const cf = 1 - Math.pow(1 - raw, 2);
           const lvl = info.end + (info.chargeTo - info.end) * cf;
           setChargeTxt(cf);
           for (let i = 0; i < 10; i++) {
@@ -2779,9 +2782,10 @@ function updateBattLive(frac, active) {
             seg.className = cls;
             seg.dataset.bcls = cls;
           }
-          if (cf < 1) {
+          if (raw < 1) {
             window.__battChargeAnim = requestAnimationFrame(stepCharge);
           } else {
+            setChargeTxt(1);
             window.__battChargeAnim = 0;
             window.__battChargeDone = true;
           }
