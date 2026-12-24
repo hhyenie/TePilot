@@ -179,13 +179,13 @@
   .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:14px;height:4px;background:#475569;border-radius:2px 2px 0 0}
   .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
-  .battSeg.on{background:#14b8a6}
-  .battSeg.on.low{background:#ef4444}
+  .battSeg.on{background:#03d983}
+  .battSeg.on.low{background:#03d983}
 @keyframes battBreathe{0%,100%{filter:brightness(1);opacity:1}50%{filter:brightness(1.28);opacity:.62}}
 .battSeg.breathe{animation:battBreathe 1.15s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.battSeg.breathe{animation:none}}
   .battSeg.used{background:#e8edf3}
-  .battSeg.gain{background:#3b82f6}
+  .battSeg.gain{background:#03d983}
   .battArrow{position:absolute;left:-12px;width:0;height:0;border-top:9px solid #1e293b;border-left:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battTxt{text-align:center;font-size:14px;font-weight:800;color:#000;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
   .battTxt span{color:#94a3b8;font-weight:700}
@@ -433,7 +433,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 354</div>
+        <div class="topMenuVer">Version 355</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
