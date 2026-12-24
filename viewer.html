@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>운행기록</title>
 <meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="viewer.webmanifest?v=364">
+<link rel="manifest" href="viewer.webmanifest?v=365">
 <link rel="apple-touch-icon" sizes="180x180" href="viewer_icon_180.png?v=2">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -436,7 +436,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 364</div>
+        <div class="topMenuVer">Version 365</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -546,6 +546,7 @@
         <button id="apiSave" type="button">저장</button>
       </div>
       <div class="brow">
+        <a href="https://github.com/hhyenie/TePilot/blob/main/INSTALL.md" target="_blank" rel="noopener" style="color:#93c5fd;font-size:13px">설치 안내</a>
         <button id="bannerClose" class="ghost" type="button">닫기</button>
       </div>
     </div>
@@ -1407,7 +1408,7 @@ function loadJsonp(api, params, timeoutMs = 12000) {
     sc.src = url.toString();
     sc.async = true;
     sc.onerror = () => finish(reject, new Error('응답을 불러오지 못했습니다 (주소·공개 범위를 확인해 주세요)'));
-    timer = setTimeout(() => finish(reject, new Error('응답 시간이 초과되었습니다 (12초)')), timeoutMs);
+    timer = setTimeout(() => finish(reject, new Error('응답 시간이 초과됐어요. 새로고침해 다시 시도해 주세요')), timeoutMs);
     document.head.appendChild(sc);
   });
 }
@@ -1453,7 +1454,7 @@ async function loadData() {
   let bootProg = 15, bootTimer = 0;
   if (!api) {
     setBootProg(100, '샘플 일정 준비 완료');
-    showBanner('Apps Script 주소(?api=… 또는 아래 입력란)가 없어서 샘플 일정을 보여드려요. 텔레그램 경로 링크(?api=…&id=…)로 열면 실제 주행이 표시됩니다.', 'notice', '');
+    showBanner('샘플 일정을 보여드려요. 실제 운행은 텔레그램 경로 링크로 열거나 아래에 Apps Script 주소를 입력하세요. 처음이면 설치 안내를 보세요.', 'notice', '');
     applyData(normalizeTrips(buildSampleTrips()), '샘플 일정');
     if (ldPb) ldPb.classList.remove('blue');
     if (ldPw) ldPw.hidden = true;
@@ -1471,10 +1472,10 @@ async function loadData() {
     clearInterval(bootTimer); bootTimer = 0;
     setBootProg(88, '경로 데이터 정리 중…');
     if (!res || typeof res !== 'object') throw new Error('응답 형식이 올바르지 않습니다');
-    if (res.ok === false) throw new Error(res.error || res.message || 'Apps Script가 오류를 반환했습니다');
+    if (res.ok === false) throw new Error(res.error === 'unauthorized' ? '인증 키가 올바르지 않아요. 링크의 키를 확인해 주세요' : (res.error || res.message || 'Apps Script가 오류를 반환했습니다'));
     const list = Array.isArray(res.trips) ? res.trips : (res.trip ? [res.trip] : []);
     const trips = normalizeTrips(list);
-    if (!trips.length) throw new Error('표시할 경로가 없습니다');
+    if (!trips.length) throw new Error('이 기간에 표시할 운행이 없어요. 날짜와 시트 기록을 확인해 주세요');
     hideBanner();
     applyData(trips, res.title || '');
     setBootProg(100, '완료!');
