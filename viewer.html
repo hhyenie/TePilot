@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 337</div>
+        <div class="topMenuVer">Version 338</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2832,9 +2832,13 @@ function updateBattLive(frac, active, segIdxHint) {
     window.__battChargeDone = false;
     if (ba) ba.style.transition = '';
     uamt.style.transition = '';
-    const startC = Math.max(0, Math.min(100, info.start));
-    ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
-    uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
+    if (info.isWhole) {
+      uamt.style.bottom = kwhMode ? 'calc(100% - 25px)' : 'calc(100% - 16px)';
+    } else {
+      const startC = Math.max(0, Math.min(100, info.start));
+      if (ba) ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
+      uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
+    }
     uamt.innerHTML = kwhMode
       ? (info.usedKwh != null ? (info.usedKwh >= 0 ? '-' : '+') + fmtKwh(Math.abs(info.usedKwh)) + '<small>kWh</small>' : '-')
       : (info.usedPct >= 0 ? '-' : '+') + Math.abs(Math.round(info.usedPct));
