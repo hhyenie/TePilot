@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>운전을 시작합니다 · TePilot</title>
 <script>
-  /* start.html로 통합됨: 탑뷰 장면으로 넘긴다 (기존 파라미터 유지) */
+  /* index.html로 통합됨: 탑뷰 장면으로 넘긴다 (기존 파라미터 유지) */
   (function () {
     var q = new URLSearchParams(location.search);
     q.set('scene', 'top');
-    location.replace('start.html?' + q.toString() + location.hash);
+    location.replace('index.html?' + q.toString() + location.hash);
   })();
 </script>
 </head>
