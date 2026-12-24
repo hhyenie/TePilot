@@ -1,6 +1,6 @@
 {
-  "name": "TePilot 경로 뷰어",
-  "short_name": "TePilot 경로",
+  "name": "운행기록",
+  "short_name": "운행기록",
   "description": "운행 기록 경로를 재생하고 영상으로 저장하는 TePilot 뷰어",
   "lang": "ko",
   "id": "./viewer.html",
@@ -12,15 +12,9 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "start_icon_180.png?v=2",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "start_icon_512.png?v=2",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "viewer_icon.svg?v=1",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
