@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 315</div>
+        <div class="topMenuVer">Version 316</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2653,8 +2653,12 @@ function renderBatt(sel) {
       ? (kwhMode ? 'calc(100% - 25px)' : 'calc(100% - 16px)')
       : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
   }
-  if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
-  window.__battChargeDone = false;
+  const _tripKey = trips.map(t => (t && (t.id || (t.date + '|' + t.a + '|' + t.b))) || '').join(',');
+  if (window.__battChargeTripKey !== _tripKey) {
+    window.__battChargeTripKey = _tripKey;
+    if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
+    window.__battChargeDone = false;
+  }
   if (!isWhole && trips.length === 1) {
     const tr0 = trips[0];
     const e0 = energyKwhOf(tr0);
