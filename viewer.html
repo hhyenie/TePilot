@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 328</div>
+        <div class="topMenuVer">Version 329</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2737,13 +2737,15 @@ function stopBattBreathe() {
       }
     }
   }
+  const _curP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
+  const _showSum = !(_curP > 0 && _curP < 0.99);
   const bt = $('battTxt');
-  if (bt && !window.__battChargeAnim && window.__battSummaryHtml != null) {
+  if (bt && _showSum && !window.__battChargeAnim && window.__battSummaryHtml != null) {
     bt.classList.toggle('long', !!window.__battSummaryLong);
     bt.innerHTML = window.__battSummaryHtml;
   }
   const fk = $('fsdKmTxt');
-  if (fk && window.__fsdSummaryHtml != null) {
+  if (fk && _showSum && window.__fsdSummaryHtml != null) {
     fk.innerHTML = window.__fsdSummaryHtml;
   }
 }
@@ -2769,7 +2771,7 @@ function updateBattLive(frac, active) {
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
   const fkL = $('fsdKmTxt');
   if (fkL && window.__fsdLiveInfo) {
-    if (state.playing && f < 0.99) {
+    if ((state.playing || f > 0) && f < 0.99) {
       const fi = window.__fsdLiveInfo;
       fkL.innerHTML = Math.round(fi.validKm * f).toLocaleString() + 'km <span>중</span> ' +
         Math.round(fi.fsdKm * f).toLocaleString() + 'km';
@@ -2841,7 +2843,7 @@ function updateBattLive(frac, active) {
       const topOn = curN - 1;
       const btL = $('battTxt');
       if (btL) {
-        if (state.playing && f < 0.99) {
+        if ((state.playing || f > 0) && f < 0.99) {
           btL.classList.remove('long');
           btL.textContent = Math.round(curPct) + '%';
         } else if (window.__battSummaryHtml != null) {
