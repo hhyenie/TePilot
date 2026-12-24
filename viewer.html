@@ -323,6 +323,7 @@
   .ldProgWrap{width:100%;height:6px;border-radius:999px;background:#f2f3f5;overflow:hidden;margin-top:4px}
   .ldProgBar{width:0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#ef4444,#dc2626);
     transition:width .18s ease}
+  .ldProgBar.blue{background:linear-gradient(90deg,#2f6df6,#60a5fa)}
   .ldCancel{margin-top:6px;border:0;background:#f2f3f5;color:#334155;
     border-radius:999px;padding:6px 16px;font-size:12px;font-weight:700;cursor:pointer}
   .ldBtns{display:flex;gap:8px;width:100%;margin-top:6px}
@@ -429,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 334</div>
+        <div class="topMenuVer">Version 335</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -979,13 +980,32 @@ async function loadData() {
   state.api = api;
   state.k = q.get('k') || '';
   const params = apiParamsFromQuery(q);
+  const ldPw = $('ldProgWrap'), ldPb = $('ldProgBar'), ldTxt = $('loadTxt');
+  const setBootProg = (pct, msg) => {
+    if (ldPw) ldPw.hidden = false;
+    if (ldPb) { ldPb.classList.add('blue'); ldPb.style.width = Math.max(0, Math.min(100, pct)).toFixed(0) + '%'; }
+    if (ldTxt && msg) ldTxt.textContent = msg;
+  };
+  let bootProg = 15, bootTimer = 0;
   if (!api) {
+    setBootProg(100, '샘플 경로 준비 완료');
     showBanner('Apps Script 주소(?api=… 또는 아래 입력란)가 없어서 샘플 경로를 보여드려요. 텔레그램 경로 링크(?api=…&id=…)로 열면 실제 주행이 표시됩니다.', 'notice', '');
     applyData(normalizeTrips(buildSampleTrips()), '샘플 경로');
+    if (ldPb) ldPb.classList.remove('blue');
+    if (ldPw) ldPw.hidden = true;
     return;
   }
+  setBootProg(bootProg, '주행 기록 불러오는 중…');
+  bootTimer = setInterval(() => {
+    if (bootProg < 75) {
+      bootProg += Math.max(1.5, (75 - bootProg) * 0.14);
+      setBootProg(bootProg);
+    }
+  }, 180);
   try {
     const res = await loadJsonp(api, params);
+    clearInterval(bootTimer); bootTimer = 0;
+    setBootProg(88, '경로 데이터 정리 중…');
     if (!res || typeof res !== 'object') throw new Error('응답 형식이 올바르지 않습니다');
     if (res.ok === false) throw new Error(res.error || res.message || 'Apps Script가 오류를 반환했습니다');
     const list = Array.isArray(res.trips) ? res.trips : (res.trip ? [res.trip] : []);
@@ -993,9 +1013,14 @@ async function loadData() {
     if (!trips.length) throw new Error('표시할 경로가 없습니다');
     hideBanner();
     applyData(trips, res.title || '');
+    setBootProg(100, '완료!');
   } catch (e) {
+    clearInterval(bootTimer); bootTimer = 0;
     showBanner('경로를 불러오지 못했습니다: ' + e.message + ' — 샘플 경로를 보여드려요.', 'error', api);
     applyData(normalizeTrips(buildSampleTrips()), '샘플 경로');
+  } finally {
+    clearInterval(bootTimer);
+    if (ldPb) setTimeout(() => { ldPb.classList.remove('blue'); ldPb.style.width = '0%'; if (ldPw) ldPw.hidden = true; }, 220);
   }
 }
 
@@ -2836,6 +2861,10 @@ function updateBattLive(frac, active, segIdxHint) {
     }
     const useIdx = (segIdxHint != null && segIdxHint >= 0 && segIdxHint < segs.length) ? segIdxHint : sIdx;
     updateChipsDriving(useIdx, active && (state.playing || f > 0) && f < 0.99);
+    if (typeof window.__applyTpmsForIdx === 'function') {
+      const liveIdx = ((state.playing || f > 0) && f < 0.99) ? useIdx : -1;
+      window.__applyTpmsForIdx(liveIdx);
+    }
     const curS = segs[sIdx];
     const lf = curS ? Math.max(0, Math.min(1, (f - curS.fromF) / Math.max(1e-9, curS.toF - curS.fromF))) : 0;
     let curPct = info.start, usedP = 0, usedK = 0, hasAllK = true, chgP = 0, chgK = 0;
@@ -2996,21 +3025,7 @@ function updateBattLive(frac, active, segIdxHint) {
   }
 }
 window.__updateBattLive = updateBattLive;
-function renderTpms(sel) {
-  const box = $('tpmsBox'); if (!box) return;
-  const hasFsd = renderFsdGauge(sel);
-  const hasBatt = renderBatt(sel);
-  box.classList.remove('noFsd');
-  const data = {};
-  for (let i = sel.length - 1; i >= 0; i--) {
-    const d = tpmsOf(sel[i]); if (!d) continue;
-    for (const pos of ['FL', 'FR', 'RL', 'RR']) if (data[pos] == null && d[pos] != null) data[pos] = d[pos];
-    if (Object.keys(data).length >= 4) break;
-  }
-  if ($('tpmsSide')) $('tpmsSide').hidden = !Object.keys(data).length;
-  if (!Object.keys(data).length && !hasFsd && !hasBatt) { box.hidden = true; return; }
-  box.hidden = false;
-  if (!Object.keys(data).length) return;
+function _setTpmsVals(data) {
   for (const pos of ['FL', 'FR', 'RL', 'RR']) {
     const el = $('tp' + pos); if (!el) continue;
     const psi = tpmsPsi(data[pos]);
@@ -3018,6 +3033,47 @@ function renderTpms(sel) {
     el.innerHTML = Math.round(psi) + '<small>psi</small>';
     el.className = 'tpmsVal' + (psi < 36 ? ' crit' : psi < 40 ? ' low' : '');
   }
+}
+window.__applyTpmsForIdx = function (idx) {
+  const segs = window.__tpmsSegs;
+  if (!segs || !segs.length) return;
+  if (idx < 0) {
+    if (window.__tpmsShownKey !== 'sum' && window.__tpmsSummary) {
+      window.__tpmsShownKey = 'sum';
+      _setTpmsVals(window.__tpmsSummary);
+    }
+    return;
+  }
+  const key = String(idx);
+  if (window.__tpmsShownKey === key) return;
+  window.__tpmsShownKey = key;
+  const dOut = {};
+  for (let i = Math.min(idx, segs.length - 1); i >= 0; i--) {
+    const d = segs[i]; if (!d) continue;
+    for (const pos of ['FL', 'FR', 'RL', 'RR']) if (dOut[pos] == null && d[pos] != null) dOut[pos] = d[pos];
+    if (Object.keys(dOut).length >= 4) break;
+  }
+  if (Object.keys(dOut).length) _setTpmsVals(dOut);
+};
+function renderTpms(sel) {
+  const box = $('tpmsBox'); if (!box) return;
+  const hasFsd = renderFsdGauge(sel);
+  const hasBatt = renderBatt(sel);
+  box.classList.remove('noFsd');
+  window.__tpmsSegs = sel.map(tr => tpmsOf(tr));
+  const data = {};
+  for (let i = sel.length - 1; i >= 0; i--) {
+    const d = window.__tpmsSegs[i]; if (!d) continue;
+    for (const pos of ['FL', 'FR', 'RL', 'RR']) if (data[pos] == null && d[pos] != null) data[pos] = d[pos];
+    if (Object.keys(data).length >= 4) break;
+  }
+  window.__tpmsSummary = data;
+  window.__tpmsShownKey = 'sum';
+  if ($('tpmsSide')) $('tpmsSide').hidden = !Object.keys(data).length;
+  if (!Object.keys(data).length && !hasFsd && !hasBatt) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!Object.keys(data).length) return;
+  _setTpmsVals(data);
 }
 function updateMeta() {
   const sel = selectedTrips();
