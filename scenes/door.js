@@ -6,9 +6,10 @@
 const CSS = `
 .scene-door .stage{position:absolute;inset:0;background:#070b14;overflow:hidden}
 .scene-door .hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
-.scene-door .depart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:0;
+.scene-door .depart,.scene-door .loop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:0;
 transition:opacity .28s ease;pointer-events:none;background:#070b14}
-.scene-door .depart.show{opacity:1}
+.scene-door .depart.show,.scene-door .loop.show{opacity:1}
+.scene-door .loop{transition:none}
 .scene-door .shade{position:absolute;inset:0;pointer-events:none;
 background:linear-gradient(to bottom,rgba(7,11,20,.72) 0%,rgba(7,11,20,0) 15%,rgba(7,11,20,0) 60%,rgba(7,11,20,.78) 86%,#070b14 100%)}
 .scene-door .touch{position:absolute;left:70%;top:49%;transform:translate(-50%,-50%);z-index:6;display:flex;flex-direction:column;
@@ -38,6 +39,9 @@ const HTML = `
   <video class="depart" muted playsinline webkit-playsinline preload="auto" poster="start_hero.webp?v=2" disablepictureinpicture>
     <source src="start_depart.mp4?v=2" type="video/mp4">
   </video>
+  <video class="loop" muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture>
+    <source src="start_depart_loop.mp4?v=042" type="video/mp4">
+  </video>
   <div class="shade"></div>
 </div>
 <span class="touch scene-touch">
@@ -47,7 +51,7 @@ const HTML = `
 `;
 
 export function preloadAssets() {
-  ['start_hero.webp?v=2', 'start_depart.mp4?v=2'].forEach((src) => {
+  ['start_hero.webp?v=2', 'start_depart.mp4?v=2', 'start_depart_loop.mp4?v=042'].forEach((src) => {
     const l = document.createElement('link');
     l.rel = 'prefetch';
     l.href = src;
@@ -57,7 +61,7 @@ export function preloadAssets() {
 
 export function create(ctx) {
   const reduced = ctx.reduced;
-  let root = null, vid = null, touchEl = null, labelEl = null;
+  let root = null, vid = null, loopVid = null, touchEl = null, labelEl = null;
   let videoState = 'idle'; /* idle | requested | playing | ended | failed | skipped */
   let finishResolve = null;
   let safetyTimer = 0;
@@ -98,9 +102,23 @@ export function create(ctx) {
     settle();
   }
   const onPlaying = () => videoShow();
+  const onLoopPlaying = () => {
+    if (loopVid && (videoState === 'ended' || videoState === 'playing')) {
+      loopVid.classList.add('show');
+    }
+  };
   const onEnded = () => {
-    /* 마지막 프레임에서 깔끔하게 정지 */
-    if (videoState === 'playing') { videoState = 'ended'; settle(); }
+    /* 문 닫힘 영상이 끝나면 내비 실행을 진행하고, 연장 주행 루프를 이어서 반복 재생 */
+    if (videoState === 'playing') {
+      videoState = 'ended';
+      if (loopVid) {
+        try { loopVid.currentTime = 0; } catch (e) {}
+        let lp = null;
+        try { lp = loopVid.play(); } catch (e) {}
+        if (lp && typeof lp.catch === 'function') lp.catch(() => {});
+      }
+      settle();
+    }
   };
   const onError = () => videoFail();
 
@@ -114,9 +132,14 @@ export function create(ctx) {
       wrap.innerHTML = HTML;
       while (wrap.firstChild) root.appendChild(wrap.firstChild);
       vid = root.querySelector('.depart');
+      loopVid = root.querySelector('.loop');
       touchEl = root.querySelector('.touch');
       labelEl = root.querySelector('.touch-label');
       try { vid.muted = true; } catch (e) {}
+      if (loopVid) {
+        try { loopVid.muted = true; } catch (e) {}
+        loopVid.addEventListener('playing', onLoopPlaying);
+      }
       vid.addEventListener('playing', onPlaying);
       vid.addEventListener('ended', onEnded);
       vid.addEventListener('error', onError);
@@ -162,6 +185,11 @@ export function create(ctx) {
       finishResolve = null;
       try { vid.pause(); } catch (e) {}
       vid.classList.remove('show');
+      if (loopVid) {
+        try { loopVid.pause(); } catch (e) {}
+        loopVid.classList.remove('show');
+        try { loopVid.currentTime = 0; } catch (e) {}
+      }
       root.classList.remove('departing');
       videoState = 'idle';
       try { vid.currentTime = 0; } catch (e) {}
@@ -183,6 +211,10 @@ export function create(ctx) {
       clearTimeout(loadTimer);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      if (loopVid) {
+        loopVid.removeEventListener('playing', onLoopPlaying);
+        try { loopVid.pause(); } catch (e) {}
+      }
       if (vid) {
         vid.removeEventListener('playing', onPlaying);
         vid.removeEventListener('ended', onEnded);
