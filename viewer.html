@@ -424,7 +424,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 304</div>
+        <div class="topMenuVer">Version 305</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1103,13 +1103,39 @@ function applyFit2D(animate) {
   // 패널에 가리지 않도록 경로 중심을 화면 위쪽으로 이동
   const cPt = state.map.project(b.getCenter(), z);
   const c = state.map.unproject(L.point(cPt.x, cPt.y + (panelReservePx() - 70) / 2), z);
+function sheetOccH() {
+  if (document.body.classList.contains('uiHidden')) return 0;
+  const su = $('sheetUpper'), sf = $('sheetFooter');
+  let top = window.innerHeight;
+  if (su && !su.hidden) {
+    const r = su.getBoundingClientRect();
+    if (r.height > 0 && r.top < top) top = r.top;
+  }
+  if (sf && !sf.hidden) {
+    const r = sf.getBoundingClientRect();
+    if (r.height > 0 && r.top < top) top = r.top;
+  }
+  return Math.max(0, Math.min(window.innerHeight * 0.72, window.innerHeight - top));
+}
+window.__tepilotSheetOccH = sheetOccH;
+function centerForSheet2D(pt, z) {
+  if (!state.map || !pt) return pt;
+  const occ = sheetOccH();
+  if (occ <= 2) return pt;
+  const topPad = 56;
+  const shiftY = (occ - topPad) / 2;
+  if (Math.abs(shiftY) < 1) return pt;
+  const p = state.map.project(pt, z);
+  return state.map.unproject([p.x, p.y + shiftY], z);
+}
+  const cAdj = centerForSheet2D(c, z);
   state.progZoom = true;
   if (animate) {
     state.map.once('zoomend', () => { state.progZoom = false; });
-    state.map.flyTo(c, z, { duration: 0.9 });
+    state.map.flyTo(cAdj, z, { duration: 0.9 });
     setTimeout(() => { state.progZoom = false; }, 1200);
   } else {
-    try { state.map.setView(c, z, { animate: false }); }
+    try { state.map.setView(cAdj, z, { animate: false }); }
     finally { state.progZoom = false; }
   }
 }
@@ -1552,7 +1578,8 @@ function draw2D(u) {
     // 재생 중에만 차량을 추적합니다. 재생이 끝나 전체 경로로 복귀 중이거나
     // 도착점(u>=1)에 도달한 뒤에는 절대 setView로 도착점을 끌어당기지 않습니다.
     if (state.track && !state.returning && (state.playing || (u > 0 && u < 1)) && !state.zooming) {
-      state.map.setView(st.pt, followZoom2D(), { animate: false });
+      const z2 = followZoom2D();
+      state.map.setView(centerForSheet2D(st.pt, z2), z2, { animate: false });
     }
   }
   updateLabelVisibility2D(u, false);
@@ -1690,7 +1717,8 @@ function renderYtChapters2() {
       draw2D(seg.from);
       if (state.map && t.points && t.points.length) {
         state.progZoom = true;
-        try { state.map.setView(t.points[0], followZoom2D(), { animate: true }); }
+        const z2 = followZoom2D();
+        try { state.map.setView(centerForSheet2D(t.points[0], z2), z2, { animate: true }); }
         finally { setTimeout(() => { state.progZoom = false; }, 350); }
       }
       if (wasPlaying) play2D();
@@ -3266,7 +3294,8 @@ function bindUI() {
       const targetPos = posAt2(targetU);
       if (targetPos && targetPos.pt) {
         state.progZoom = true;
-        try { state.map.setView(targetPos.pt, followZoom2D(), { animate: true }); }
+        const z2 = followZoom2D();
+        try { state.map.setView(centerForSheet2D(targetPos.pt, z2), z2, { animate: true }); }
         finally { setTimeout(() => { state.progZoom = false; }, 350); }
       }
     }
@@ -3337,7 +3366,8 @@ function bindUI() {
     state.track = !state.track;
     updateTrackBtn();
     if (state.track && state.car && (state.playing || (state.p > 0 && state.p < 1))) {
-      state.map.setView(state.car.getLatLng(), followZoom2D(), { animate: false });
+      const z2 = followZoom2D();
+      state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false });
     }
   });
 
@@ -3378,7 +3408,8 @@ function bindUI() {
     state.zoomAdj = absZ - baseFollowZoom2D();
     if (state.car && (state.playing || (state.p > 0 && state.p < 1))) {
       state.progZoom = true;
-      try { state.map.setView(state.car.getLatLng(), followZoom2D(), { animate: false }); }
+      const z2 = followZoom2D();
+      try { state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false }); }
       finally { state.progZoom = false; }
     }
   });
@@ -5798,10 +5829,13 @@ function drawML() {
                              (1 - tl.wideHold / tl.introEnd)))
     : st.phase === 'outro' ? 1 - st.frac
     : st.phase === 'hold' ? 0 : 1;
+  const sheetPadB = (typeof window.__tepilotSheetOccH === 'function')
+    ? window.__tepilotSheetOccH() : 0;
+  const topPad3 = sheetPadB > 20 ? Math.min(56, vH * 0.12) : vH * 0.16 * followWeight;
   map.jumpTo({
     center: [cam.center.lng, cam.center.lat],
     zoom: cam.zoom, pitch, bearing: 0,
-    padding: { top: vH * 0.16 * followWeight, bottom: 0, left: 0, right: 0 }
+    padding: { top: topPad3, bottom: sheetPadB, left: 0, right: 0 }
   });
   const gj = PURE.routeGeoJSON(J, st);
   map.getSource('tepilot-route-full')?.setData(gj.full);
