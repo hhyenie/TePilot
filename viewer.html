@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>운행기록</title>
 <meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="viewer.webmanifest?v=370">
+<link rel="manifest" href="viewer.webmanifest?v=371">
 <link rel="apple-touch-icon" sizes="180x180" href="viewer_icon_180.png?v=2">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -437,7 +437,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 370</div>
+        <div class="topMenuVer">Version 371</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1441,7 +1441,7 @@ async function loadData() {
   const apiParam = (q.get('api') || '').trim();
   if (apiParam) { try { localStorage.setItem('tepilot_api', apiParam); } catch { /* noop */ } }
   let api = apiParam;
-  if (!api) { try { api = (localStorage.getItem('tepilot_api') || '').trim(); } catch { /* noop */ } }
+  if (!api || (!params.id && !params.day && !params.from && !params.to)) { try { api = (localStorage.getItem('tepilot_api') || '').trim(); } catch { /* noop */ } }
   state.api = api;
   state.k = q.get('k') || '';
   const params = apiParamsFromQuery(q);
@@ -1453,7 +1453,7 @@ async function loadData() {
     if (ldTxt && msg) ldTxt.textContent = msg;
   };
   let bootProg = 15, bootTimer = 0;
-  if (!api) {
+  if (!api || (!params.id && !params.day && !params.from && !params.to)) {
     setBootProg(100, '샘플 일정 준비 완료');
     applyData(normalizeTrips(buildSampleTrips()), '샘플 일정');
     if (ldPb) ldPb.classList.remove('blue');
