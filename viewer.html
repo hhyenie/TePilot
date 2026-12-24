@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 341</div>
+        <div class="topMenuVer">Version 342</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -4105,8 +4105,8 @@ function bindUI() {
         let next = 0;
         for (let i = 1; i < 4; i++) if (Math.abs(projT - stopsArr[i]) < Math.abs(projT - stopsArr[next])) next = i;
         // 살짝만 움직였어도 원래 단계로 도로 붙지 않게 한 단계 이동 (단, 2→3 구간 리스트는 더 확실하게 밀어야 열림)
-        const needUp = sheetStage === 2 ? -72 : -24;
-        const needVelUp = sheetStage === 2 ? -1.25 : -0.85;
+        const needUp = sheetStage === 2 ? -140 : -24;
+        const needVelUp = sheetStage === 2 ? -1.85 : -0.85;
         if (dy > 24 && next >= sheetStage && sheetStage > 0) next = sheetStage - 1;
         if (dy < needUp && next <= sheetStage && sheetStage < 3) next = sheetStage + 1;
         if (velY < needVelUp && next <= sheetStage) next = Math.min(3, sheetStage + 1);
