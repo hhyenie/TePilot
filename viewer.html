@@ -122,8 +122,10 @@
   input[type=range]{flex:1;min-width:0;accent-color:var(--accent2);height:26px;touch-action:none}
   .rgWrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
   .rgWrap input[type=range]{width:100%}
-  .rgTick{position:absolute;top:50%;width:3px;height:14px;border-radius:2px;background:#f59e0b;
-    transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1.5px #fff}
+  .rgTick{position:absolute;top:0;bottom:0;width:2px;background:#fff;
+    transform:translateX(-50%);pointer-events:none;z-index:1}
+  .rgTick.chg{top:50%;bottom:auto;width:6px;height:6px;border-radius:50%;background:#f59e0b;
+    transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px #fff;z-index:2}
   /* 유튜브 스타일 2줄 플레이어 */
   .ytProgRow{position:relative;width:auto;height:26px;display:flex;align-items:center;margin:0 9px;touch-action:none}
   .ytTrack{position:relative;width:100%;height:5px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
@@ -427,7 +429,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 331</div>
+        <div class="topMenuVer">Version 332</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1393,9 +1395,10 @@ function build2DTimeline() {
   const tickBox = $('rgTicks');
   if (tickBox) {
     tickBox.innerHTML = '';
-    segs.slice(0, -1).forEach(seg => {
+    segs.slice(0, -1).forEach((seg, i) => {
+      const hasChg = segs[i + 1] && chargeDelta(seg.trip, segs[i + 1].trip) > 0;
       const tick = document.createElement('span');
-      tick.className = 'rgTick';
+      tick.className = 'rgTick' + (hasChg ? ' chg' : '');
       tick.style.left = (seg.to * 100).toFixed(2) + '%';
       tickBox.appendChild(tick);
     });
