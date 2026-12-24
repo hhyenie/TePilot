@@ -12,6 +12,9 @@
 👉 내 기록으로 쓰기: [설치 안내](INSTALL.md)
 (테파일럿 앱이 만든 Google Sheet + 본인 Apps Script + 텔레그램 봇 연결 순서)
 
+👉 사용법: [사용설명서](MANUAL.md)
+(운전 시작·운행기록 조작법)
+
 ## 운전 시작
 
 루트 주소(<https://hhyenie.github.io/TePilot/>)를 폰 홈 화면에 추가해 쓰는 화면입니다.
