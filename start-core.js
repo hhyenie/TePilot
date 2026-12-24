@@ -16,7 +16,7 @@
 */
 'use strict';
 
-const VERSION = '042';
+const VERSION = '046';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -288,6 +288,7 @@ async function switchScene(dir) {
     await showScene(next, dir);
   } catch (e) { /* 장면 로드 실패 시 현재 장면 유지 */ }
   state = 'idle';
+  flushQueuedTap();
 }
 
 /* 다른 장면 모듈·에셋을 미리 받아 스와이프 때 끊기지 않게 한다 */
@@ -426,7 +427,15 @@ async function resetToIdle() {
 
 /* ── 탭 / 스와이프 ── */
 let press = null;
+/* 스와이프·툴팁 닫기 탭 자체의 click만 막는다. click은 pointerup 직후 발생하므로
+   억제 창을 80ms로 줄이고, 한 번 소비하면 즉시 해제해 다음 탭을 먹지 않는다 */
 let suppressClickUntil = 0;
+let queuedTap = false; /* 전환(switching) 중 들어온 탭: 전환 완료 후 출발로 이어간다 */
+function flushQueuedTap() {
+  if (!queuedTap) return;
+  queuedTap = false;
+  if (state === 'idle' && $('cfg').hidden) startDeparture();
+}
 goBtn.addEventListener('pointerdown', (ev) => {
   press = { x: ev.clientX, y: ev.clientY, t: Date.now() };
 });
@@ -439,16 +448,18 @@ goBtn.addEventListener('pointerup', (ev) => {
   if (state !== 'idle' && !(state === 'done' && SCENES[sceneIndex].id === 'door')) return;
   if (!$('cfg').hidden) return;
   if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-    suppressClickUntil = Date.now() + 400;
+    suppressClickUntil = Date.now() + 80;
     switchScene(dx < 0 ? 1 : -1); /* 왼쪽으로 밀면 다음 장면 */
   }
 });
 goBtn.addEventListener('pointercancel', () => { press = null; });
 
 goBtn.addEventListener('click', () => {
-  if (Date.now() < suppressClickUntil) return;
+  if (Date.now() < suppressClickUntil) { suppressClickUntil = 0; return; }
+  if (!$('cfg').hidden) return;
   if (state === 'idle') startDeparture();
   else if (state === 'done') resetToIdle();
+  else if (state === 'switching') queuedTap = true;
 });
 
 /* ── 설정 UI ── */
@@ -458,7 +469,7 @@ document.addEventListener('pointerdown', (ev) => {
   if ($('cfg').hidden) return;
   if ($('cfg').contains(ev.target) || $('cfgBtn').contains(ev.target)) return;
   openCfg(false);
-  suppressClickUntil = Date.now() + 400;
+  suppressClickUntil = Date.now() + 80;
 }, true);
 $('save').addEventListener('click', saveConfig);
 $('copyLink').addEventListener('click', copyConfigLink);
@@ -501,5 +512,6 @@ $('navOnIn').addEventListener('change', () => {
     try { await showScene((index + 1) % SCENES.length, 0); } catch (e2) {}
   }
   state = 'idle';
+  flushQueuedTap();
   setTimeout(preloadOthers, 1500);
 })();
