@@ -424,7 +424,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 308</div>
+        <div class="topMenuVer">Version 309</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1582,11 +1582,6 @@ function draw2D(u) {
     }
   }
   updateLabelVisibility2D(u, false);
-  const _totKm2 = state.totalKm2 || 0;
-  const _f2 = (st && _totKm2 > 0 && isFinite(st.km))
-    ? Math.max(0, Math.min(1, st.km / _totKm2))
-    : Math.max(0, Math.min(1, u));
-  updateBattLive(_f2, state.playing || (u > 0 && u <= 1));
   $('rg2').value = String(Math.round(u * 1000));
   const ytRow = $('ytProgRow2');
   if (ytRow) ytRow.style.setProperty('--yt-pct', (u * 100).toFixed(2) + '%');
@@ -1614,6 +1609,11 @@ function draw2D(u) {
     chBox.querySelectorAll('.ytCh').forEach((b, idx) => { b.classList.toggle('on', idx === st.idx); b.classList.toggle('done', idx < st.idx); });
   }
   updateMeta();
+  const _totKm2 = state.totalKm2 || 0;
+  const _f2 = (st && _totKm2 > 0 && isFinite(st.km))
+    ? Math.max(0, Math.min(1, st.km / _totKm2))
+    : Math.max(0, Math.min(1, u));
+  updateBattLive(_f2, state.playing || (u > 0 && u <= 1));
 }
 function selBounds(sel) {
   const all = [];
