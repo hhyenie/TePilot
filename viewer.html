@@ -424,7 +424,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 305</div>
+        <div class="topMenuVer">Version 306</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1095,14 +1095,6 @@ function syncZoomSliders() {
     $('fv2').textContent = fitAbsLabel2D();
   }
 }
-function applyFit2D(animate) {
-  const sel = selectedTrips();
-  if (!sel.length || !state.map) return;
-  const b = selBounds(sel);
-  const z = fitZoom2D(b);
-  // 패널에 가리지 않도록 경로 중심을 화면 위쪽으로 이동
-  const cPt = state.map.project(b.getCenter(), z);
-  const c = state.map.unproject(L.point(cPt.x, cPt.y + (panelReservePx() - 70) / 2), z);
 function sheetOccH() {
   if (document.body.classList.contains('uiHidden')) return 0;
   const su = $('sheetUpper'), sf = $('sheetFooter');
@@ -1128,14 +1120,21 @@ function centerForSheet2D(pt, z) {
   const p = state.map.project(pt, z);
   return state.map.unproject([p.x, p.y + shiftY], z);
 }
-  const cAdj = centerForSheet2D(c, z);
+function applyFit2D(animate) {
+  const sel = selectedTrips();
+  if (!sel.length || !state.map) return;
+  const b = selBounds(sel);
+  const z = fitZoom2D(b);
+  // 패널에 가리지 않도록 경로 중심을 화면 위쪽으로 이동
+  const cPt = state.map.project(b.getCenter(), z);
+  const c = state.map.unproject(L.point(cPt.x, cPt.y + (panelReservePx() - 70) / 2), z);
   state.progZoom = true;
   if (animate) {
     state.map.once('zoomend', () => { state.progZoom = false; });
-    state.map.flyTo(cAdj, z, { duration: 0.9 });
+    state.map.flyTo(c, z, { duration: 0.9 });
     setTimeout(() => { state.progZoom = false; }, 1200);
   } else {
-    try { state.map.setView(cAdj, z, { animate: false }); }
+    try { state.map.setView(c, z, { animate: false }); }
     finally { state.progZoom = false; }
   }
 }
