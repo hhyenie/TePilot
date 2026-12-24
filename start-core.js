@@ -1,5 +1,5 @@
 /* TePilot 운전 시작 — 공통 코어
-   설정·위치 확인·텔레그램 전송·내비 열기·스와이프 장면 전환을 담당한다.
+   설정·텔레그램 전송·내비 열기·스와이프 장면 전환을 담당한다.
    애니메이션은 scenes/ 아래 장면 모듈이 맡는다. 새 애니를 추가하려면
    장면 모듈을 만들고 아래 SCENES 목록에 한 줄 등록하면 된다.
 
@@ -13,11 +13,10 @@
      setSending(bool)   전송 중 표시 (선택)
      unmount()          타이머·리스너 정리
    모듈은 preloadAssets()도 내보낼 수 있다 (다른 장면 미리 받기용).
-   장면 옵션: locTextMinMs — '현재 위치 확인 중…' 최소 표시 시간
 */
 'use strict';
 
-const VERSION = '039';
+const VERSION = '040';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -330,7 +329,8 @@ async function onSendSuccess(res) {
   if (res) {
     const t = fmtAt(res.at);
     const info = NAV_APPS[navApp];
-    const locTxt = res.hasLocation ? '위치 포함' : '위치 없이 전송';
+    const locTxt = res.locationSource === 'last_arrival' ? '최근 도착지 기준'
+      : res.locationSource === 'gps' ? '위치 포함' : '위치 없이 전송';
     let small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt;
     if (navOn && info && info.name) small += ' · ' + info.name + ' 여는 중…';
     setStatus('ok', '전송 완료!', small);
@@ -402,7 +402,6 @@ function startDeparture() {
   state = 'sending';
   navLaunched = false;
   $('navOpen').hidden = true;
-  const startedAt = Date.now();
   scene.depart();
   setBusy(true);
   goBtn.setAttribute('aria-label', '전송 중');
@@ -412,44 +411,8 @@ function startDeparture() {
     onSendSuccess(null);
     return;
   }
-  setStatus('', '현재 위치 확인 중…', '');
-  const minMs = (scene && scene.locTextMinMs) || 0;
-  const sendAfterLocText = (loc) => {
-    const wait = Math.max(0, startedAt + minMs - Date.now());
-    if (wait > 0) setTimeout(() => doSend(loc), wait);
-    else doSend(loc);
-  };
-  if (!(navigator.geolocation && navigator.geolocation.getCurrentPosition)) {
-    sendAfterLocText(null);
-    return;
-  }
-  let locDone = false;
-  const locTimer = setTimeout(() => {
-    if (locDone) return;
-    locDone = true;
-    sendAfterLocText(null);
-  }, 6300);
-  const onLoc = (coords) => {
-    if (locDone) return;
-    locDone = true;
-    clearTimeout(locTimer);
-    const la = coords ? Number(coords.latitude) : NaN;
-    const ln = coords ? Number(coords.longitude) : NaN;
-    if (isFinite(la) && isFinite(ln) && la >= -90 && la <= 90 && ln >= -180 && ln <= 180) {
-      sendAfterLocText({ lat: la, lng: ln });
-    } else {
-      sendAfterLocText(null);
-    }
-  };
-  try {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => onLoc(pos && pos.coords),
-      () => onLoc(null),
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
-    );
-  } catch (err) {
-    onLoc(null);
-  }
+  /* 탭 즉시 전송(GPS 대기 0초). 출발 위치는 Apps Script가 최근 도착지로 채운다 */
+  doSend(null);
 }
 
 async function resetToIdle() {

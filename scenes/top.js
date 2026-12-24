@@ -542,8 +542,6 @@ export function create(coreCtx) {
   }
 
   return {
-    locTextMinMs: 700, /* 파란선이 자라는 동안 '현재 위치 확인 중…' 유지 */
-
     mount: function (el) {
       root = el;
       var style = document.createElement('style');

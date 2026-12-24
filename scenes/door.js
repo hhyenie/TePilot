@@ -105,8 +105,6 @@ export function create(ctx) {
   const onError = () => videoFail();
 
   return {
-    locTextMinMs: 0,
-
     mount(el) {
       root = el;
       const style = document.createElement('style');

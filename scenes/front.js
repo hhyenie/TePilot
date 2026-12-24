@@ -84,8 +84,6 @@ export function create(ctx) {
   }
 
   return {
-    locTextMinMs: 700,
-
     mount(el) {
       root = el;
       const style = document.createElement('style');
