@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>운행기록</title>
 <meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="viewer.webmanifest?v=368">
+<link rel="manifest" href="viewer.webmanifest?v=369">
 <link rel="apple-touch-icon" sizes="180x180" href="viewer_icon_180.png?v=2">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -436,7 +436,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 368</div>
+        <div class="topMenuVer">Version 369</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1556,7 +1556,7 @@ function initMap() {
     _dragStartXY = _lastMapDownXY || map.latLngToContainerPoint(map.getCenter());
   });
   map.on('drag', (ev) => {
-    if (!state.track || !_dragStartXY || document.hidden || Date.now() < _appSwitchGuardUntil) return;
+    if (!state.track || !state.playing || !_dragStartXY || document.hidden || Date.now() < _appSwitchGuardUntil) return;
     const cur = _touchXY(ev) || map.latLngToContainerPoint(map.getCenter());
     const dx = (cur.x != null ? cur.x : cur[0]) - (_dragStartXY.x != null ? _dragStartXY.x : _dragStartXY[0]);
     const dy = (cur.y != null ? cur.y : cur[1]) - (_dragStartXY.y != null ? _dragStartXY.y : _dragStartXY[1]);
