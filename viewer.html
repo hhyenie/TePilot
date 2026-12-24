@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 318</div>
+        <div class="topMenuVer">Version 319</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2530,8 +2530,7 @@ function battKwhPerPct() {
   return pct > 0 ? e / pct : null;
 }
 function fmtKwh(v) {
-  const s = Math.abs(Number(v) || 0).toFixed(1);
-  return s.endsWith('.0') ? s.slice(0, -2) : s;
+  return Math.abs(Number(v) || 0).toFixed(1);
 }
 function applyBattUnit() {
   const side = $('battSide');
