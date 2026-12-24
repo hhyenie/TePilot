@@ -429,7 +429,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 333</div>
+        <div class="topMenuVer">Version 334</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3043,22 +3043,9 @@ function updateMeta() {
     subParts.push(fmtKm(t.displayKm) + 'km');
     if (k1 != null && k1 > 0) subParts.push(fmtKwh(k1) + 'kWh');
     $('tm2').textContent = subParts.filter(Boolean).join(' · ');
-    const metaLine = [
-      '🗺️ ' + (shortPlace(t.a) || '출발') + ' → ' + (shortPlace(t.b) || '도착'),
-      spanTime,
-      (t.d != null && isFinite(t.d)) ? (t.d + '분') : ''
-    ].filter(Boolean).join(' · ');
-    $('rt2').textContent = metaLine;
-    const stats = [];
-    // 배터리는 가운데 세로 막대로 표시
-    const fsd1 = fsdInfoForSelection([t]);
-    if (fsd1 != null) {
-      // FSD 버전은 게이지 중앙에 표시
-    } else if (t.fr != null && isFinite(t.fr)) {
-      stats.push('🤖 FSD 누적 사용률 ' + t.fr + '%' + (t.fv ? ' · v' + t.fv : ''));
-    } else if (t.fv) stats.push('🤖 FSD v' + t.fv);
-    if (state.selectedIds && t.dt && new Set(state.trips.map(tr => tr.dt).filter(Boolean)).size > 1) stats.push('📅 ' + t.dt);
-    $('st2').textContent = stats.join(' · '); renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
+    $('rt2').textContent = ''; $('rt2').hidden = true;
+    $('st2').textContent = ''; $('st2').hidden = true;
+    renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
   } else {
     const rawTitle = (state.title && sel.length === state.trips.length)
       ? state.title
@@ -3076,23 +3063,9 @@ function updateMeta() {
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
     $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + totalMin + '분') : '', fmtKm(state.totalKm2) + 'km', totKwhTxt, sel.length + '개 구간'].filter(Boolean).join(' · ');
-    const metaLine = [
-      '🗺️ ' + (shortPlace(first.a) || '출발') + ' → ' + (shortPlace(last.b) || '도착'),
-      spanTime,
-      totalMin > 0 ? ('총 ' + totalMin + '분') : ''
-    ].filter(Boolean).join(' · ');
-    $('rt2').textContent = metaLine;
-    const statParts = [];
-    // 배터리는 가운데 세로 막대로 표시
-    const fsd = fsdInfoForSelection(sel);
-    if (fsd != null) {
-      // 게이지가 대신 보여주므로 통계 줄에는 부분 기준일 때만 안내
-      if (fsd.validCount < fsd.totalCount) statParts.push('🤖 FSD ' + fsd.validCount + '/' + fsd.totalCount + '건 기준');
-    } else {
-      const lastFr = [...sel].reverse().find(tr => tr.fr != null && isFinite(tr.fr));
-      if (lastFr) statParts.push('🤖 FSD 누적 사용률 ' + lastFr.fr + '%');
-    }
-    $('st2').textContent = statParts.join(' · '); renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
+    $('rt2').textContent = ''; $('rt2').hidden = true;
+    $('st2').textContent = ''; $('st2').hidden = true;
+    renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
   }
 }
 
