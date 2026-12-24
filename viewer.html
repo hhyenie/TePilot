@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 347</div>
+        <div class="topMenuVer">Version 348</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2734,7 +2734,11 @@ function renderBatt(sel) {
   if (window.__battChargeTripKey !== _tripKey) {
     window.__battChargeTripKey = _tripKey;
     if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
+    if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; }
     window.__battChargeDone = false;
+    window.__wholeDispChgP = 0;
+    window.__wholeDispChgK = 0;
+    window.__wholeChgTargetP = 0;
   }
   if (!isWhole && trips.length === 1) {
     const tr0 = trips[0];
@@ -2758,19 +2762,22 @@ function renderBatt(sel) {
       const toF = i === trips.length - 1 ? 1 : accF + kms[i] / totKmW;
       accF = toF;
       const sb = Number(tr.sb), eb = Number(tr.eb);
-      const uPct = (isFinite(sb) && isFinite(eb)) ? (sb - eb) : 0;
+      const uPct = (isFinite(sb) && isFinite(eb)) ? Math.max(0, sb - eb) : 0;
       const e = energyKwhOf(tr);
-      const uKwh = e != null ? e : (krW != null ? uPct * krW : null);
+      const uKwh = e != null ? Math.max(0, e) : (krW != null ? uPct * krW : null);
       const chgP = (i < trips.length - 1) ? Math.max(0, chargeDelta(tr, trips[i + 1])) : 0;
       const chgK = krW != null ? chgP * krW : null;
       return { fromF, toF, sb, eb, usedPct: uPct, usedKwh: uKwh, chgAfterPct: chgP, chgAfterKwh: chgK };
     });
+    const _sumUP = segs.reduce((a, s) => a + s.usedPct, 0);
+    const _sumCP = segs.reduce((a, s) => a + s.chgAfterPct, 0);
     window.__battLiveInfo = {
       isWhole: true, segs,
-      start, end, usedPct: used,
+      start, end,
+      usedPct: _sumUP > 0 ? _sumUP : Math.max(0, used),
       usedKwh: segs.every(s => s.usedKwh != null) ? segs.reduce((a, s) => a + s.usedKwh, 0) : null,
-      chargePct: charged,
-      chargeKwh: krW != null ? charged * krW : null
+      chargePct: _sumCP,
+      chargeKwh: krW != null ? _sumCP * krW : null
     };
   } else {
     window.__battLiveInfo = null;
@@ -2929,25 +2936,26 @@ function updateBattLive(frac, active, segIdxHint) {
     }
     const showOrig = (f === 0 && !state.playing);
     if (kwhMode) {
-      const uk = showOrig ? info.usedKwh : usedK;
+      const uk = Math.max(0, Number(showOrig ? info.usedKwh : usedK) || 0);
       const okK = showOrig ? (info.usedKwh != null) : hasAllK;
-      uamt.innerHTML = okK ? (uk > 0.05 ? '-' : uk < -0.05 ? '+' : '') + fmtKwh(Math.abs(uk)) + '<small>kWh</small>' : '-';
+      uamt.innerHTML = okK ? (uk > 0.05 ? '-' : '') + fmtKwh(uk) + '<small>kWh</small>' : '-';
     } else {
-      const ur = Math.round(showOrig ? info.usedPct : usedP);
-      uamt.textContent = (ur > 0 ? '-' : ur < 0 ? '+' : '') + Math.abs(ur);
+      const ur = Math.max(0, Math.round(Number(showOrig ? info.usedPct : usedP) || 0));
+      uamt.textContent = (ur > 0 ? '-' : '') + ur;
     }
     if (camt && !camt.hidden) {
-      const targetP = showOrig ? (info.chargePct || 0) : chgP;
+      const targetP = Math.max(0, Number(showOrig ? (info.chargePct || 0) : chgP) || 0);
       const targetK = showOrig ? info.chargeKwh : chgK;
       const renderChg = (pVal, kVal) => {
-        if (kwhMode) camt.innerHTML = kVal != null ? '+' + fmtKwh(kVal) + '<small>kWh</small>' : '-';
-        else camt.textContent = '+' + Math.round(pVal);
+        const pv = Math.max(0, Math.round(Number(pVal) || 0));
+        if (kwhMode) camt.innerHTML = kVal != null ? '+' + fmtKwh(Math.max(0, kVal)) + '<small>kWh</small>' : '-';
+        else camt.textContent = '+' + pv;
       };
-      const prevP = (typeof window.__wholeDispChgP === 'number') ? window.__wholeDispChgP : targetP;
-      const prevK = (typeof window.__wholeDispChgK === 'number') ? window.__wholeDispChgK : targetK;
+      const prevP = (typeof window.__wholeDispChgP === 'number' && isFinite(window.__wholeDispChgP)) ? Math.max(0, window.__wholeDispChgP) : 0;
+      const prevK = (typeof window.__wholeDispChgK === 'number' && isFinite(window.__wholeDispChgK)) ? Math.max(0, window.__wholeDispChgK) : 0;
       if (state.playing && !showOrig && f < 0.99 && targetP > prevP + 0.5) {
         if (window.__wholeChgAnim) cancelAnimationFrame(window.__wholeChgAnim);
-        const startTs = performance.now(), fromP = prevP, fromK = prevK || 0, toP = targetP, toK = targetK;
+        const startTs = performance.now(), fromP = prevP, fromK = prevK, toP = targetP, toK = targetK != null ? Math.max(0, targetK) : null;
         window.__wholeChgTargetP = toP;
         const stepWC = (now) => {
           const raw = Math.min(1, (now - startTs) / 650);
