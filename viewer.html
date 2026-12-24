@@ -2689,7 +2689,7 @@ function updateBattLive(frac, active) {
   ba.style.transition = 'none';
   uamt.style.transition = 'none';
   ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (curPct / 100) + ' - 9px)';
-  uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (curPct / 100) + (kwhMode ? ' - 34px))' : ' - 21px))';
+  uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (curPct / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
   if (kwhMode) {
     if (info.usedKwh != null) {
       const curK = info.usedKwh * f;
