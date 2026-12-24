@@ -16,7 +16,7 @@
 */
 'use strict';
 
-const VERSION = '046';
+const VERSION = '048';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -128,12 +128,10 @@ function setStatus(kind, big, small) {
 function updateSub() {
   /* 문자·내비 중 하나라도 꺼져 있으면 설정 버튼에 빨간 점 */
   $('cfgBtn').classList.toggle('offdot', !sendOn || !navOn);
+  /* 토글을 꺼도 화면 문구는 켰을 때와 똑같이 표시한다 */
   const info = NAV_APPS[navApp];
-  const navName = (navOn && info && info.name) ? info.name : '';
-  if (sendOn && navName) $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내고 ' + navName + '를 열어요.';
-  else if (sendOn) $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내요.';
-  else if (navName) $('sub').textContent = '탭하면 ' + navName + '를 열어요.';
-  else $('sub').textContent = '탭하면 출발 애니메이션이 재생돼요.';
+  const navName = (info && info.name) ? info.name : NAV_APPS.naver.name;
+  $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내고 ' + navName + '를 열어요.';
 }
 
 function openCfg(open) {
@@ -303,7 +301,6 @@ function preloadOthers() {
 function launchNav() {
   if (navLaunched) return;
   navLaunched = true;
-  if (!navOn) { $('navOpen').hidden = true; return; }
   const info = NAV_APPS[navApp];
   const href = getNavUrl(navApp);
   const link = $('navOpen');
@@ -311,6 +308,7 @@ function launchNav() {
   link.href = href;
   link.textContent = info.name + ' 바로 열기';
   link.hidden = false;
+  if (!navOn) return; /* 문구는 그대로, 자동 실행만 하지 않는다 */
   setTimeout(() => {
     try { location.href = href; } catch (e) {}
   }, 350);
@@ -325,15 +323,15 @@ function setBusy(b) {
 
 /* ── 출발 흐름 ── */
 async function onSendSuccess(res) {
-  if (res) {
-    const t = fmtAt(res.at);
-    const info = NAV_APPS[navApp];
-    const locTxt = res.locationSource === 'last_arrival' ? '최근 도착지 기준'
-      : res.locationSource === 'gps' ? '위치 포함' : '위치 없이 전송';
-    let small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt;
-    if (navOn && info && info.name) small += ' · ' + info.name + ' 여는 중…';
-    setStatus('ok', '전송 완료!', small);
-  }
+  /* 전송을 꺼도 완료 문구는 켰을 때와 똑같이 표시한다 */
+  const t = res ? fmtAt(res.at) : fmtAt(new Date().toISOString());
+  const info = NAV_APPS[navApp];
+  const navName = (info && info.name) ? info.name : NAV_APPS.naver.name;
+  const locTxt = !res ? '최근 도착지 기준'
+    : res.locationSource === 'last_arrival' ? '최근 도착지 기준'
+    : res.locationSource === 'gps' ? '위치 포함' : '위치 없이 전송';
+  const small = (t ? '전송 시각 ' + t + ' · ' : '') + locTxt + ' · ' + navName + ' 여는 중…';
+  setStatus('ok', '전송 완료!', small);
   state = 'finishing';
   try { await scene.finishDeparture(); } catch (e) {}
   launchNav();
@@ -402,8 +400,9 @@ function startDeparture() {
   goBtn.setAttribute('aria-label', '전송 중');
 
   if (!sendOn) {
-    setStatus('', '', '');
-    onSendSuccess(null);
+    /* 실제 전송 없이 문구·흐름만 켰을 때와 똑같이 */
+    setStatus('', '텔레그램으로 보내는 중…', '');
+    setTimeout(() => onSendSuccess(null), 900);
     return;
   }
   /* 탭 즉시 전송(GPS 대기 0초). 출발 위치는 Apps Script가 최근 도착지로 채운다 */
