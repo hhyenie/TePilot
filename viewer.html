@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 345</div>
+        <div class="topMenuVer">Version 346</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2937,12 +2937,37 @@ function updateBattLive(frac, active, segIdxHint) {
       uamt.textContent = (ur > 0 ? '-' : ur < 0 ? '+' : '') + Math.abs(ur);
     }
     if (camt && !camt.hidden) {
-      const cp = showOrig ? (info.chargePct || 0) : chgP;
-      const ck = showOrig ? info.chargeKwh : chgK;
-      if (kwhMode) {
-        camt.innerHTML = ck != null ? '+' + fmtKwh(ck) + '<small>kWh</small>' : '-';
+      const targetP = showOrig ? (info.chargePct || 0) : chgP;
+      const targetK = showOrig ? info.chargeKwh : chgK;
+      const renderChg = (pVal, kVal) => {
+        if (kwhMode) camt.innerHTML = kVal != null ? '+' + fmtKwh(kVal) + '<small>kWh</small>' : '-';
+        else camt.textContent = '+' + Math.round(pVal);
+      };
+      const prevP = (typeof window.__wholeDispChgP === 'number') ? window.__wholeDispChgP : targetP;
+      const prevK = (typeof window.__wholeDispChgK === 'number') ? window.__wholeDispChgK : targetK;
+      if (state.playing && !showOrig && f < 0.99 && targetP > prevP + 0.5) {
+        if (window.__wholeChgAnim) cancelAnimationFrame(window.__wholeChgAnim);
+        const startTs = performance.now(), fromP = prevP, fromK = prevK || 0, toP = targetP, toK = targetK;
+        window.__wholeChgTargetP = toP;
+        const stepWC = (now) => {
+          const raw = Math.min(1, (now - startTs) / 650);
+          const r = 1 - Math.pow(1 - raw, 2);
+          const curP2 = fromP + (toP - fromP) * r;
+          const curK2 = toK != null ? fromK + (toK - fromK) * r : null;
+          window.__wholeDispChgP = curP2;
+          window.__wholeDispChgK = curK2;
+          renderChg(curP2, curK2);
+          if (raw < 1) window.__wholeChgAnim = requestAnimationFrame(stepWC);
+          else { window.__wholeChgAnim = 0; window.__wholeDispChgP = toP; window.__wholeDispChgK = toK; }
+        };
+        window.__wholeChgAnim = requestAnimationFrame(stepWC);
+      } else if (window.__wholeChgAnim && window.__wholeChgTargetP === targetP && state.playing && !showOrig) {
+        // 진행 중인 카운트업 유지
       } else {
-        camt.textContent = '+' + Math.round(cp);
+        if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; }
+        window.__wholeDispChgP = targetP;
+        window.__wholeDispChgK = targetK;
+        renderChg(targetP, targetK);
       }
     }
     return;
