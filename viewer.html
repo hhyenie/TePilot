@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 321</div>
+        <div class="topMenuVer">Version 322</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2708,6 +2708,12 @@ function renderBatt(sel) {
   $('battTxt').innerHTML = (chargeArrow && !chargeArrow.whole
     ? '<span class="battFlow">' + Math.round(start) + '<span>→</span>' + Math.round(end) + '<span>→</span><span class="battLast">' + Math.round(chargeArrow.to) + '</span>%</span>'
     : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
+  if (!isWhole && trips.length === 1 && window.__battLiveInfo) {
+    const _curF = (typeof state.p === 'number' && isFinite(state.p)) ? Math.max(0, Math.min(1, state.p)) : 0;
+    if (_curF < 0.99 || (!window.__battChargeDone && !window.__battChargeAnim)) {
+      updateBattLive(_curF, true);
+    }
+  }
   return true;
 }
 function stopBattBreathe() {
