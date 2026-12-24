@@ -433,7 +433,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 352</div>
+        <div class="topMenuVer">Version 353</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -4214,9 +4214,6 @@ function bindUI() {
         const _m0 = dragM || getSheetMetrics();
         if (_next === 2 && _m0.midH - _m0.statH < 2) _next = 3; // 단일 경로 등 죽은 단계 건너뜀
         setSheetStage(_next);
-      } else if (sheetStage === 0 && dy > 38) {
-        document.body.classList.add('uiHidden');
-        setSheetStage(0);
       } else {
         const m = dragM || getSheetMetrics();
         const curT = Math.max(0, Math.min(m.fullH, startT - dy));
