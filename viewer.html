@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 324</div>
+        <div class="topMenuVer">Version 325</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2621,9 +2621,7 @@ function renderBatt(sel) {
     if (chargeArrow && !chargeArrow.whole) {
       cls = 'battSeg'
         + (center <= end ? ' on' + (i < 2 ? ' low' : '')
-          : chargeArrow.to > start
-            ? (center <= start ? ' used' : center <= chargeArrow.to ? ' gain' : '')
-            : (center <= chargeArrow.to ? ' gain' : center <= start ? ' used' : ''));
+          : center <= chargeArrow.to ? ' gain' : '');
     } else {
       cls = 'battSeg'
         + (center <= lo ? ' on' + (i < 2 ? ' low' : '')
@@ -2776,14 +2774,10 @@ function updateBattLive(frac, active) {
             let cls = 'battSeg';
             if (center <= info.end) {
               cls = 'battSeg on' + (i < 2 ? ' low' : '');
-            } else if (info.chargeTo > info.start) {
-              if (center <= info.start) cls = 'battSeg used';
-              else if (center <= lvl) cls = 'battSeg gain';
-              else cls = 'battSeg';
+            } else if (center <= lvl) {
+              cls = 'battSeg gain';
             } else {
-              if (center <= lvl) cls = 'battSeg gain';
-              else if (center <= info.start) cls = 'battSeg used';
-              else cls = 'battSeg';
+              cls = 'battSeg';
             }
             seg.className = cls;
             seg.dataset.bcls = cls;
