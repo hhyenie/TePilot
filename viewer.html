@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 335</div>
+        <div class="topMenuVer">Version 336</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2862,7 +2862,7 @@ function updateBattLive(frac, active, segIdxHint) {
     const useIdx = (segIdxHint != null && segIdxHint >= 0 && segIdxHint < segs.length) ? segIdxHint : sIdx;
     updateChipsDriving(useIdx, active && (state.playing || f > 0) && f < 0.99);
     if (typeof window.__applyTpmsForIdx === 'function') {
-      const liveIdx = ((state.playing || f > 0) && f < 0.99) ? useIdx : -1;
+      const liveIdx = (f >= 0.99) ? -1 : (f === 0 && !state.playing) ? -2 : useIdx;
       window.__applyTpmsForIdx(liveIdx);
     }
     const curS = segs[sIdx];
@@ -3037,6 +3037,13 @@ function _setTpmsVals(data) {
 window.__applyTpmsForIdx = function (idx) {
   const segs = window.__tpmsSegs;
   if (!segs || !segs.length) return;
+  if (idx === -2) {
+    if (window.__tpmsShownKey !== 'first' && window.__tpmsFirst) {
+      window.__tpmsShownKey = 'first';
+      _setTpmsVals(window.__tpmsFirst);
+    }
+    return;
+  }
   if (idx < 0) {
     if (window.__tpmsShownKey !== 'sum' && window.__tpmsSummary) {
       window.__tpmsShownKey = 'sum';
@@ -3067,13 +3074,22 @@ function renderTpms(sel) {
     for (const pos of ['FL', 'FR', 'RL', 'RR']) if (data[pos] == null && d[pos] != null) data[pos] = d[pos];
     if (Object.keys(data).length >= 4) break;
   }
+  const firstData = {};
+  for (let i = 0; i < sel.length; i++) {
+    const d = window.__tpmsSegs[i]; if (!d) continue;
+    for (const pos of ['FL', 'FR', 'RL', 'RR']) if (firstData[pos] == null && d[pos] != null) firstData[pos] = d[pos];
+    if (Object.keys(firstData).length >= 4) break;
+  }
+  window.__tpmsFirst = Object.keys(firstData).length ? firstData : data;
   window.__tpmsSummary = data;
-  window.__tpmsShownKey = 'sum';
+  const _tpCurP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
+  const _initFirst = _tpCurP < 0.99 && sel.length > 1;
+  window.__tpmsShownKey = _initFirst ? 'first' : 'sum';
   if ($('tpmsSide')) $('tpmsSide').hidden = !Object.keys(data).length;
   if (!Object.keys(data).length && !hasFsd && !hasBatt) { box.hidden = true; return; }
   box.hidden = false;
   if (!Object.keys(data).length) return;
-  _setTpmsVals(data);
+  _setTpmsVals(_initFirst ? window.__tpmsFirst : data);
 }
 function updateMeta() {
   const sel = selectedTrips();
