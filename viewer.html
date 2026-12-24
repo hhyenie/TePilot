@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 336</div>
+        <div class="topMenuVer">Version 337</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2906,14 +2906,16 @@ function updateBattLive(frac, active, segIdxHint) {
         btW.innerHTML = window.__battSummaryHtml;
       }
     }
+    const showOrig = (f === 0 && !state.playing);
     if (kwhMode) {
-      uamt.innerHTML = hasAllK ? (usedK > 0.05 ? '-' : usedK < -0.05 ? '+' : '') + fmtKwh(Math.abs(usedK)) + '<small>kWh</small>' : '-';
+      const uk = showOrig ? info.usedKwh : usedK;
+      const okK = showOrig ? (info.usedKwh != null) : hasAllK;
+      uamt.innerHTML = okK ? (uk > 0.05 ? '-' : uk < -0.05 ? '+' : '') + fmtKwh(Math.abs(uk)) + '<small>kWh</small>' : '-';
     } else {
-      const ur = Math.round(usedP);
+      const ur = Math.round(showOrig ? info.usedPct : usedP);
       uamt.textContent = (ur > 0 ? '-' : ur < 0 ? '+' : '') + Math.abs(ur);
     }
     if (camt && !camt.hidden) {
-      const showOrig = (f === 0 && !state.playing);
       const cp = showOrig ? (info.chargePct || 0) : chgP;
       const ck = showOrig ? info.chargeKwh : chgK;
       if (kwhMode) {
