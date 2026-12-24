@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 346</div>
+        <div class="topMenuVer">Version 347</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2717,7 +2717,7 @@ function renderBatt(sel) {
     }
     if (chargedR >= 1 && (isWhole || chargeArrow)) {
       camt.hidden = false;
-      if (!window.__battChargeAnim) {
+      if (!window.__battChargeAnim && !window.__wholeChgAnim && !(isWhole && (state.playing || state.p > 0) && state.p < 0.99)) {
         camt.innerHTML = (kwhMode && chargeTxt !== '-') ? chargeTxt + '<small>kWh</small>' : chargeTxt;
       }
       camt.style.bottom = isWhole
