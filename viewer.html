@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>운행기록</title>
 <meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="viewer.webmanifest?v=361">
+<link rel="manifest" href="viewer.webmanifest?v=362">
 <link rel="apple-touch-icon" sizes="180x180" href="viewer_icon_180.png?v=2">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -436,7 +436,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 361</div>
+        <div class="topMenuVer">Version 362</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -840,41 +840,499 @@ function shortPlace(s, maxLen = 12) {
   return x;
 }
 
-/* ================= 내장 샘플 경로 (공개 샘플 좌표) =================
-   index.html의 공개 샘플 경로(서울→진안 마이산 근사 좌표)를 3구간으로 나눠
-   다건 주행 칩·거리 비율 재생을 함께 보여줍니다. */
-const SAMPLE_WAYPOINTS = [
-  [37.5665,126.9780],[37.5145,127.0590],[37.4010,127.1080],[37.2740,127.1150],
-  [37.1070,127.1460],[36.9250,127.1580],[36.8150,127.1530],[36.6680,127.2830],
-  [36.5230,127.3620],[36.4220,127.3970],[36.3500,127.4230],[36.2540,127.4630],
-  [36.1260,127.5220],[36.0140,127.5490],[35.9280,127.5580],[35.8620,127.5210],
-  [35.8070,127.4620],[35.7730,127.4270],[35.7620,127.4120]
+/* ================= 내장 샘플 일정 (2026-10-30~11-01, 집 출발·도착 구간 제외) ================= */
+const SAMPLE_TRIPS = [
+ {
+  "id": "sample-1",
+  "dt": "2026-10-30",
+  "st": "13:55",
+  "et": "14:37",
+  "a": "충청남도 공주시 탄천면 54-1",
+  "b": "전북특별자치도 익산시 금마면 112-9",
+  "aa": "수퍼차저 공주 - 탄천휴게소",
+  "ba": "",
+  "k": 48.6,
+  "d": 41,
+  "enc": "_ut|EsmqfWb@Bf@BzBDfBmA~FyAvVlAtH~@t^nEfKlA|JhBvHdBzJ~B|HhBd[nHpIpBjZfGx]zBnJAxHYd\\{Cl]uD`JaAb_@iDpf@rAt`@lJdJlDt`@|NnIrCbHpBvLfDvI`CzZrI`\\bJvIbCfHjBzGvA|XhDxG\\vEN`GDfYYhX]zHIvJMtiA`C~JV~DA`EInXmAxG[nDQbUmA|FYd^cBnJa@p\\_BpJc@zHo@tHqAb\\aMhXmMng@cVnZsNtHqDfYsM~HcDfIoCzGkBpJmCtGiBrGiBbIyBrGiBbI{B~H{BzGkBnGgB`IyBbI{BxGkBzHyBrGgB~VoHxGwChFwCrF}DrHeHlEiFzDaFnE_GrEaGvD_F|EkGbEeFlEyE~EiFzEeF|DeExEaF`EuDzEuCd]}LdHa@`G?dTeBrGuAl^wM`I{C~HoCtGoArI[t`@lGhH`BrFjAzFhAhJnApGh@rGh@fJr@|Gh@jGf@zHj@rVb@vIS|FKfGGpJWdGMdGMrHK`GGhGCzHAxH@bGDfHFfG?fGWfJ}AbGsB`G{CfGwErEmEni@e^x^gDvIk@dY^pDlD~A|CxAjDnBbFvAxPaAnFqAxDsAhEa@xG@~FBhGOtJc@fHO`Hf@pHfAdGx@|EMpV[fCm@xE_BlM[~FJvF^lIb@vJ`@lI\\lIb@jJ`@bJVnHRpJRnJNlH`@pIr@vH|@dH~@~I`@xFXhETvCDh@JvALjBPfCVlDLpCe@tAeCNcCNaJX{AD_BDwADaBF_BBqBD{BF{ADkA@qBFaBBeBJsBzAaBjAqBxAcA~@{@lAqAjB{O~JaGdGgCdBuBrAwBtAaHrL}I|Zq@xBi@`Cc@dCJ`P}@tEoChKaAnDa@nAkCq@cA[[K[O",
+  "sb": 98,
+  "eb": 88,
+  "eff": 6.8,
+  "raw": {
+   "에너지(kWh)": 7.1,
+   "공기압FL": 40.61064,
+   "공기압FR": 40.61064,
+   "공기압RL": 40.973236,
+   "공기압RR": 40.61064
+  }
+ },
+ {
+  "id": "sample-2",
+  "dt": "2026-10-30",
+  "st": "15:41",
+  "et": "18:08",
+  "a": "전북특별자치도 익산시 금마면 112-9",
+  "b": "경상남도 남해군 남면 306-13",
+  "aa": "",
+  "ba": "아난티남해",
+  "k": 202.8,
+  "d": 147,
+  "enc": "uixzEa{hfWx@XhA\\x@V^D^m@^yBt@cCr@kCr@wCfAeEXqCKsCFsL`@uBv@kCbAcDfR_e@`C}AvBuAlBwApCsCvAyAr@s@zL_HlB{BhA_B|@_AhHcF|Aq@pISvIQtCKfHSnCGhJ[lCIr@OC_CU}DU}CUyCyA_Sm@mH{CmWc@qKo@c[{EciAO_IFuB@e@LuAxAkM`CoYc@wH{@aFeAsFEwVZoYzCwU`HsKyAwDoI_SoAeD}@oCh@eD`DmApDCjEh@pHjB|RtMlFlFpSlOnXbFj_@rDzHv@rYrCnIlAnGjBpHlDjGfDpDtBtDrBlFtCbEzBbExBlFrCdEpCvEpE`EnFfE`DfFvAfYpDvSyOlH{F`GiDhGuChHiD~FuCzFuC~HiFbFiErE}ExEiGfEwGjDoF`EqGbDgFhDwFdFkIbEgHfM}ZzDaNhDiK`GwNxEmJzEeIrGuI|FgHdGsHlIiL~EaJxDsJbEsN|B_JvBkIjCiKvBmItBiIhC{JdDeKdE{JvF}JnFkHxHgIjIsHbEgDhD}CpFgGvD_FfDgFdF_JtDgIxEmGb]gGrJoCbHkDfY{YrHkJ~VuSbIiDjZiFz~@kIxIu@|ZiA`Jp@|G`AbHdAjJT`l@kNxHqA~V{AjJHlGX~Ib@j~@iKtXwOlZ}LbIcCb[yFh^qFlI}CbGyCzSeP|VgZjRmSvFcE`F}CzFiCzIuCtGsAnGw@bHs@jFg@z\\gDpKgAnGo@fGk@rHw@jG{@pHiB`HoChFyC`FyDnGqGhOmQlGoHbXoXbGgElGmD|G}CrJeDtG}AjGmAdHqAbHqAlFeAzGsAdGiAbHsAlKcC|TiJrf@{f@fDoGfD}GhP}VbJwIvWeOzY_Op]ya@xEgLxCqHlOa[~Yi_@v[mZ`J_JtSy[bHqLvEsHzH{J|G{GbXeQvKiE|H{BdI_B`KcA~H_@tHWrK]nHYnIYvK}@fHkAvIaCtZiP~GiGpQsVrEuIve@a_A~w@yv@zLuCrJy@hIEhwAhp@dJvEvw@xXz\\tEjKE`c@mApM]jISbIW`L[x[y@nJHnH`A|IfC|ItEzGxFtH|I|GfIx`@hZtAp@vAn@zAn@xAj@|Aj@nC~@lJzC~GxBdJvChGpBrGrBpJtCrGvA`Iz@~HHtIe@vGiA|IsC~F}BbHoC~IaDpHeBlG}@pUw@vGGvEEfFG`IKxFE`GGbHGlF]xH{@nH{AnH{BxFuBrHwBbGgA~Hu@bLy@jH{@hd@iSlAiAjAkAhAkAhAmApC_DzGwGbHgFdJ_FbHkC~HoBzGuAbIm@~GKzJLvGd@fIhAtJxBlGpBzUhK~VfPrU`P~GxEj]lOfKfBlHh@|Id@lLlArXvHjKfGlHpDlHfClJtBnH~@dJ\\`LOhL[|IYfK[`Ic@zHeApKeCt[}Hj_@gJfKqCzGiCzTgNjScTrJ{K`r@_k@`JuFnFeDbLcH~FsDhHoEdWeQnt@ym@dIkF`HuDtYgMnIqD|ZsM|JiE~GwCjZmMhYsQ~UiZxFmLrMs\\|EyLxD{HrEeHpGwHxFwFrG{FbJqHlVcS|t@cm@rIaHbG}ElV_Sxp@{g@fKmE~\\aItJy@bISdIDxJFzJBrHi@du@eZv_@s[xGwFnHiGfGgFhd@qb@hF{LzLo]hYmVxLkI~JyG~c@eMdOaBha@aK~LgFf\\cPjaAmKrKcElHuCrHkCl^wEj]vCz]~J~K`D|[hJzt@fJzJiArKsChImD~JiGh]{TbJcGtY{PlK_FpHkD`IsDp^sPh^wJp_@dAzIn@bW@f^LxJObJGpHG`[oD~K_EpGkDb[}QfZiQpHoEdWeOnI}DdXgIj[sIzXyPhGeGfYa\\pGoHdF_GlGgHrGqHvVmUxIuEpHiC|H{A~Iy@vIi@nJuA~I_CbHoCjGaDfJ}DvGmBpYmDvKo@vHc@zHe@vKcApHmA`HcBlJkDjG{CfGyDxHcFrGcEpIsFfIkFrGgEtGiErJmGvGgEtGiEfIiFvYoOdIiFrHcGfFwExFgG~O_UzNiSzOgUOiIwDif@RoJfAeI~BmJpCqKxB}IrGwa@lFalAByIk@w]OkLb@kK~BcJpGyLfSud@`CuKhCsI~D{GbHyFjG{CzHqDrHcEtFqErFmFzHqHdSsR~F{FrE_GrDgJzAuKHcJIyIMuMYgK}AmJ_EmKoDeI}CkIoBkN@wJTyJXoLXgJVeKbA_LzByGfCuGqIov@sGoHkHgHgXuIoR}Y{CoKmKqV}DmHsDwDuTqC}GCyGkBqEqDmDuGmBoGqB_H{CqKZc[`Lo]jI_b@SyM_@}IfFuz@aEe]kDwJqCu`@vByK|C_H~DsGrF}ItNqU`FkIhCuGzA_I\\kKM{ISuJQqJQ}HSsJOaJH{HrBiZLuLq@aIcBmH_EyIiDuFaDkF_EwGcDkF{CoFqDaIoBuF}AuFuAwGy@mFq@_H_@iGMmFA}FNuHz@gYQaKaBkWqB{YiA}IgCyHqP{OgWgNeFuFkDqF{CkFuEwOvC}ArKdE~CfBjH`AbAoEf@wFHmGWaJSoGv@{Th`@wi@hCeDd@u@fFeMhQsTjFaChGqCfS_K`PuObIqZdA}FtAsDdM_LpRoGbSkAzExFpDdDtEfAlGg@fF{@zGgAtFkCpCyEnFkWbDmFpDoChE_ExC{F|B{EzByElCyFjCyDfDmCdGoBlEy@`RkDlF_AlEy@bEu@~E}@~De@vEQnHXzEv@lErA|EzBxDhChD~ClErF|CrD~ClCxb@pHbRp@pBL|@JbBb@|S~OdVmIzE}BfDyC~CkF~GoU`EyCtJcP`BaEhJ{FnZ~AdDsD~MwQ`C}DbBmEbAmEnBwFrPoKtFaAxEyA|CeCpCoEpCeEbCgC~CsCzCgC`DiChEkDrBcBpAs@r@yA~@aCfBgFxBsGtBmFnDyEnG_D~Fc@~GnAbGfDlE~BrEx@hHM~Ee@~Fk@nFWtEm@bEqAfOtAjDlDdDrCbEnAvGQpDw@hDu@nEaApDm@lDk@jE_@zBYtAGhAm@n@uAzAcCzBkDrHeIhEm@fDc@xDYtDItDI|CK`EKrDK|CIpDIpCIjBEpA@n@Zt@t@|@tCv@`CbAbC~@lCv@tCb@jAxAxAzJzDl]dObDtD`CdDlInNhFvRfCfS|DpDxB~C`IpU`Bb_@SzBb@h@lBArNV|CdBbDfAzBX|KcBrNhA`Dp@rQ_IhCeBhCG~BhJF~LbBhBhBUlGoHbCeBzJiBxCkMvIsF~CiAzJbH|C~@~A`@xA`@~Bl@fCZpBTjCXfBPZz@JbCFdBn@xApArDz@pCrBr@jAhCz@~Cr@nBzAlQGlEMzHvSx@^p@dArGs@xAA|AWvAc@~BjCnGx@@\\A`@Jt@r@XHr@b@b@G",
+  "sb": 88,
+  "eb": 47,
+  "eff": 7.1,
+  "raw": {
+   "에너지(kWh)": 28.5,
+   "공기압FL": 39.885452,
+   "공기압FR": 39.522858,
+   "공기압RL": 39.885452,
+   "공기압RR": 39.885452
+  }
+ },
+ {
+  "id": "sample-3",
+  "dt": "2026-10-30",
+  "st": "18:49",
+  "et": "19:03",
+  "a": "경상남도 남해군 남면 306-13",
+  "b": "경상남도 남해군 남면 1835-17",
+  "aa": "아난티남해",
+  "ba": "",
+  "k": 2.9,
+  "d": 13,
+  "enc": "ohgsE}cjkWg@?o@@s@SkB]c@MgCkCAiBx@yG~AoMzB?|AIzAo@zJqDvCT|AHzCc@`D|@dE|OxGdMhAbDjChHSWd@v@d@n@l@~@AbAEn@L~@d@bAhA~DwA|Be@`Ae@`@",
+  "sb": 46,
+  "eb": 46,
+  "eff": 7.3,
+  "raw": {
+   "에너지(kWh)": 0.4,
+   "공기압FL": 38.797665,
+   "공기압FR": 39.160263,
+   "공기압RL": 38.797665,
+   "공기압RR": 38.797665
+  }
+ },
+ {
+  "id": "sample-4",
+  "dt": "2026-10-30",
+  "st": "19:08",
+  "et": "19:18",
+  "a": "경상남도 남해군 남면 1835-17",
+  "b": "경상남도 남해군 남면 298",
+  "aa": "",
+  "ba": "",
+  "k": 1.5,
+  "d": 10,
+  "enc": "oqesE_dikWd@{@~@{@b@c@?iASgBu@gAo@oBHkB[y@u@eASa@UqAoFiM{@gAw@qAu@_Bs@mBi@qBc@sBa@qBa@kBq@}Am@gA]aAQmA]y@",
+  "sb": 46,
+  "eb": 45,
+  "eff": 3.3,
+  "raw": {
+   "에너지(kWh)": 0.4,
+   "공기압FL": 38.797665,
+   "공기압FR": 38.797665,
+   "공기압RL": 38.797665,
+   "공기압RR": 38.797665
+  }
+ },
+ {
+  "id": "sample-5",
+  "dt": "2026-10-30",
+  "st": "19:57",
+  "et": "20:02",
+  "a": "경상남도 남해군 남면 298",
+  "b": "경상남도 남해군 남면 306-13",
+  "aa": "",
+  "ba": "아난티남해",
+  "k": 1.7,
+  "d": 5,
+  "enc": "ilfsEwpkkW?fB}Op@qCvAmBv@qN`BhAfIq@vAAfB_ArGt@nA`AZXnAj@VfExAdA}A?mB{@IO`@Ah@",
+  "sb": 45,
+  "eb": 44,
+  "eff": 4.5,
+  "raw": {
+   "에너지(kWh)": 0.4,
+   "공기압FL": 38.435074,
+   "공기압FR": 38.072475,
+   "공기압RL": 38.435074,
+   "공기압RR": 38.072475
+  }
+ },
+ {
+  "id": "sample-6",
+  "dt": "2026-10-31",
+  "st": "09:27",
+  "et": "09:55",
+  "a": "경상남도 남해군 남면 306-13",
+  "b": "경상남도 남해군 고현면 808-2",
+  "aa": "아난티남해",
+  "ba": "이순신영상관",
+  "k": 21.2,
+  "d": 28,
+  "enc": "angsEqejkWgABa@YoCmDJyBd@_BJqBfAkEq@{AQ{@Y{AO]yA@}AHsBJqCP{BM}Ac@IkA@aBHsRgA}DOeDcE{KkFaJkA{J{@]gOiBcCq@_Cm@eCs@aDiCiM{@sDfAmBpACdC[vAw@xAc@dCmCdDkDZ_ET{BnEqLuGz@cFiAiDaCgAgNlHoMfBiVqAkDlAaCEuKsEyNBg@kHU}I_@kHgGoWi@kAmLyNaAgGK}Fo@_FsB}GmBsFcCuEmD_FsC_EyPaJqBeAwAu@}C}AmD{A}EsA{F{GeA}AaAyCyA}DyAeEa@}AEu@yAQeBFcDLqEL_EHyELaGNcEJ{DHkFd@mDd@_QnMeC|DkApAoAv@wCf@kDZwDh@}Ex@eDn@iB`@u@Na@HeCj@eDb@aDBkv@cIyGn@aMd@mAMwDeA}EoCyEgCwGaAcU`LuOl^{E|DwYlYqCdE{@z@gAx@gQjEmFrB{DzDsBjEkArEeA`EgCjFeEzFyD|E_EnFmEtDoEf@eFmAgFgBqNzFs\\dq@{PzNeE|CPdAcFnCj@j@n@T",
+  "sb": 100,
+  "eb": 94,
+  "eff": 5.4,
+  "raw": {
+   "에너지(kWh)": 3.9,
+   "공기압FL": 40.248047,
+   "공기압FR": 39.885452,
+   "공기압RL": 40.61064,
+   "공기압RR": 40.61064
+  }
+ },
+ {
+  "id": "sample-7",
+  "dt": "2026-10-31",
+  "st": "11:13",
+  "et": "11:48",
+  "a": "경상남도 남해군 고현면 808-2",
+  "b": "경상남도 남해군 삼동면 20",
+  "aa": "이순신영상관",
+  "ba": "",
+  "k": 26.1,
+  "d": 35,
+  "enc": "ovatEoikkWV_@n@Ub@I`@]Fa@x@e@tB{@dBq@vARnBs@x@gB^aC`@{C~Ao@lAbAhBU`AaCjEcVJeArb@w]hEjB`FVtDiArD{D`DgE|CeEbEuFbBuCx@iBd@uA|@yDnAmElb@iThMwP`EqDrDyC~KcJtNyYtCyGzCmD|R}CrQtIlUXfFg@fMy@hEmApD{@fEJjDtAdCrBtMpHlEMzCm@jDw@tFoAzDq@nDk@jD[jCYrBIjAsApAuBbC{DfTaMdEa@nOc@rEMrDItM]|CIjC[l@aCfAaEjAiDpBmD~@sCJo@zBcRjAgGrEyKtCgAvDk@pEw@lDuCbTwZ~JmN`DkFdCoCrG{PhBeHdAkTv@uHhHyRzNcPvGw]pBmGbKyP|CcGpBwElBwE|BwFdAgCTk@N]nA_DdBaEhBcDpDkEvDyCdNeHlAMd@}@FkAAeC{@sEuBuEgBmDgDkCsCgCmAsEeAuGcBiFaDwCwDkDmC}ByMiJkAuF?sFByD@qBBsD@}B@mCU{Gi@eFm@yEw@{DGmA^yFCiC]aCa@uC@iBr@uD\\uCJkBVuAPyBHwDZuCFcCP}BNaDKeCYkFB_DfGgNn@eDScC\\iCXyDIgCd@eD~@aFt@qChAqAfA_CbAaBbAkCbBgBHcCg@}Cg@aD]aD|@oJZaDy@mKm@_Eg@mCd@eNLaD@g@fByJhCcSlAsPP_B[iBdCuExAeKRkDhBgJrBgNVkCOcDa@\\",
+  "sb": 94,
+  "eb": 88,
+  "eff": 6.3,
+  "raw": {
+   "에너지(kWh)": 4.1,
+   "공기압FL": 40.61064,
+   "공기압FR": 40.973236,
+   "공기압RL": 40.61064,
+   "공기압RR": 40.973236
+  }
+ },
+ {
+  "id": "sample-8",
+  "dt": "2026-10-31",
+  "st": "12:54",
+  "et": "13:02",
+  "a": "경상남도 남해군 삼동면 20",
+  "b": "경상남도 남해군 삼동면 614-14",
+  "aa": "",
+  "ba": "남해마루",
+  "k": 4.7,
+  "d": 8,
+  "enc": "c`lsE_fnlWQjBqAxJs@`DeB|K_@rCY~AEbCaAlB}CtAq@_BiA_Cq@sAqAiAcAeAm@uAaAuBq@eBSi@Wg@o@{Aa@aAq@uC@yBPyBxC}T^qDxCcPxCeErIyIlK|DrBxBrHm@vC}A|IaF|ZsSjDqCrG}@]KyA?_@?",
+  "sb": 87,
+  "eb": 87,
+  "eff": 18.9,
+  "raw": {
+   "에너지(kWh)": 0.2,
+   "공기압FL": 39.885452,
+   "공기압FR": 40.248047,
+   "공기압RL": 39.885452,
+   "공기압RR": 39.885452
+  }
+ },
+ {
+  "id": "sample-9",
+  "dt": "2026-10-31",
+  "st": "13:43",
+  "et": "13:47",
+  "a": "경상남도 남해군 삼동면 614-14",
+  "b": "경상남도 남해군 삼동면 478-3",
+  "aa": "남해마루",
+  "ba": "동부대로1030번길 59",
+  "k": 1,
+  "d": 3,
+  "enc": "g_jsEexplWqAbAyGfCg@_AOwAs@}AcB_A}@^i@d@iAcCmDx@iBHkCfAA`@",
+  "sb": 87,
+  "eb": 87,
+  "eff": 16.8,
+  "raw": {
+   "에너지(kWh)": 0.1,
+   "공기압FL": 40.248047,
+   "공기압FR": 39.160263,
+   "공기압RL": 40.61064,
+   "공기압RR": 39.160263
+  }
+ },
+ {
+  "id": "sample-10",
+  "dt": "2026-10-31",
+  "st": "14:01",
+  "et": "14:09",
+  "a": "경상남도 남해군 삼동면 478-3",
+  "b": "경상남도 남해군 삼동면 산271-4",
+  "aa": "동부대로1030번길 59",
+  "ba": "",
+  "k": 3.9,
+  "d": 7,
+  "enc": "mcksEozplW`DWl@AbAOp@Ox@Yb@?bAzBdFl@^lBVdAfBb@b@G|FuE|C[vBAhCL`DRlK|AfJhFtL]z@nCdBUxAqAvCi@jKsDxC|ChHlHhCg@jCo@lCQlBuA|@aF`BiBv@sDbBwBlLoIo@Bu@_@i@B",
+  "sb": 86,
+  "eb": 85,
+  "eff": 4.1,
+  "raw": {
+   "에너지(kWh)": 1,
+   "공기압FL": 40.248047,
+   "공기압FR": 40.248047,
+   "공기압RL": 40.248047,
+   "공기압RR": 39.885452
+  }
+ },
+ {
+  "id": "sample-11",
+  "dt": "2026-10-31",
+  "st": "14:18",
+  "et": "14:35",
+  "a": "경상남도 남해군 삼동면 산271-4",
+  "b": "경상남도 남해군 상주면 1227",
+  "aa": "",
+  "ba": "상주로 4",
+  "k": 11.7,
+  "d": 17,
+  "enc": "guesEunqlWrN`B`Ab@`A[`AS|@v@z@jA`ATjAUlAFlAt@jAz@lA|@t@p@dIoErCa@dCvA~Hq@nDJlJrDhJxDfDr@jWqFxHcHdB}@rAvAlAxBPhEhFtKX~MOzObAdEx@rDXvC|AZv@kCp@_DKkEdA{BzAgAdFtM`BhC~GlHdDl@xBtCrBxBjCjClJfJnCnCfBnBjAxCvAtDvC~@bCpAxBbCjAjAjAv@HvASdCSfDd@bEpBlE`BlDpHrObHvNlBtDeDtb@mDvKxAbCpB|AlFdLlB`G|@`E|AfElEhOhArGl@hDn@xBa@xQh@dEbEdJmO`Fb@|DSxJgBhBiA~Aa@lBKx@\\NbA`BEbAc@R",
+  "sb": 85,
+  "eb": 83,
+  "eff": 9.5,
+  "raw": {
+   "에너지(kWh)": 1.2,
+   "공기압FL": 40.61064,
+   "공기압FR": 40.973236,
+   "공기압RL": 40.61064,
+   "공기압RR": 40.61064
+  }
+ },
+ {
+  "id": "sample-12",
+  "dt": "2026-10-31",
+  "st": "15:40",
+  "et": "16:15",
+  "a": "경상남도 남해군 상주면 1227",
+  "b": "경상남도 남해군 남면 744-1",
+  "aa": "상주로 4",
+  "ba": "",
+  "k": 22.7,
+  "d": 34,
+  "enc": "g}|rEejdlWkErCuBhA{GlD}Ax@uAt@eB~@gCrA}BnAgCrAwDnBiCtAoCjAsDJcDEmEG_EEcDGuCq@qB{CuA_Eg@mH_CpCuAbCg@fDa@rEg@lDYbDNpFAxDLpDx@dE{@hEmAjCkBjDeAtCL~DO`TEhAEhAGfAGfAGhAGdAIbAO`AiAfDsBxGH`EvBfFdAtD~@rDfB|Dp@|CXdE}EjTm@zFiA`Dy@dEJzE]vDoFnIqE`AkC|AyBx@{BmAgBmBoDk@oEi@sDUsDDeEFuEByDB{Do@oCoB_Dy@eEq@gDu@{NuBcFMoCUaCsAuCiB{ByAgBgAsCe@gCKyBgA}BiCmCgCwCsAeDcBcBoCsAeDaDeDyC_AkGkLeBcEYkA_AxAqAdBsAl@i@|@e@fBm@fCoA`CiA`Cc@fA_A`Cu@lBq@fBw@pB_@hAqAdFA~BV`CZbCf@|Cj@|BPtCDzDWjDWzDEfCBrAEnAQnAIj@Gh@Gd@Y|@UvCStDC|JTvCEzNq@fC^fKHxADp@Dr@FbAFv@LbBPrDPvBt@hCxAtBr@rCp@vCbBrDjE`KnCfCtCxL~C`NdC`DxIzA`HxHx@pC~BzHcB`JhArD@~Ck@rCbGj`@u@|EsC`KdBvApBbBdBtAz@l@p@eAr@{ApA_AlBm@pBq@lBm@lBo@bB[|BXtBOvBC|CWvCHdBzAxUoK|BiA~A_A|EkFhBuBhI_FpReMpB@zBNnAh@bBv@~@r@pAbAbBV~@uAnAaAtAKlBg@`BuA|@aAvHqGnC}A|IkBjG|@`LEzB~@j@rB^~BpAr@v@bAbAtAvBxAZ|BjCtE`B?|@lBjApAbCe@jA`Al@bCZ|CXrCArCd@hDx@bDGlBgAfDa@jKEpBk@pA",
+  "sb": 83,
+  "eb": 78,
+  "eff": 6.3,
+  "raw": {
+   "에너지(kWh)": 3.6,
+   "공기압FL": 40.61064,
+   "공기압FR": 40.61064,
+   "공기압RL": 40.61064,
+   "공기압RR": 40.61064
+  }
+ },
+ {
+  "id": "sample-13",
+  "dt": "2026-10-31",
+  "st": "16:21",
+  "et": "16:23",
+  "a": "경상남도 남해군 남면 744-1",
+  "b": "경상남도 남해군 남면 산312-10",
+  "aa": "",
+  "ba": "",
+  "k": 0.9,
+  "d": 2,
+  "enc": "oc~rEyqrkWSrAbAx@bAb@^nA`EvN`MaDb@O",
+  "sb": 78,
+  "eb": 78,
+  "eff": 14.9,
+  "raw": {
+   "에너지(kWh)": 0.1,
+   "공기압FL": 40.248047,
+   "공기압FR": 39.88545,
+   "공기압RL": 40.248047,
+   "공기압RR": 39.88545
+  }
+ },
+ {
+  "id": "sample-14",
+  "dt": "2026-10-31",
+  "st": "16:29",
+  "et": "16:55",
+  "a": "경상남도 남해군 남면 산312-10",
+  "b": "경상남도 남해군 남면 306-13",
+  "aa": "",
+  "ba": "아난티남해",
+  "k": 13.7,
+  "d": 25,
+  "enc": "wd}rEysqkWv@rDa@xLQ~Bp@`BlA`BB`CkFzFfApCO|AeAxBy@hDGbDf@lCFp@Mr@{@jAoB`CeBdCy@xBkFfP]|_@F~AmAnAuBfAsCt@eBtAiBfCmApCiAhC_BhC{BzBiBpA_ChBuClDeBfAoBlByBpBcBvAeBnCgBfCy@jBoAt@qCrCRzChAzA}BX_HgKkBiCsBq@oBaLm@aQ}@mFaAuKk@yCwGoKoBv@J`ENzBHdAXhLSjE{Iv_@{BjBw@nEw@bEmArFoAvDkBtDkB`EuBdBsI~FiC|@cAbA_ARyAYgAL}A\\{A`@yA\\cBh@uC|AqBFgH`BsCyA}B[yAuBsB}@kBs@aB_AeDc@aCU}BEwCVkCHaAk@oAcB_Bo@w@{@[LFd@Eg@Ec@c@}@}CqHwB{CsE{M_AwEkAkC}@qB_@oC_@kJwB{QBb@VxEPjDh@fCz@lCClC@tBVbCOn@_Cd@iDJqC]iKnDqBz@qBBaCBsAF@hAd@|B\\bCu@~AArBo@xBOnBV|A`Bh@VjA^\\p@Qt@VfCpAb@o@Bo@?}@Cs@g@E",
+  "sb": 78,
+  "eb": 76,
+  "eff": 9.7,
+  "raw": {
+   "에너지(kWh)": 1.4,
+   "공기압FL": 39.885452,
+   "공기압FR": 40.61064,
+   "공기압RL": 40.248047,
+   "공기압RR": 39.885452
+  }
+ },
+ {
+  "id": "sample-15",
+  "dt": "2026-11-01",
+  "st": "08:14",
+  "et": "08:23",
+  "a": "경상남도 남해군 남면 306-13",
+  "b": "경상남도 남해군 남면 191-5",
+  "aa": "아난티남해",
+  "ba": "보물섬한우곰탕",
+  "k": 2.2,
+  "d": 9,
+  "enc": "gigsEufjkW?f@_@d@?dA`@@VOWo@k@Be@DmCw@mC_CBmGPoBJ}Aj@gAQuB]cBQiAlAc@fBCzABbBi@bBa@nBu@bCqAdC[tBZlCGjB[z@UVa@U{AKyGWwBw@{AWuBM{CMeCO}AG_@",
+  "sb": 100,
+  "eb": 99,
+  "eff": 6.3,
+  "fr": 87.2,
+  "raw": {
+   "에너지(kWh)": 0.3,
+   "공기압FL": 37.709885,
+   "공기압FR": 37.709885,
+   "공기압RL": 37.709885,
+   "공기압RR": 37.709885,
+   "FSD누적": 1609.4434,
+   "FSD사용률": 87.2
+  }
+ },
+ {
+  "id": "sample-16",
+  "dt": "2026-11-01",
+  "st": "08:55",
+  "et": "09:33",
+  "a": "경상남도 남해군 남면 191-5",
+  "b": "경상남도 하동군 금남면 771",
+  "aa": "보물섬한우곰탕",
+  "ba": "하동케이블카 주차장",
+  "k": 31.8,
+  "d": 38,
+  "enc": "orfsE{rlkW[kAyAsKQwBSqBQqBUoCTkJrDeJd@mKi@_@}PjFcEzLoBbBmDvHyCdByDuGyBsBqJpAwFxFiJfBsCYaH_AoBi@sA]_Bc@}Aa@gBkA{BoBeUhHmApCgGrIqU|JaBgCb@}PqBkDqBYgCfAaDrCoChAqKhCgEaBcMEkE?yB~@wBLmDcA{JwCqKE[uKWaIwD_W_BqEqAqCgBsC{DwDyBqCo@}D}AyQoH{RaKuNyCgCyMcF]QsDmB{CwAuLkEyCwF}CwIm@}AaAuC_@uA_CiA_NZaTh@mEHyDJgAHsEl@sMvE{C~EqIrJqCb@{CXkDd@aEp@oSfEuFHeEsAiD}CyDyDqDsAkECsGdBuDp@uEToGj@sD\\}K^uFkAyo@pIeB~EaGtL{BhCsC|BeDlCuFrEsMdO}CfEiCjBcDjAaF~@mFhAaEvBuDrEgBvEyAdG_C~FsC`EaDhEer@fRqInS_EjCaEfDaIvWcEfFiXlN}GAmNkMkP_CmZuAyFi@_GcBuO}M_Q_PmF{CoGoBmFg@aGFuRxDwFdAoStDySfEgFKn@{CzC}Sp@mG@iBCoAkB{B{EaNc@_Ga@aFeBkFsDmDyCwBaD}BcFoD}DqAoEq@mF{@qE[_RhDkFd@{Ey@eDuBiDqDiCyCcCuCoDcEqDcEuC_DkEcCgEc@_Fe@uCcAu@i@oEoG{BwDmC_E_DuBsEwAuBo@]KiA_@gCoAcC}BoC_EiC_CeAg@}@D}@C[f@`BbB~B~A^l@TV",
+  "sb": 99,
+  "eb": 91,
+  "eff": 6.1,
+  "fr": 87.4,
+  "fsdKm": 30.5041,
+  "prevFsdCum": 1609.4434,
+  "raw": {
+   "에너지(kWh)": 5.2,
+   "공기압FL": 39.160263,
+   "공기압FR": 38.797665,
+   "공기압RL": 39.160263,
+   "공기압RR": 39.160263,
+   "FSD누적": 1639.9475,
+   "FSD사용률": 87.4
+  }
+ },
+ {
+  "id": "sample-17",
+  "dt": "2026-11-01",
+  "st": "11:48",
+  "et": "13:42",
+  "a": "경상남도 하동군 금남면 771",
+  "b": "경상북도 성주군 수륜면 1369-6",
+  "aa": "하동케이블카 주차장",
+  "ba": "",
+  "k": 155.3,
+  "d": 114,
+  "enc": "cgotEusrkWiBcBUS{BiAMo@`@Wx@_@yAa@wC?cNQ{DYsCOgRwAgEi@mP{BqEgD_BgEo@uFw@wHq@yF}AuEiEiEcEgAqPqBcE[mCM}@EeAEkCMmDM}FUmES{ESgGWwXl@sDL_DXcDl@oE`AqDv@oDv@qFlAyDx@eDr@cDGoCu@cCcAqBUu@QqA~@wBfB{IhFeCx@o@O_AcAsCM_CP{Br@{CP{CfAoCj@uDa@yCg@eBMaAEmBGcCEgCKuPaFaDgEwCmDcEoD{F}E{EgE_FgEmHmGgFsEmFmHgDcJyAqIcAcJiAuKoAcL_AsIw@iKa@uLSca@tDkd@pAeLfCu`@gAwb@gHaa@}CwJkN}b@wAkLLmIb@kIk@yJ}B}GoMgWoFcFgDsF{Ei[sEwJ_OiT}EcGaFoEoG{FaTgp@n@iOpAq^u@}K{D{d@kB}Lm\\upA_CcK}UeTgGaH_CiHy@oIc@sJ}A_]y@mIsBaGeEcFmFaD{EkCwEwCkEgGoBeIc@wG}@mHw]{VqHmD}EgDgQiNwQkT_NmTmCeHaC}F_C_GyCmHaDyHkCuGkDkIaEkHgE}EaV{MyTkJqYsAmHJmSa@aE{C}Dm@_F_A}GwAmDn@WfQ|@`I}@rGoArHuBfL{A~H}A~HqCxK{CzIsDdIoFfJoG~HiGbGmHpFkHlEeX~OiHnEwGzEaF`E}UfUqGjG}QnQiEhEeDbDeD`DaFzEeNjOoQ~c@_ErKsF|I{FvFoYvKoJbCwHnBcJdDmIvEkGdFwXdb@aGbLoOl[eElJiExJmDbI}Pt_@yEtJaFtJ_Ph[}Qt^oUrZsIzD{HzAgIPoLgA_I_A_I}@uJmAsJa@sj@fMaWrXsFrL{C~IsC|IeQd_@uHjGa\\|GyJAo]Kg_@TuLvA_`@zMsMjIsW`QoGjE_GvEmF|F}FvIwDdIwC|IeDfNcCjJmPj]qGzHaGrFqGrEeKfFiHzCkHvCqKpEqH~CaIlCkKjC}IzA{I|@yLf@mIJcHH_i@nAqK\\e_@nB_b@fEsJbA_J~@sK`BcKfDsHjE_G`FcGlHcF|IcEvIeTz`@wJzIyHfEsIpC{KzCsJnCsIpC_KrDkKrC{I`BwKpA}IbA}^|IeKfDkInCcIjC{HrCsEfC}EbEwFvHsDlIgCdKcCxMqBxKeCxMcChK_C`IqCbIwErLaDjIeDpIyLh[wFlNcFfIkGpGgJpI{FnFaFtEgGvFqFbFcGtFeJrIqG`GoG~F}HfH_J`FiHlBuIp@qWbAoI\\{If@iH~@gJxB}HtCwH|DuK`HoH~EoHzEiJxF_IvDaKjDoKxB}I~@aJX{KSaJy@{_@sD{K^qKvBeIhDaJrGeGvGiGjHsIbK{FzGeFlGyF`IcEhHuEvKwD|LmClKoCtKoD~LqExLkEbJeXb_@q[tUq`@rTijAtL_KfD_XlWwE`LwCjMkAdLeAdN}@`KwE~`@kCtKkD`KmDtHeFvI}EnGsFzFmH|FqGxD}FjDmHtDqE`CmE`BySmF_a@wt@mF_LyQe[oFaLyDsJsEiLqEuLuCgKkByKcAiPBgLlGwd@fNco@`AkN?uMiAaLsTua@}I}FaJsFqHqEaJqFkHoEed@{ZeIaHgHgFsHkEsJiE{HsDqHgEkKcH_HqFsGyF_IeHgX}XsG}I}EiIcEeJwEqNuCcK{CcKmEeLgGeKcG{GqIsGmHmEqHiEiJqFgJgFiIiCmK}@}IHs^wGuIcGoGqGiGuG_JkJmGyGsH_I}GkHeFkFyEeFuHaI}FeGgGuGuHaI{HgImGyG{HiIcGcHcFiIg`@anAe^kNma@kEwKmAuI}@i\\oDq\\mDcg@{MqIyGkGaHyFgHqIoKyFgHyUcWsIsCsHe@{HP{Lr@y\\aE}IsGaQk[qEsKgDaJcD}JuKk^}CaNaBoJoLw{@o@_JlJ_}@~Ncb@p@}Br@_Cr@}Bt@}BxDqKpD}JvCuJlDi_@UwNYgK[kK_@}M]iLcBmg@uAmNgNeh@gC_K}A{IiCw`@DeNTk^HuMLcHFiEr@{EfBiCjBsJEqAU[gEnIMcCAmAAuA?wA?yABwA@wAByAB}AD}AF_BDaBDaBDeDVg^{DmzAqCe`@[kL[gL{@{Y_A_][iLGk^nBeb@xDg]vAwLfAcJlAaJhBoKhBcIrByH`DsJ|BeGdKoU`EiJhC_GbEaJzDqInCeGfCwFfDcIzB{FfCcIpC{K|BeMnAaKbAkOVcKBcKIiM_@sJq@gJ{AqMyAiI{B}JcCwIeBgHoAwH_AoKUuIB{KLwITmF`EdE}BjGcD~CeEvAaHUmEiBeE_CoFgB}E]yEl@wEtBgDbDmB`DsArEo@~D]dE]dG[hEqMdTgEbDwCjCwChCiE`DcDlAcBjB`@jEr@|Dp@tDNvB}@h@iCr@kDhAaD~@qDx@iFf@uB|AmApCwKr[{PjMwGnAwEz@gEx@oCl@qAPm@F}@SqAp@iCRyDX{CLiOdEiPpHaMfNmQr[s@nBsFhK_CdFcBhDmBlDoDnCwD`AcFfA{EdAwEdAqDn@{MgAe[gAaC{@uBKqJa@aCK_FnFo@hCaCjGeBu@cTyJ}EsFwBmAyBMsBs@_D}AsKs@wKwDgB}AiG{EmAbC|AhNbCTUlDcCn@sJaGaB{Cq@}Dg@wC_B_CmHqF{C]mBUkA~@MfCBpBi@|BmBzAcAwAcBFkBlBsAvBsGrBcA~BLzBaAnAwAlBq@nBiAtAeC~@iCDoBeAcCKkCDuBoAqCiBgBsB_BuAkDaA}AaBaDuIaCcA}@_@[U",
+  "sb": 91,
+  "eb": 53,
+  "eff": 5.9,
+  "fr": 83.6,
+  "fsdKm": 59.9357,
+  "prevFsdCum": 1639.9475,
+  "raw": {
+   "에너지(kWh)": 26.4,
+   "공기압FL": 38.797665,
+   "공기압FR": 39.160263,
+   "공기압RL": 39.160263,
+   "공기압RR": 39.160263,
+   "FSD누적": 1699.8832,
+   "FSD사용률": 83.6
+  }
+ },
+ {
+  "id": "sample-18",
+  "dt": "2026-11-01",
+  "st": "14:31",
+  "et": "14:44",
+  "a": "경상북도 성주군 수륜면 1369-6",
+  "b": "경상남도 합천군 가야면 996",
+  "aa": "",
+  "ba": "",
+  "k": 6.8,
+  "d": 13,
+  "enc": "}coyEe`cmWfFjCh@pCfAtCtGnD`HnGdCtA|Bf@nBYxBx@nBf@vBG|BeAd@g@l@uAn@cBdCoGtSwLdE{E[}Ct@cBfId@xHrGnFbQxCfDzB|AnB?{AsRd@wDdHvCzJzEjKrBdE\\fCzA|Bh@|H~EvAfBvBErGjEJx@{@`BgBbFgBfHEzAnBhF`Br@nAj@^J|@y@rAqCh@mB`@cCf@}AX}@V{@Rm@Rg@n@BTrDPgCSj@",
+  "sb": 52,
+  "eb": 53,
+  "eff": null,
+  "fr": 83.6,
+  "fsdKm": 5.5038,
+  "prevFsdCum": 1699.8832,
+  "raw": {
+   "에너지(kWh)": 0,
+   "공기압FL": 38.435074,
+   "공기압FR": 38.435074,
+   "공기압RL": 38.435074,
+   "공기압RR": 38.435074,
+   "FSD누적": 1705.387,
+   "FSD사용률": 83.6
+  }
+ },
+ {
+  "id": "sample-19",
+  "dt": "2026-11-01",
+  "st": "16:53",
+  "et": "18:24",
+  "a": "경상남도 합천군 가야면 996",
+  "b": "경상북도 상주시 공검면 200-2",
+  "aa": "",
+  "ba": "수퍼차저 상주",
+  "k": 104,
+  "d": 91,
+  "enc": "yjhyEslamWSo@DyB?oAGm@cAa@{FkCcGwEgJkDyAuBoIcC{BuAeCk@{BCkCEmL_EsBeAS_@oAkAc@g@q@{@mA}@mAXi@|AfAnMzAtApBq@n@jA_BrBoB`@eBh@wBmA}BsBaBqBsAmDg@yCi@yC{AsBqAiBoAcBkC_@qC]aFrB\\bC{K~FcBfCoAlBcAdAqElAsC|IwGpFkCKuHw@_CaA{GwF_PyQ_CeAiFeEy@cB_Bl@gCdAaB_AoFoMq@yBn@sBdAyBLa@uFo]eCuHmEmGyB{AcImF}@uCiCiJ{ToZmI}EeBkBqB{@eKiQwCuAyBo@wAeAgAiCqCoKmAuCaBaAyDyEaI{CoIgE}B}@mA{@MiCi@qMyCkNiFwI]eDMsDU{BB{C@eD?eCSqAgNbHsF|BeEbAqEPsGm@{Eq@}Eq@aGk@aFUaFScGU{S?aHaAkEmBaEiCiF}B}F_@uEj@aFhCiD~DmCvFuCtGoC`GyCvDwEnC_Er@mEEqG}@oEi@gQxAgGlBeEtAqEhAaGx@aGt@aFl@oGv@gFn@kFn@iG^eGeAeEmCwEyEwD}DwDyDmFsFqDyDmDqDkMuMkDsD{JwL{IoSuB_GaBaGo@oFeMq^{CeGaHyVeBeZ_@mYcAmHsH{ScD}E{CcEcDoEiFiH_Tag@kBsIiAaHyDoViK}q@?wD`Bi@{FpI}KfBeMDyDy@cItEaA~F}BvCuDfCyFxCmFlBkH~AwYrDmb@bD}JQkHWaI[c[w@uJR_I^eIl@qJhAwJ|AyH`Bk]vKac@vPuIxC{IdB_I`@qX{DaI}DkGyDsGqDgI_F{GgE_[gR}s@}n@mIoIoXaTmIsEcHuDcHsDuJkFoGgD}GoDmIoEkZyMgJuBmH}AuIkBsIiBuGwAkGuAch@_LmJ_BwGg@{GOss@jD_YX}Kp@cZnHcK`FcHvDaHrDuIvE_HrD_HrDwJfFqGnCsGnBuJjBoHr@_IPuJWkIm@}Hk@oKu@cHg@oIm@oVgBeKs@uYeEa[aNiIiGoQ}RyRkWiHiGckAgVcIKwGKwa@s@}Xe@oHKgFAaHJiUxFwI~Fe`@pj@yFrEcGxCg\\~Ea_@bBy^dBak@fFuJjByGtAmIfBoIbBeHxAa[lGkJlBsHxAaJdAyIf@cHL_HEmI]yGm@cIcAoIeA}Gy@oXgD{JkAuGy@sGu@eIcAoIeA_Hy@aIaAcFq@oEi@cFm@wFo@eFq@qGm@mFEaF\\wFhAsEhAsTxF}IzBwGdB{GbB}I|BeJ~BuHnBgJ~BgHjB_InBsHlBkHbBuFbA{Gr@yFVmGBkI_@eHu@qWgFiHo@yEF_Fv@kGzBwEfDaEtEqFrHkD|EoD`FwEnGmPxQ{G`HqElFcExFyEzHePr^_DxHkCtFwDrGkE~F{D`EuEbEwE`DoC|AeB|@yB~@mC`A{Bp@sCt@aDp@iDr@yFfAkDp@}MjCsE~@iEx@yNtC}NvCyE~@mE|@uE~@}LvA_QCyR_AqGY}F[gX_AocAoGmGaD{E{Cmh@c]oWwPwQsL{VeNaG{Bq^eIy^yAqLB_WE}Ny@sD]oD_@aFc@_FWmNg@_FQwQm@_GEgR`BmUfJoF`F{DtF_DzGyDrKaDhHwDhGqFbG}DxCgElCoFbDmE|CwN~OiDpE}CbEwDbFeOrQ_F~DgEjCiErBeHdCyx@AiYLiKjBsWrLqHfFyGtEmFtDuGrE{VdQiEvC}DhCeG`DoHnC}HbBkGr@mHT_GIuFQkH[}H[eXaA{p@qAwIb@wUlDyHrB{EzAgFnBgGvCqEhCmEhCwGxDiEdCkEhCkFxCkF~CgEdCwFlDqDdCoDdCqE`DqDhCoE|CoE|CqDhCmEzCwEtCwDxByEfCqG~C}EtBiFxBoFxBkDzAyCnAuD|AmCjAkChAqD`BgD|AqD|A{FdC{PjHqS`J}Q~HkDEgCdA^zMvBpFbHrPvAfDtA`Do@xJoAgBtX{Mff@b@dFZxHJLd@",
+  "sb": 53,
+  "eb": 27,
+  "eff": 5.8,
+  "fr": 81.4,
+  "fsdKm": 39.1193,
+  "prevFsdCum": 1705.387,
+  "raw": {
+   "에너지(kWh)": 17.8,
+   "공기압FL": 37.709885,
+   "공기압FR": 37.709885,
+   "공기압RL": 37.709885,
+   "공기압RR": 38.072475,
+   "FSD누적": 1744.5063,
+   "FSD사용률": 81.4
+  }
+ },
+ {
+  "id": "sample-20",
+  "dt": "2026-11-01",
+  "st": "18:40",
+  "et": "19:39",
+  "a": "경상북도 상주시 공검면 200-2",
+  "b": "충청북도 충주시 중앙탑면 산56-7",
+  "aa": "수퍼차저 상주",
+  "ba": "",
+  "k": 73.9,
+  "d": 58,
+  "enc": "k|z}Ek~fmW|Em@z@CCe@gAoAwAO_B?kLpByM[sF[uRAcFfA{C~@sD|@kDOoGiKiBgE}AeDwAiD}AoEi@{Dd@mE`Co@x@tBcAnCeDxDyChEwLdUkCpH_CxHeBnG}BtIwBdIyBhIgCfJ}BzGmDfHaDpEuB|B}BnBoBvAeBbA{BdAoDnA{Cr@cKz@sDAqDIkCGuCMaCK}BGkDKkCKsCI{DOmDMsEOoEQ}DUaDS_Ee@{Dm@{R{DsG_AmFk@qG]yGO}FBoGJuGJiFHuF?iJe@cHwAsGkCwHiFqDsDoDiEaEmFmDoEsQySqHsFcIgE{FsBaHaByFs@}F[mGAiFR_Ed@uEx@aEdAkExAeChAs@\\e@TsBdAqBhA_ClAgKvFwYzO_]zQgHxDcGdDgFpC{GrDaGtCiGtBcI~AeHj@}I`@qVbAmJ`@}YnBgJnAgi@nNw}@fi@wElEoD|Cyd@p^oFhE{DzCqPpKwQvHiExAmg@nR_QtM{O|O_EbEyQnMcI`CcGv@qFNaVs@mFUqEKyEIoVfBkH`BeQbHaWrSqE~F_EnGsCpFmMdUgCrDcBxBsBdCuDdEcO~M}HnGcHxFiFdEsErD}D`DeEfDkGbFaEpDeE|DuE|EcSpXqDpG}CnGqBvEwBxFaB`FyAdFgBnHgAlFaAvFeAvHs@zGi@~Ge@`JUfFMvFMxHAdIf@rc@f@p]PbM`@bZLbK`@~YJxHXhSJtGHbG~@jz@yDf_@mDrJ{VbZaRzTy_@pv@yR~[{u@dN_Hq@oFi@uGo@qZyBgIGmYhBiYlG}GfCyG~C{SfMgWnP}HbFuV`PoHxE{[zS{GlEmGbE_Q~KwE|CePhJwD`BmMlEuUpEm\\tCqHpAmGtA{EhAgWvH_EfBuPnJeEzCsOtMgFnEoRnPgv@ns@_FtHqKh[qB~IiHf\\{AdH_BjHoA|F{A`H_F~TqBdJwAnGuAnGkBrIoAzFoA|FeB`IaBbHiBlGmCxGiDfGsPpQ_InEcGvBaG~AiHdBuFtAqFvA{HlBiFrAuEhA{IfBqGz@{Gn@mIh@uG`@_G\\cHd@iHb@mG`@kZtBkYjG_XvOaGzFoOhTkAnBgHhMeCnEyGtLcNrU_DrFmDjGiD`GmEzHc`@pq@eDxFqCtEsU|XwIpGkn@|QcHXgG?mW_BqX{Bin@}AioB~RgIQwGm@yFaAcM_DgEmAaOgEsGeBi^yDqKNiHl@qGbAcHtA}E~AeFpBqGzCmFrC}GxDkGnDsEnCwP`MgD|C}Bj@i@C{CnCm@r@_@f@]T",
+  "sb": 59,
+  "eb": 43,
+  "eff": 7,
+  "fr": 78.8,
+  "fsdKm": 3.7813,
+  "prevFsdCum": 1744.5063,
+  "raw": {
+   "에너지(kWh)": 10.6,
+   "공기압FL": 37.709885,
+   "공기압FR": 37.709885,
+   "공기압RL": 37.709885,
+   "공기압RR": 38.072475,
+   "FSD누적": 1748.2876,
+   "FSD사용률": 78.8
+  }
+ }
 ];
 function buildSampleTrips() {
-  const W = SAMPLE_WAYPOINTS;
-  const defs = [
-    { a: '서울', aa: '집', b: '안성', ba: '안성', from: 0, to: 5, dt: '2026-12-20', st: '08:10', et: '08:52', d: 42, sb: 82, eb: 74, fk: 0.92, ek: 6.0 },
-    { a: '안성', aa: '안성', b: '금산', ba: '금산', from: 5, to: 11, dt: '2026-12-20', st: '09:05', et: '10:15', d: 70, sb: 74, eb: 59, fk: 0.78, ek: 11.3 },
-    { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 80, eb: 47, fk: 0.64, ek: 24.8 }
-  ];
-  // 샘플 FSD 정보: 구간별 fsdKm·누적 사용률(fr)·raw 누적값까지 실제 응답과 같은 형태로 기록
-  let cumKm = 2351, cumFsd = 1827;
-  return defs.map((d, i) => {
-    const pts = W.slice(d.from, d.to + 1).map(p => [p[0], p[1]]);
-    const km = Math.round(polylineKm(pts) * 10) / 10;
-    const fsdKm = Math.round(km * d.fk * 10) / 10;
-    cumKm = Math.round((cumKm + km) * 10) / 10;
-    cumFsd = Math.round((cumFsd + fsdKm) * 10) / 10;
-    const fr = Math.round(cumFsd / cumKm * 1000) / 10;
-    return {
-      id: 'sample-' + (i + 1), dt: d.dt, st: d.st, et: d.et,
-      a: d.a, b: d.b, aa: d.aa, ba: d.ba, k: km, d: d.d,
-      enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb,
-      fv: '14.2', fsdKm, prevFsdCum: Math.round((cumFsd - fsdKm) * 10) / 10, fr,
-      energyKwh: d.ek, raw: { 'FSD누적': cumFsd, 'FSD사용률': fr, '총주행거리': cumKm, '에너지(kWh)': d.ek },
-      tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
-    };
-  });
+  return JSON.parse(JSON.stringify(SAMPLE_TRIPS));
 }
 
 /* ================= 데이터 정규화 ================= */
@@ -994,9 +1452,9 @@ async function loadData() {
   };
   let bootProg = 15, bootTimer = 0;
   if (!api) {
-    setBootProg(100, '샘플 경로 준비 완료');
-    showBanner('Apps Script 주소(?api=… 또는 아래 입력란)가 없어서 샘플 경로를 보여드려요. 텔레그램 경로 링크(?api=…&id=…)로 열면 실제 주행이 표시됩니다.', 'notice', '');
-    applyData(normalizeTrips(buildSampleTrips()), '샘플 경로');
+    setBootProg(100, '샘플 일정 준비 완료');
+    showBanner('Apps Script 주소(?api=… 또는 아래 입력란)가 없어서 샘플 일정을 보여드려요. 텔레그램 경로 링크(?api=…&id=…)로 열면 실제 주행이 표시됩니다.', 'notice', '');
+    applyData(normalizeTrips(buildSampleTrips()), '샘플 일정');
     if (ldPb) ldPb.classList.remove('blue');
     if (ldPw) ldPw.hidden = true;
     return;
@@ -1022,8 +1480,8 @@ async function loadData() {
     setBootProg(100, '완료!');
   } catch (e) {
     clearInterval(bootTimer); bootTimer = 0;
-    showBanner('경로를 불러오지 못했습니다: ' + e.message + ' — 샘플 경로를 보여드려요.', 'error', api);
-    applyData(normalizeTrips(buildSampleTrips()), '샘플 경로');
+    showBanner('경로를 불러오지 못했습니다: ' + e.message + ' — 샘플 일정을 보여드려요.', 'error', api);
+    applyData(normalizeTrips(buildSampleTrips()), '샘플 일정');
   } finally {
     clearInterval(bootTimer);
     if (ldPb) window.__bootProgHideT = setTimeout(() => { ldPb.classList.remove('blue'); ldPb.style.width = '0%'; if (ldPw) ldPw.hidden = true; }, 220);
