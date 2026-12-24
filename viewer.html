@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 326</div>
+        <div class="topMenuVer">Version 327</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2703,10 +2703,16 @@ function renderBatt(sel) {
   const battPlain = (chargeArrow && !chargeArrow.whole)
     ? Math.round(start) + '→' + Math.round(end) + '→' + Math.round(chargeArrow.to) + '%'
     : Math.round(start) + '→' + Math.round(end) + '%';
-  $('battTxt').classList.toggle('long', battPlain.length > 10);
-  $('battTxt').innerHTML = (chargeArrow && !chargeArrow.whole
+  const _sumLong = battPlain.length > 10;
+  const _sumHtml = (chargeArrow && !chargeArrow.whole
     ? '<span class="battFlow">' + Math.round(start) + '<span>→</span>' + Math.round(end) + '<span>→</span><span class="battLast">' + Math.round(chargeArrow.to) + '</span>%</span>'
     : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
+  window.__battSummaryLong = _sumLong;
+  window.__battSummaryHtml = _sumHtml;
+  if (!state.playing && !window.__battChargeAnim) {
+    $('battTxt').classList.toggle('long', _sumLong);
+    $('battTxt').innerHTML = _sumHtml;
+  }
   if (!isWhole && trips.length === 1 && window.__battLiveInfo) {
     const _curF = (typeof state.p === 'number' && isFinite(state.p)) ? Math.max(0, Math.min(1, state.p)) : 0;
     if (_curF < 0.99 || (!window.__battChargeDone && !window.__battChargeAnim)) {
@@ -2717,13 +2723,19 @@ function renderBatt(sel) {
 }
 function stopBattBreathe() {
   const segsEl = $('battSegs');
-  if (!segsEl) return;
-  for (let i = 0; i < segsEl.children.length; i++) {
-    const seg = segsEl.children[i];
-    if (seg.classList.contains('breathe')) {
-      seg.classList.remove('breathe');
-      seg.dataset.bcls = seg.className;
+  if (segsEl) {
+    for (let i = 0; i < segsEl.children.length; i++) {
+      const seg = segsEl.children[i];
+      if (seg.classList.contains('breathe')) {
+        seg.classList.remove('breathe');
+        seg.dataset.bcls = seg.className;
+      }
     }
+  }
+  const bt = $('battTxt');
+  if (bt && !window.__battChargeAnim && window.__battSummaryHtml != null) {
+    bt.classList.toggle('long', !!window.__battSummaryLong);
+    bt.innerHTML = window.__battSummaryHtml;
   }
 }
 function updateBattLive(frac, active) {
@@ -2769,6 +2781,8 @@ function updateBattLive(frac, active) {
           const cf = 1 - Math.pow(1 - raw, 2);
           const lvl = info.end + (info.chargeTo - info.end) * cf;
           setChargeTxt(cf);
+          const btC = $('battTxt');
+          if (btC) { btC.classList.remove('long'); btC.textContent = Math.round(lvl) + '%'; }
           const endN2 = Math.max(0, Math.min(10, Math.ceil(info.end / 10)));
           const lvlN = Math.max(0, Math.min(10, Math.ceil(lvl / 10)));
           for (let i = 0; i < 10; i++) {
@@ -2790,6 +2804,11 @@ function updateBattLive(frac, active) {
             setChargeTxt(1);
             window.__battChargeAnim = 0;
             window.__battChargeDone = true;
+            const btD = $('battTxt');
+            if (btD && window.__battSummaryHtml != null) {
+              btD.classList.toggle('long', !!window.__battSummaryLong);
+              btD.innerHTML = window.__battSummaryHtml;
+            }
           }
         };
         window.__battChargeAnim = requestAnimationFrame(stepCharge);
@@ -2801,6 +2820,16 @@ function updateBattLive(frac, active) {
       const curN = Math.max(0, Math.min(10, Math.ceil(curPct / 10)));
       const startN = Math.max(0, Math.min(10, Math.ceil(info.start / 10)));
       const topOn = curN - 1;
+      const btL = $('battTxt');
+      if (btL) {
+        if (state.playing && f < 0.99) {
+          btL.classList.remove('long');
+          btL.textContent = Math.round(curPct) + '%';
+        } else if (window.__battSummaryHtml != null) {
+          btL.classList.toggle('long', !!window.__battSummaryLong);
+          btL.innerHTML = window.__battSummaryHtml;
+        }
+      }
       for (let i = 0; i < 10; i++) {
         const seg = segsEl.children[i];
         const base = i < curN ? ('battSeg on' + (i < 2 ? ' low' : ''))
