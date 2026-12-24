@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 348</div>
+        <div class="topMenuVer">Version 349</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2958,7 +2958,7 @@ function updateBattLive(frac, active, segIdxHint) {
         const startTs = performance.now(), fromP = prevP, fromK = prevK, toP = targetP, toK = targetK != null ? Math.max(0, targetK) : null;
         window.__wholeChgTargetP = toP;
         const stepWC = (now) => {
-          const raw = Math.min(1, (now - startTs) / 650);
+          const raw = Math.min(1, (now - startTs) / 280);
           const r = 1 - Math.pow(1 - raw, 2);
           const curP2 = fromP + (toP - fromP) * r;
           const curK2 = toK != null ? fromK + (toK - fromK) * r : null;
