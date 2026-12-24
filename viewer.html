@@ -427,7 +427,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 330</div>
+        <div class="topMenuVer">Version 331</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2796,13 +2796,13 @@ function updateChipsDriving(segIdx, active) {
 function updateBattLive(frac, active, segIdxHint) {
   const info = window.__battLiveInfo;
   const ba = $('battArrow'), uamt = $('battUsedAmt');
-  if (!info || !ba || !uamt || ba.hidden) return;
+  if (!info || !uamt) return;
   const kwhMode = battUnit === 'kwh';
   // 정지 + 출발 전(frac === 0)이면 전체 요약 표시 유지, 재생/스크럽 시작하면 실시간 연동
   if (!active) {
     if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
     window.__battChargeDone = false;
-    ba.style.transition = '';
+    if (ba) ba.style.transition = '';
     uamt.style.transition = '';
     const startC = Math.max(0, Math.min(100, info.start));
     ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
