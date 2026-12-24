@@ -424,7 +424,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 306</div>
+        <div class="topMenuVer">Version 307</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1582,6 +1582,11 @@ function draw2D(u) {
     }
   }
   updateLabelVisibility2D(u, false);
+  const _totKm2 = state.totalKm2 || 0;
+  const _f2 = (st && _totKm2 > 0 && isFinite(st.km))
+    ? Math.max(0, Math.min(1, st.km / _totKm2))
+    : Math.max(0, Math.min(1, u));
+  updateBattLive(_f2, state.playing || (u > 0 && u <= 1));
   $('rg2').value = String(Math.round(u * 1000));
   const ytRow = $('ytProgRow2');
   if (ytRow) ytRow.style.setProperty('--yt-pct', (u * 100).toFixed(2) + '%');
@@ -2643,6 +2648,15 @@ function renderBatt(sel) {
       ? (kwhMode ? 'calc(100% - 25px)' : 'calc(100% - 16px)')
       : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
   }
+  if (!isWhole && trips.length === 1) {
+    const tr0 = trips[0];
+    const e0 = energyKwhOf(tr0);
+    const kr0 = battKwhPerPct();
+    const usedKwh0 = e0 != null ? e0 : (kr0 != null ? (Number(tr0.sb) - Number(tr0.eb)) * kr0 : null);
+    window.__battLiveInfo = { start, end, usedPct: used, usedKwh: usedKwh0 };
+  } else {
+    window.__battLiveInfo = null;
+  }
   // 충전 포함 구간은 시작 → 도착 → 충전 후(주황) 세 단계로 표시
   const battPlain = (chargeArrow && !chargeArrow.whole)
     ? Math.round(start) + '→' + Math.round(end) + '→' + Math.round(chargeArrow.to) + '%'
@@ -2653,6 +2667,42 @@ function renderBatt(sel) {
     : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
   return true;
 }
+function updateBattLive(frac, active) {
+  const info = window.__battLiveInfo;
+  const ba = $('battArrow'), uamt = $('battUsedAmt');
+  if (!info || !ba || !uamt || ba.hidden) return;
+  const kwhMode = battUnit === 'kwh';
+  // 정지 + 출발 전(frac === 0)이면 전체 요약 표시 유지, 재생/스크럽 시작하면 실시간 연동
+  if (!active) {
+    ba.style.transition = '';
+    uamt.style.transition = '';
+    const startC = Math.max(0, Math.min(100, info.start));
+    ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
+    uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))';
+    uamt.innerHTML = kwhMode
+      ? (info.usedKwh != null ? (info.usedKwh >= 0 ? '-' : '+') + fmtKwh(Math.abs(info.usedKwh)) + '<small>kWh</small>' : '-')
+      : (info.usedPct >= 0 ? '-' : '+') + Math.abs(Math.round(info.usedPct));
+    return;
+  }
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  const curPct = Math.max(0, Math.min(100, info.start + (info.end - info.start) * f));
+  ba.style.transition = 'none';
+  uamt.style.transition = 'none';
+  ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (curPct / 100) + ' - 9px)';
+  uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (curPct / 100) + (kwhMode ? ' - 34px))' : ' - 21px))';
+  if (kwhMode) {
+    if (info.usedKwh != null) {
+      const curK = info.usedKwh * f;
+      uamt.innerHTML = (curK > 0.05 ? '-' : curK < -0.05 ? '+' : '') + fmtKwh(Math.abs(curK)) + '<small>kWh</small>';
+    } else {
+      uamt.innerHTML = '-';
+    }
+  } else {
+    const curU = Math.round(info.usedPct * f);
+    uamt.textContent = (curU > 0 ? '-' : curU < 0 ? '+' : '') + Math.abs(curU);
+  }
+}
+window.__updateBattLive = updateBattLive;
 function renderTpms(sel) {
   const box = $('tpmsBox'); if (!box) return;
   const hasFsd = renderFsdGauge(sel);
@@ -5837,6 +5887,11 @@ function drawML() {
     padding: { top: topPad3, bottom: sheetPadB, left: 0, right: 0 }
   });
   const gj = PURE.routeGeoJSON(J, st);
+  if (typeof window.__updateBattLive === 'function') {
+    const _f3 = st.phase === 'drive' ? Math.max(0, Math.min(1, st.segFrac || 0))
+      : st.phase === 'outro' ? 1 : 0;
+    window.__updateBattLive(_f3, !!(state.playing || state.t > 0));
+  }
   map.getSource('tepilot-route-full')?.setData(gj.full);
   map.getSource('tepilot-route-conn')?.setData(gj.connectors);
   map.getSource('tepilot-route-driven')?.setData(gj.driven);
