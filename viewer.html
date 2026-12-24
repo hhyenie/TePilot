@@ -181,6 +181,7 @@
   .battSeg.on.low{background:#ef4444}
 @keyframes battBreathe{0%,100%{filter:brightness(1);opacity:1}50%{filter:brightness(1.28);opacity:.62}}
 .battSeg.breathe{animation:battBreathe 1.15s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.battSeg.breathe{animation:none}}
   .battSeg.used{background:#e8edf3}
   .battSeg.gain{background:#3b82f6}
   .battArrow{position:absolute;left:-12px;width:0;height:0;border-top:9px solid #1e293b;border-left:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
@@ -430,7 +431,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 350</div>
+        <div class="topMenuVer">Version 351</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -848,9 +849,9 @@ const SAMPLE_WAYPOINTS = [
 function buildSampleTrips() {
   const W = SAMPLE_WAYPOINTS;
   const defs = [
-    { a: '서울', aa: '집', b: '안성', ba: '안성', from: 0, to: 5, dt: '2026-12-20', st: '08:10', et: '08:52', d: 42, sb: 82, eb: 74, fk: 0.92 },
-    { a: '안성', aa: '안성', b: '금산', ba: '금산', from: 5, to: 11, dt: '2026-12-20', st: '09:05', et: '10:15', d: 70, sb: 74, eb: 59, fk: 0.78 },
-    { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 80, eb: 47, fk: 0.64 }
+    { a: '서울', aa: '집', b: '안성', ba: '안성', from: 0, to: 5, dt: '2026-12-20', st: '08:10', et: '08:52', d: 42, sb: 82, eb: 74, fk: 0.92, ek: 6.0 },
+    { a: '안성', aa: '안성', b: '금산', ba: '금산', from: 5, to: 11, dt: '2026-12-20', st: '09:05', et: '10:15', d: 70, sb: 74, eb: 59, fk: 0.78, ek: 11.3 },
+    { a: '금산', aa: '금산', b: '진안 마이산', ba: '진안 마이산', from: 11, to: 18, dt: '2026-12-21', st: '10:30', et: '11:25', d: 55, sb: 80, eb: 47, fk: 0.64, ek: 24.8 }
   ];
   // 샘플 FSD 정보: 구간별 fsdKm·누적 사용률(fr)·raw 누적값까지 실제 응답과 같은 형태로 기록
   let cumKm = 2351, cumFsd = 1827;
@@ -866,7 +867,7 @@ function buildSampleTrips() {
       a: d.a, b: d.b, aa: d.aa, ba: d.ba, k: km, d: d.d,
       enc: encodePolyline(pts, 5), sb: d.sb, eb: d.eb,
       fv: '14.2', fsdKm, prevFsdCum: Math.round((cumFsd - fsdKm) * 10) / 10, fr,
-      raw: { 'FSD누적': cumFsd, 'FSD사용률': fr, '총주행거리': cumKm },
+      energyKwh: d.ek, raw: { 'FSD누적': cumFsd, 'FSD사용률': fr, '총주행거리': cumKm, '에너지(kWh)': d.ek },
       tpfl: 42, tpfr: 41, tprl: 40, tprr: 38
     };
   });
@@ -980,6 +981,7 @@ async function loadData() {
   state.api = api;
   state.k = q.get('k') || '';
   const params = apiParamsFromQuery(q);
+  clearTimeout(window.__bootProgHideT);
   const ldPw = $('ldProgWrap'), ldPb = $('ldProgBar'), ldTxt = $('loadTxt');
   const setBootProg = (pct, msg) => {
     if (ldPw) ldPw.hidden = false;
@@ -1020,7 +1022,7 @@ async function loadData() {
     applyData(normalizeTrips(buildSampleTrips()), '샘플 경로');
   } finally {
     clearInterval(bootTimer);
-    if (ldPb) setTimeout(() => { ldPb.classList.remove('blue'); ldPb.style.width = '0%'; if (ldPw) ldPw.hidden = true; }, 220);
+    if (ldPb) window.__bootProgHideT = setTimeout(() => { ldPb.classList.remove('blue'); ldPb.style.width = '0%'; if (ldPw) ldPw.hidden = true; }, 220);
   }
 }
 
@@ -1084,7 +1086,7 @@ function initMap() {
   map.on('dragstart', () => {
     if (document.hidden || Date.now() < _appSwitchGuardUntil || _lastMapDownY == null) { _dragStartXY = null; return; }
     const trBtn = $('tr2');
-    if (trBtn && trBtn.offsetParent !== null) {
+    if (!document.body.classList.contains('uiHidden') && trBtn && trBtn.offsetParent !== null) {
       const trRect = trBtn.getBoundingClientRect();
       if (_lastMapDownY > trRect.bottom) { _dragStartXY = null; return; }
     }
@@ -1122,10 +1124,11 @@ function followZoom2D() {
   return clampZoom2D(baseFollowZoom2D() + (Number(state.zoomAdj) || 0));
 }
 function panelReservePx() {
+  if (document.body.classList.contains('uiHidden')) return 0;
   const u = document.getElementById('sheetUpper'), f = document.getElementById('sheetFooter');
   if (!u || !f) return 0;
   const ub = u.getBoundingClientRect(), fb = f.getBoundingClientRect();
-  return Math.max(0, Math.round(fb.bottom - ub.top)) + 20;
+  return Math.min(Math.round(window.innerHeight * 0.55), Math.max(0, Math.round(fb.bottom - ub.top)) + 20);
 }
 function fitZoom2D(bounds) {
   const base = state.map.getBoundsZoom(bounds, false, L.point(100, 170 + panelReservePx()));
@@ -1685,7 +1688,8 @@ function draw2D(u) {
   const _f2 = (st && _totKm2 > 0 && isFinite(st.km))
     ? Math.max(0, Math.min(1, st.km / _totKm2))
     : Math.max(0, Math.min(1, u));
-  updateBattLive(_f2, state.playing || (u > 0 && u <= 1), st ? st.idx : -1);
+  window.__lastDistFrac = _f2;
+  updateBattLive(_f2, state.playing || (u > 0 && u <= 1), st ? st.idx : -1, !!state.playing);
 }
 function selBounds(sel) {
   const all = [];
@@ -2428,6 +2432,7 @@ function chargeDelta(prev, next) {
   return Math.round(d) >= 2 ? d : 0;
 }
 function renderChips() {
+  window.__lastDriveChipIdx = -1;
   if (window.__invalidateSheet) window.__invalidateSheet();
   const box = $('chips2d');
   box.innerHTML = '';
@@ -2586,23 +2591,31 @@ function renderFsdGauge(sel) {
 /* 배터리 단위 표시(% ↔ kWh): 좌우 충전·소모 숫자만 전환하고 막대·하단 배터리 문구는 % 유지 */
 let battUnit = '%';
 function energyKwhOf(t) {
-  const raw = t && t.raw;
-  if (!raw || typeof raw !== 'object') return null;
-  let v = raw['에너지(kWh)'];
-  if (v == null || v === '') v = raw['에너지'] ?? raw.energy ?? raw.kwh;
-  if (v == null || v === '') return null;
-  const n = Number(v);
-  return isFinite(n) && n > 0 ? n : null;
+  if (!t || typeof t !== 'object') return null;
+  const keys = ['에너지(kWh)', '에너지', 'energyKwh', 'energy', 'kwh', 'kWh'];
+  for (const src of [t, t.raw]) {
+    if (!src || typeof src !== 'object') continue;
+    for (const k of keys) {
+      const v = src[k];
+      if (v == null || v === '') continue;
+      const n = Number(v);
+      if (isFinite(n) && n >= 0) return n;
+    }
+  }
+  return null;
 }
 function battKwhPerPct() {
   // 현재 불러온 state.trips 전체 기준 실측 환산비(kWh/%): 에너지(kWh)>0 이고 (시작-종료 배터리)>0 인 주행만
   let e = 0, pct = 0;
   for (const t of (state.trips || [])) {
     const k = energyKwhOf(t);
-    const d = Number(t.sb) - Number(t.eb);
-    if (k != null && isFinite(d) && d > 0) { e += k; pct += d; }
+    if (t.sb == null || t.eb == null || t.sb === '' || t.eb === '') continue;
+    const sb = Number(t.sb), eb = Number(t.eb), d = sb - eb;
+    if (k != null && k > 0 && isFinite(sb) && isFinite(eb) && sb >= 0 && sb <= 100 && eb >= 0 && eb <= 100 && d >= 3) { e += k; pct += d; }
   }
-  return pct > 0 ? e / pct : null;
+  if (pct < 3) return null;
+  const r = e / pct;
+  return (r >= 0.2 && r <= 1.5) ? r : null;
 }
 function fmtKwh(v) {
   return Math.abs(Number(v) || 0).toFixed(1);
@@ -2614,21 +2627,27 @@ function applyBattUnit() {
   if (chip) {
     chip.textContent = battUnit === 'kwh' ? 'kWh' : '%';
     chip.classList.toggle('kwh', battUnit === 'kwh');
+    chip.setAttribute('aria-pressed', battUnit === 'kwh' ? 'true' : 'false');
   }
 }
 function toggleBattUnit() {
   battUnit = battUnit === 'kwh' ? '%' : 'kwh';
+  if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
+  if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; }
+  window.__battChargeDone = false;
+  window.__wholeChgTargetP = null;
   applyBattUnit();
   renderTpms(selectedTrips());
 }
 function renderBatt(sel) {
   const side = $('battSide'); if (!side) return false;
   const trips = sel.filter(tr => tr.sb != null && tr.eb != null && isFinite(tr.sb) && isFinite(tr.eb));
-  if (!trips.length) { side.hidden = true; return false; }
+  if (!trips.length) { side.hidden = true; window.__battLiveInfo = null; if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; } if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; } updateChipsDriving(-1, false); return false; }
   let start = Number(trips[0].sb), end = Number(trips[trips.length - 1].eb);
-  let used = trips.reduce((sum, tr) => sum + (Number(tr.sb) - Number(tr.eb)), 0);
-  // 구간 사이 충전량(주차 중 감소분과 상쇄된 순증가분)
-  let charged = end - start + used;
+  let used = trips.reduce((sum, tr) => sum + Math.max(0, Number(tr.sb) - Number(tr.eb)), 0);
+  // 충전량은 정적·실시간 모두 양의 구간 사이 델타 합(총충전)으로 통일
+  let charged = 0;
+  for (let i = 0; i < sel.length - 1; i++) charged += Math.max(0, chargeDelta(sel[i], sel[i + 1]));
   let chargeArrow = null;
   // 단일 구간 선택이고 도착 후에 충전이 있으면, 오른편 주황 표시로
   // 도착 잔량에서 충전 후 잔량까지 보여준다
@@ -2637,7 +2656,7 @@ function renderBatt(sel) {
     const next = idx >= 0 && idx < state.trips.length - 1 ? state.trips[idx + 1] : null;
     const delta = chargeDelta(sel[0], next);
     if (delta > 0) {
-      used = Number(sel[0].sb) - Number(sel[0].eb);
+      used = Math.max(0, Number(sel[0].sb) - Number(sel[0].eb));
       charged = delta;
       chargeArrow = { from: Number(sel[0].eb), to: Number(next.sb) };
     }
@@ -2702,17 +2721,18 @@ function renderBatt(sel) {
   if (camt && uamt) {
     const kwhMode = battUnit === 'kwh';
     const kwhRatio = battKwhPerPct();
-    let usedTxt = (used >= 0 ? '-' : '+') + Math.abs(Math.round(used));
+    const usedR = Math.round(used);
+    let usedTxt = (usedR > 0 ? '-' : '') + usedR;
     let chargeTxt = '+' + chargedR;
     if (kwhMode) {
       let sumK = 0, ok = true;
       for (const tr of trips) {
         const e = energyKwhOf(tr);
         if (e != null) sumK += e;
-        else if (kwhRatio != null) sumK += (Number(tr.sb) - Number(tr.eb)) * kwhRatio;
+        else if (kwhRatio != null) sumK += Math.max(0, Number(tr.sb) - Number(tr.eb)) * kwhRatio;
         else { ok = false; break; }
       }
-      usedTxt = ok ? (sumK >= 0 ? '-' : '+') + fmtKwh(sumK) : '-';
+      usedTxt = ok ? (sumK > 0.05 ? '-' : '') + fmtKwh(sumK) : '-';
       chargeTxt = kwhRatio != null ? '+' + fmtKwh(charged * kwhRatio) : '-';
     }
     if (chargedR >= 1 && (isWhole || chargeArrow)) {
@@ -2744,7 +2764,7 @@ function renderBatt(sel) {
     const tr0 = trips[0];
     const e0 = energyKwhOf(tr0);
     const kr0 = battKwhPerPct();
-    const usedKwh0 = e0 != null ? e0 : (kr0 != null ? (Number(tr0.sb) - Number(tr0.eb)) * kr0 : null);
+    const usedKwh0 = e0 != null ? e0 : (kr0 != null ? Math.max(0, Number(tr0.sb) - Number(tr0.eb)) * kr0 : null);
     window.__battLiveInfo = {
       isWhole: false,
       start, end, usedPct: used, usedKwh: usedKwh0,
@@ -2797,9 +2817,9 @@ function renderBatt(sel) {
     $('battTxt').innerHTML = _sumHtml;
   }
   if (window.__battLiveInfo) {
-    const _curF = (typeof state.p === 'number' && isFinite(state.p)) ? Math.max(0, Math.min(1, state.p)) : 0;
+    const _curF = (typeof window.__lastDistFrac === 'number' && isFinite(window.__lastDistFrac)) ? Math.max(0, Math.min(1, window.__lastDistFrac)) : 0;
     if (_curF < 0.99 || (!isWhole && !window.__battChargeDone && !window.__battChargeAnim)) {
-      updateBattLive(_curF, true, -1);
+      updateBattLive(_curF, true, -1, !!state.playing);
     }
   }
   return true;
@@ -2845,15 +2865,40 @@ function updateChipsDriving(segIdx, active) {
     window.__lastDriveChipIdx = -1;
   }
 }
-function updateBattLive(frac, active, segIdxHint) {
+function updateBattLive(frac, active, segIdxHint, playing) {
+  if (playing == null) playing = !!playing;
   const info = window.__battLiveInfo;
   const ba = $('battArrow'), uamt = $('battUsedAmt');
-  if (!info || !uamt) return;
   const kwhMode = battUnit === 'kwh';
-  // 정지 + 출발 전(frac === 0)이면 전체 요약 표시 유지, 재생/스크럽 시작하면 실시간 연동
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  window.__lastDistFrac = f;
+  // 칩·FSD·공기압 live는 배터리 정보 유무와 무관하게 갱신/복원한다
+  const liveSegs = (info && info.isWhole) ? (info.segs || []) : null;
+  let liveIdx = (segIdxHint != null && segIdxHint >= 0) ? segIdxHint : -1;
+  if (liveIdx < 0 && liveSegs) { for (let i = 0; i < liveSegs.length; i++) { if (f <= liveSegs[i].toF || i === liveSegs.length - 1) { liveIdx = i; break; } } }
+  const liveOn = !!active && (playing || f > 0) && f < 0.99;
+  updateChipsDriving(liveOn ? liveIdx : -1, liveOn);
+  if (typeof window.__applyTpmsForIdx === 'function') {
+    window.__applyTpmsForIdx(!active || f >= 0.99 ? -1 : (f === 0 && !playing) ? -2 : liveIdx);
+  }
+  const fkL = $('fsdKmTxt');
+  if (fkL && window.__fsdLiveInfo) {
+    if (liveOn) {
+      const fi = window.__fsdLiveInfo;
+      fkL.innerHTML = Math.round(fi.validKm * f).toLocaleString() + 'km <span>중</span> ' +
+        Math.round(fi.fsdKm * f).toLocaleString() + 'km';
+    } else if (window.__fsdSummaryHtml != null) {
+      fkL.innerHTML = window.__fsdSummaryHtml;
+    }
+  }
+  if (!info || !uamt) { stopBattBreathe(); return; }
   if (!active) {
     if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
+    if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; }
     window.__battChargeDone = false;
+    stopBattBreathe();
+    const bt0 = $('battTxt');
+    if (bt0 && window.__battSummaryHtml != null) { bt0.classList.toggle('long', !!window.__battSummaryLong); bt0.innerHTML = window.__battSummaryHtml; }
     if (ba) ba.style.transition = '';
     uamt.style.transition = '';
     if (info.isWhole) {
@@ -2863,21 +2908,17 @@ function updateBattLive(frac, active, segIdxHint) {
       if (ba) ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
       uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
     }
+    const _ur = Math.round(Math.max(0, info.usedPct || 0));
     uamt.innerHTML = kwhMode
-      ? (info.usedKwh != null ? (info.usedKwh >= 0 ? '-' : '+') + fmtKwh(Math.abs(info.usedKwh)) + '<small>kWh</small>' : '-')
-      : (info.usedPct >= 0 ? '-' : '+') + Math.abs(Math.round(info.usedPct));
-    return;
-  }
-  const f = Math.max(0, Math.min(1, Number(frac) || 0));
-  const fkL = $('fsdKmTxt');
-  if (fkL && window.__fsdLiveInfo) {
-    if ((state.playing || f > 0) && f < 0.99) {
-      const fi = window.__fsdLiveInfo;
-      fkL.innerHTML = Math.round(fi.validKm * f).toLocaleString() + 'km <span>중</span> ' +
-        Math.round(fi.fsdKm * f).toLocaleString() + 'km';
-    } else if (window.__fsdSummaryHtml != null) {
-      fkL.innerHTML = window.__fsdSummaryHtml;
+      ? (info.usedKwh != null ? (info.usedKwh > 0.05 ? '-' : '') + fmtKwh(Math.abs(info.usedKwh)) + '<small>kWh</small>' : '-')
+      : ((_ur > 0 ? '-' : '') + _ur);
+    const camt0 = $('battChargeAmt');
+    if (camt0 && !camt0.hidden) {
+      camt0.innerHTML = kwhMode
+        ? (info.chargeKwh != null ? '+' + fmtKwh(Math.max(0, info.chargeKwh)) + '<small>kWh</small>' : '-')
+        : '+' + Math.round(Math.max(0, info.chargePct || 0));
     }
+    return;
   }
   const segsEl = $('battSegs');
   const camt = $('battChargeAmt');
@@ -2888,14 +2929,9 @@ function updateBattLive(frac, active, segIdxHint) {
       if (f <= segs[i].toF || i === segs.length - 1) { sIdx = i; break; }
     }
     const useIdx = (segIdxHint != null && segIdxHint >= 0 && segIdxHint < segs.length) ? segIdxHint : sIdx;
-    updateChipsDriving(useIdx, active && (state.playing || f > 0) && f < 0.99);
-    if (typeof window.__applyTpmsForIdx === 'function') {
-      const liveIdx = (f >= 0.99) ? -1 : (f === 0 && !state.playing) ? -2 : useIdx;
-      window.__applyTpmsForIdx(liveIdx);
-    }
     const curS = segs[sIdx];
     const lf = curS ? Math.max(0, Math.min(1, (f - curS.fromF) / Math.max(1e-9, curS.toF - curS.fromF))) : 0;
-    let curPct = info.start, usedP = 0, usedK = 0, hasAllK = true, chgP = 0, chgK = 0;
+    let curPct = info.start, usedP = 0, usedK = 0, hasAllK = true, chgP = 0, chgK = 0, hasChgK = true;
     if (f >= 0.99) {
       curPct = info.end;
       usedP = info.usedPct;
@@ -2909,7 +2945,7 @@ function updateBattLive(frac, active, segIdxHint) {
         usedP += segs[i].usedPct;
         if (segs[i].usedKwh != null) usedK += segs[i].usedKwh; else hasAllK = false;
         chgP += segs[i].chgAfterPct;
-        if (segs[i].chgAfterKwh != null) chgK += segs[i].chgAfterKwh;
+        if (segs[i].chgAfterKwh != null) chgK += segs[i].chgAfterKwh; else if (segs[i].chgAfterPct > 0) hasChgK = false;
       }
       usedP += curS.usedPct * lf;
       if (curS.usedKwh != null) usedK += curS.usedKwh * lf; else hasAllK = false;
@@ -2920,13 +2956,13 @@ function updateBattLive(frac, active, segIdxHint) {
       for (let i = 0; i < 10; i++) {
         const seg = segsEl.children[i];
         const base = i < curN ? ('battSeg on' + (i < 2 ? ' low' : '')) : 'battSeg';
-        const cls = (i === topOn && f < 0.99 && state.playing) ? (base + ' breathe') : base;
+        const cls = (i === topOn && f < 0.99 && playing) ? (base + ' breathe') : base;
         if (seg.dataset.bcls !== cls) { seg.dataset.bcls = cls; seg.className = cls; }
       }
     }
     const btW = $('battTxt');
     if (btW) {
-      if ((state.playing || f > 0) && f < 0.99) {
+      if ((playing || f > 0) && f < 0.99) {
         btW.classList.remove('long');
         btW.textContent = Math.round(curPct) + '%';
       } else if (window.__battSummaryHtml != null) {
@@ -2934,7 +2970,7 @@ function updateBattLive(frac, active, segIdxHint) {
         btW.innerHTML = window.__battSummaryHtml;
       }
     }
-    const showOrig = (f === 0 && !state.playing);
+    const showOrig = (f === 0 && !playing);
     if (kwhMode) {
       const uk = Math.max(0, Number(showOrig ? info.usedKwh : usedK) || 0);
       const okK = showOrig ? (info.usedKwh != null) : hasAllK;
@@ -2945,7 +2981,7 @@ function updateBattLive(frac, active, segIdxHint) {
     }
     if (camt && !camt.hidden) {
       const targetP = Math.max(0, Number(showOrig ? (info.chargePct || 0) : chgP) || 0);
-      const targetK = showOrig ? info.chargeKwh : chgK;
+      const targetK = showOrig ? info.chargeKwh : (hasChgK ? chgK : null);
       const renderChg = (pVal, kVal) => {
         const pv = Math.max(0, Math.round(Number(pVal) || 0));
         if (kwhMode) camt.innerHTML = kVal != null ? '+' + fmtKwh(Math.max(0, kVal)) + '<small>kWh</small>' : '-';
@@ -2953,7 +2989,7 @@ function updateBattLive(frac, active, segIdxHint) {
       };
       const prevP = (typeof window.__wholeDispChgP === 'number' && isFinite(window.__wholeDispChgP)) ? Math.max(0, window.__wholeDispChgP) : 0;
       const prevK = (typeof window.__wholeDispChgK === 'number' && isFinite(window.__wholeDispChgK)) ? Math.max(0, window.__wholeDispChgK) : 0;
-      if (state.playing && !showOrig && f < 0.99 && targetP > prevP + 0.5 && window.__wholeChgTargetP !== targetP) {
+      if (playing && !showOrig && f < 0.99 && targetP > prevP + 0.5 && window.__wholeChgTargetP !== targetP) {
         if (window.__wholeChgAnim) cancelAnimationFrame(window.__wholeChgAnim);
         const startTs = performance.now(), fromP = prevP, fromK = prevK, toP = targetP, toK = targetK != null ? Math.max(0, targetK) : null;
         window.__wholeChgTargetP = toP;
@@ -2969,7 +3005,7 @@ function updateBattLive(frac, active, segIdxHint) {
           else { window.__wholeChgAnim = 0; window.__wholeDispChgP = toP; window.__wholeDispChgK = toK; }
         };
         window.__wholeChgAnim = requestAnimationFrame(stepWC);
-      } else if (window.__wholeChgAnim && window.__wholeChgTargetP === targetP && state.playing && !showOrig) {
+      } else if (window.__wholeChgAnim && window.__wholeChgTargetP === targetP && playing && !showOrig) {
         // 진행 중인 카운트업 유지
       } else {
         if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; }
@@ -2981,7 +3017,6 @@ function updateBattLive(frac, active, segIdxHint) {
     }
     return;
   }
-  updateChipsDriving(-1, false);
   const curPct = Math.max(0, Math.min(100, info.start + (info.end - info.start) * f));
   const setChargeTxt = (cf) => {
     if (!camt || info.chargeTo == null || camt.hidden) return;
@@ -2995,7 +3030,7 @@ function updateBattLive(frac, active, segIdxHint) {
   };
   if (segsEl && segsEl.children.length === 10) {
     if (info.chargeTo != null && f >= 0.99) {
-      for (let i = 0; i < 10; i++) segsEl.children[i].classList.remove('breathe');
+      for (let i = 0; i < 10; i++) { segsEl.children[i].classList.remove('breathe'); segsEl.children[i].dataset.bcls = segsEl.children[i].className; }
       if (!window.__battChargeAnim && !window.__battChargeDone) {
         window.__battChargeStartTs = performance.now();
         const stepCharge = (now) => {
@@ -3038,13 +3073,13 @@ function updateBattLive(frac, active, segIdxHint) {
     } else {
       if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
       window.__battChargeDone = false;
-      setChargeTxt((f === 0 && !state.playing) ? 1 : 0);
+      setChargeTxt((f === 0 && !playing) ? 1 : 0);
       const curN = Math.max(0, Math.min(10, Math.ceil(curPct / 10)));
       const startN = Math.max(0, Math.min(10, Math.ceil(info.start / 10)));
       const topOn = curN - 1;
       const btL = $('battTxt');
       if (btL) {
-        if ((state.playing || f > 0) && f < 0.99) {
+        if ((playing || f > 0) && f < 0.99) {
           btL.classList.remove('long');
           btL.textContent = Math.round(curPct) + '%';
         } else if (window.__battSummaryHtml != null) {
@@ -3056,7 +3091,7 @@ function updateBattLive(frac, active, segIdxHint) {
         const seg = segsEl.children[i];
         const base = i < curN ? ('battSeg on' + (i < 2 ? ' low' : ''))
           : i < startN ? 'battSeg used' : 'battSeg';
-        const cls = (i === topOn && f < 0.99 && state.playing) ? (base + ' breathe') : base;
+        const cls = (i === topOn && f < 0.99 && playing) ? (base + ' breathe') : base;
         if (seg.dataset.bcls !== cls) {
           seg.dataset.bcls = cls;
           seg.className = cls;
@@ -3078,7 +3113,7 @@ function updateBattLive(frac, active, segIdxHint) {
     }
   } else {
     const curU = Math.round(info.usedPct * f);
-    uamt.textContent = (curU > 0 ? '-' : curU < 0 ? '+' : '') + Math.abs(curU);
+    uamt.textContent = (curU > 0 ? '-' : '') + Math.abs(curU);
   }
 }
 window.__updateBattLive = updateBattLive;
@@ -3150,6 +3185,9 @@ function renderTpms(sel) {
 }
 function updateMeta() {
   const sel = selectedTrips();
+  const _metaKey = (state.trips || []).map(t => t.id).join(',') + '|' + (state.selectedIds ? state.selectedIds.join(',') : 'all') + '|' + (state.title || '');
+  if (window.__metaKey === _metaKey && window.__metaTripsRef === state.trips && sel.length) return;
+  window.__metaKey = _metaKey; window.__metaTripsRef = state.trips;
   if (!sel.length) {
     $('tt2').textContent = '경로 없음'; $('tm2').textContent = '';
     $('rt2').textContent = ''; $('st2').textContent = ''; renderTpms([]);
@@ -3165,7 +3203,7 @@ function updateMeta() {
     $('tt2').textContent = baseTitle;
     const kwhRatio = battKwhPerPct();
     const e1 = energyKwhOf(t);
-    const k1 = e1 != null ? e1 : (kwhRatio != null && t.sb != null && t.eb != null ? (Number(t.sb) - Number(t.eb)) * kwhRatio : null);
+    const k1 = e1 != null ? e1 : (kwhRatio != null && t.sb != null && t.eb != null ? Math.max(0, Number(t.sb) - Number(t.eb)) * kwhRatio : null);
     const spanTime = (t.st && t.et) ? (t.st + ' ~ ' + t.et) : (t.st || t.et || '');
     const subParts = [spanTime];
     if (t.d != null && isFinite(t.d)) subParts.push(t.d + '분');
@@ -3181,13 +3219,14 @@ function updateMeta() {
       : (shortPlace(first.aa || first.a, 99) || '출발') + ' → ' + (shortPlace(last.ba || last.b, 99) || '도착');
     const baseTitle = rawTitle.replace(/^📅\s*/, '');
     const kwhRatio = battKwhPerPct();
-    let sumK = 0, kOk = false;
+    let sumK = 0, kOk = sel.length > 0;
     for (const tr of sel) {
       const e = energyKwhOf(tr);
-      if (e != null) { sumK += e; kOk = true; }
-      else if (kwhRatio != null && tr.sb != null && tr.eb != null) { sumK += (Number(tr.sb) - Number(tr.eb)) * kwhRatio; kOk = true; }
+      if (e != null) sumK += e;
+      else if (kwhRatio != null && tr.sb != null && tr.eb != null) sumK += Math.max(0, Number(tr.sb) - Number(tr.eb)) * kwhRatio;
+      else { kOk = false; break; }
     }
-    const totKwhTxt = (kOk && sumK > 0) ? Math.round(sumK) + 'kWh' : '';
+    const totKwhTxt = (kOk && sumK > 0) ? fmtKwh(sumK) + 'kWh' : '';
     $('tt2').textContent = baseTitle;
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
@@ -3965,7 +4004,7 @@ function bindUI() {
   const measureSheetMetrics = () => {
     const vh = window.innerHeight || document.documentElement.clientHeight;
     const tabsEl = $('tabsRow');
-    const tabsBottom = tabsEl ? tabsEl.getBoundingClientRect().bottom : 44;
+    const tabsBottom = (tabsEl && !document.body.classList.contains('uiHidden')) ? tabsEl.getBoundingClientRect().bottom : 44;
     const sheetTop = Math.round(tabsBottom + 10);
     const maxPanelH = Math.max(200, Math.round(vh - sheetTop));
     const safeB = measureSafeB();
@@ -4000,15 +4039,15 @@ function bindUI() {
     d2.style.transition = prevTr;
     d2.style.overflowY = prevOv;
     if (!hadOpen) d2.classList.remove('open');
-    let midH = Math.min(Math.round(fullH * 0.72), Math.max(60, midNatural));
+    const statH = Math.min(fullH, Math.max(60, statNatural));
+    let midH = Math.min(fullH, Math.max(statH, Math.min(Math.round(fullH * 0.72), Math.max(60, midNatural))));
     // 복수 경로에서는 중간 단계 높이를 전체 칩 기준으로 고정 (칩 전환 시 높이 변동 방지)
     if (state.trips && state.trips.length > 1) {
-      const key = state.trips.length + '|' + (state.title || '');
+      const key = state.trips.length + '|' + (state.title || '') + '|' + vh;
       const prev = (window.__midCache && window.__midCache.key === key) ? window.__midCache.h : 0;
-      midH = Math.max(midH, prev);
+      midH = Math.min(fullH, Math.max(midH, prev));
       window.__midCache = { key, h: midH };
     }
-    const statH = Math.min(midH, Math.max(60, statNatural));
     sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural };
     return sheetM;
   };
@@ -4051,11 +4090,24 @@ function bindUI() {
     const m = getSheetMetrics();
     applySheetChrome(m, docked);
     d2.classList.toggle('open', d2Open);
+    try { d2.inert = !d2Open; } catch { /* noop */ }
+    d2.setAttribute('aria-hidden', d2Open ? 'false' : 'true');
     d2.style.overflowY = docked ? 'auto' : 'hidden';
     if (!docked) d2.scrollTop = 0;
     applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
     if (instant) requestAnimationFrame(() => panelEl.classList.remove('noAnim'));
     if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
+    const _stageAtSet = sheetStage;
+    setTimeout(() => {
+      if (sheetStage !== _stageAtSet || panelEl.classList.contains('dragging')) return;
+      invalidateSheetMetrics();
+      const m2 = getSheetMetrics(), dk2 = sheetStage === 3;
+      applySheetChrome(m2, dk2);
+      applySheetTarget(m2, [0, m2.statH, m2.midH, m2.fullH][sheetStage], dk2);
+      if (state.map && state.car && !state.playing && state.p > 0 && state.p < 1 && state.track) {
+        try { const z2 = followZoom2D(); state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false }); } catch { /* noop */ }
+      }
+    }, 340);
   };
   const setDetails2Open = open => setSheetStage(open ? 1 : 0);
   window.__syncSheetHeight = () => {
@@ -4069,6 +4121,7 @@ function bindUI() {
     applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
   };
   window.__syncSheetNow = () => {
+    sheetSafeB = null;
     invalidateSheetMetrics();
     if (!d2) return;
     const m = getSheetMetrics();
@@ -4088,20 +4141,20 @@ function bindUI() {
     const renderDragFrame = () => {
       rafId = 0;
       if (!tracking || !dragM) return;
-      // 접힌 상태(0단계) 아래로는 더 내려가지 않고 약한 탄성 저항만 준다
-      if (sheetStage === 0 && lastDy > 0) {
-        const pull = Math.min(18, lastDy * 0.18);
-        panelEl.style.transform = `translateY(${pull.toFixed(1)}px)`;
+      // 접힌 상태(0단계) 아래로는 약한 탄성 저항만, 위로 끌었다 되돌리면 접힘으로 복귀
+      if (sheetStage === 0 && lastDy > -8) {
+        applySheetTarget(dragM, 0, false);
+        const pull = lastDy > 0 ? Math.min(26, lastDy * 0.3) : 0;
+        panelEl.style.transform = pull ? `translateY(${pull.toFixed(1)}px)` : '';
         panelEl.style.opacity = '';
         return;
       }
       panelEl.style.transform = '';
       panelEl.style.opacity = '';
-      let T = startT - lastDy;
-      if (T > dragM.fullH) T = dragM.fullH + (T - dragM.fullH) * 0.35;
-      else if (T < 0) T = T * 0.35;
-      const clampedT = Math.max(0, Math.min(dragM.fullH, T));
-      const dy = Math.max(0, sheetDyOf(dragM, clampedT, dragDocked));
+      const rawT = startT - lastDy;
+      const clampedT = Math.max(0, Math.min(dragM.fullH, rawT));
+      const over = rawT > dragM.fullH ? (rawT - dragM.fullH) * 0.35 : rawT < 0 ? rawT * 0.35 : 0;
+      const dy = sheetDyOf(dragM, clampedT, dragDocked) - over;
       upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
       const ratio = dragM.fullH > 0 ? Math.max(0, Math.min(1, clampedT / dragM.fullH)) : 0;
       if (tr2El) tr2El.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
@@ -4112,12 +4165,18 @@ function bindUI() {
       dragM = getSheetMetrics();
       dragDocked = panelEl.classList.contains('docked');
       startT = [0, dragM.statH, dragM.midH, dragM.fullH][sheetStage];
+      try {
+        const mt = new DOMMatrixReadOnly(getComputedStyle(upperEl).transform);
+        const curT = dragDocked ? dragM.fullH - (mt.m42 - SHEET_SHADOW_PAD) : dragM.baseF - mt.m42;
+        if (isFinite(curT)) startT = Math.max(0, Math.min(dragM.fullH, curT));
+      } catch { /* noop */ }
       startY = y; lastY = y; lastDy = 0; lastTs = performance.now(); velY = 0;
       sh.classList.add('active');
       d2.classList.add('dragging');
       panelEl.classList.add('dragging');
     };
     sh.addEventListener('pointerdown', e => {
+      if (tracking) return;
       pid = e.pointerId;
       beginDrag(e.clientY, false);
       try { sh.setPointerCapture(pid); } catch { /* noop */ }
@@ -4138,6 +4197,9 @@ function bindUI() {
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       sh.classList.remove('active');
       const dy = (e.clientY != null ? e.clientY : lastY) - startY;
+      const _age = performance.now() - lastTs;
+      if (_age > 50) velY *= Math.exp(-_age / 80);
+      if (_age > 180) velY = 0;
       const fromBg = dragFromBg;
       pid = null; dragFromBg = false;
       panelEl.classList.remove('dragging');
@@ -4146,7 +4208,13 @@ function bindUI() {
       panelEl.style.opacity = '';
       // 핸들 탭(|dy| < 8)만 다음 단계로 순환. 배경 스와이프(fromBg)는 절대 탭으로 오인하지 않는다
       if (!fromBg && Math.abs(dy) < 8) {
-        setSheetStage((sheetStage + 1) % 4);
+        let _next = (sheetStage + 1) % 4;
+        const _m0 = dragM || getSheetMetrics();
+        if (_next === 2 && _m0.midH - _m0.statH < 2) _next = 3; // 단일 경로 등 죽은 단계 건너뜀
+        setSheetStage(_next);
+      } else if (sheetStage === 0 && dy > 38) {
+        document.body.classList.add('uiHidden');
+        setSheetStage(0);
       } else {
         const m = dragM || getSheetMetrics();
         const curT = Math.max(0, Math.min(m.fullH, startT - dy));
@@ -4167,7 +4235,15 @@ function bindUI() {
       }
     };
     sh.addEventListener('pointerup', finishDrag);
-    sh.addEventListener('pointercancel', finishDrag);
+    sh.addEventListener('pointercancel', e => {
+      if (!tracking || dragFromBg || (pid !== null && e.pointerId !== pid)) return;
+      tracking = false; pid = null;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      sh.classList.remove('active');
+      panelEl.classList.remove('dragging'); d2.classList.remove('dragging');
+      panelEl.style.transform = ''; panelEl.style.opacity = '';
+      setSheetStage(sheetStage);
+    });
     sh.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetails2Open(!d2Open); }
     });
@@ -4213,13 +4289,20 @@ function bindUI() {
           if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
         }
       };
-      const endBg = y => {
-        if (!bgActive) return;
+      const endBg = (y, cancelled) => {
+        if (!bgActive && !bgEngaged) return;
         bgActive = false;
         if (bgEngaged) {
           bgEngaged = false;
           panelEl.dataset.suppressClick = String(Date.now());
-          finishDrag({ pointerId: null, clientY: y });
+          if (cancelled) {
+            tracking = false; dragFromBg = false;
+            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+            sh.classList.remove('active');
+            panelEl.classList.remove('dragging'); d2.classList.remove('dragging');
+            panelEl.style.transform = ''; panelEl.style.opacity = '';
+            setSheetStage(sheetStage);
+          } else finishDrag({ pointerId: null, clientY: y });
         }
       };
       panelEl.addEventListener('click', e => {
@@ -4228,7 +4311,7 @@ function bindUI() {
         }
       }, true);
       panelEl.addEventListener('touchstart', e => {
-        if (e.touches.length !== 1) { bgActive = false; return; }
+        if (e.touches.length !== 1) { if (bgEngaged) endBg(lastY); else bgActive = false; bgTid = null; return; }
         const t = e.touches[0];
         if (beginBg(t.clientX, t.clientY, e.target)) bgTid = t.identifier;
       }, { passive: true });
@@ -4238,12 +4321,12 @@ function bindUI() {
         if (!t) return;
         moveBg(t.clientX, t.clientY, e);
       }, { passive: false });
-      const endTouch = e => {
+      const endTouch = (e, cancelled) => {
         if (bgTid === null) return;
         const t = getTouch(e.changedTouches, bgTid);
         const y = t ? t.clientY : lastY;
         bgTid = null;
-        endBg(y);
+        endBg(y, cancelled);
       };
       let bgPid = null;
       panelEl.addEventListener('pointerdown', e => {
@@ -4254,14 +4337,14 @@ function bindUI() {
         if (bgPid === null || e.pointerId !== bgPid) return;
         moveBg(e.clientX, e.clientY, e);
       });
-      const endPointer = e => {
+      const endPointer = (e, cancelled) => {
         if (bgPid === null || e.pointerId !== bgPid) return;
-        bgPid = null; endBg(e.clientY);
+        bgPid = null; endBg(e.clientY, cancelled);
       };
-      panelEl.addEventListener('pointerup', endPointer);
-      panelEl.addEventListener('pointercancel', endPointer);
-      panelEl.addEventListener('touchend', endTouch, { passive: true });
-      panelEl.addEventListener('touchcancel', endTouch, { passive: true });
+      panelEl.addEventListener('pointerup', e => endPointer(e, false));
+      panelEl.addEventListener('pointercancel', e => endPointer(e, true));
+      panelEl.addEventListener('touchend', e => endTouch(e, false), { passive: true });
+      panelEl.addEventListener('touchcancel', e => endTouch(e, true), { passive: true });
     }
   }
   if ($('ldCancelBtn')) $('ldCancelBtn').addEventListener('click', () => {
@@ -6276,9 +6359,10 @@ function drawML() {
                              (1 - tl.wideHold / tl.introEnd)))
     : st.phase === 'outro' ? 1 - st.frac
     : st.phase === 'hold' ? 0 : 1;
-  const sheetPadB = (typeof window.__tepilotSheetOccH === 'function')
-    ? window.__tepilotSheetOccH() : 0;
-  const topPad3 = sheetPadB > 20 ? Math.min(56, vH * 0.12) : vH * 0.16 * followWeight;
+  const sheetPadB = state.exporting ? 0
+    : (typeof window.__tepilotSheetOccH === 'function') ? window.__tepilotSheetOccH() : 0;
+  const topPad3 = state.exporting ? vH * 0.16 * followWeight
+    : sheetPadB > 20 ? Math.min(56, vH * 0.12) : vH * 0.16 * followWeight;
   map.jumpTo({
     center: [cam.center.lng, cam.center.lat],
     zoom: cam.zoom, pitch, bearing: 0,
@@ -6289,7 +6373,8 @@ function drawML() {
     const _f3 = (J && J.totalKm > 0 && isFinite(st.distKm))
       ? Math.max(0, Math.min(1, st.distKm / J.totalKm))
       : (st.phase === 'outro' ? 1 : 0);
-    window.__updateBattLive(_f3, !!(state.playing || state.t > 0), st.segIdx);
+    window.__lastDistFrac = _f3;
+    window.__updateBattLive(_f3, !!(state.playing || state.t > 0), st.segIdx, !!state.playing);
   }
   map.getSource('tepilot-route-full')?.setData(gj.full);
   map.getSource('tepilot-route-conn')?.setData(gj.connectors);
