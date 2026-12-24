@@ -101,6 +101,8 @@
       border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
   #panel.docked #sheetFooter{left:0;right:0;bottom:0;padding:0 16px calc(12px + env(safe-area-inset-bottom));
     border-radius:0;box-shadow:none}
+  /* 윗카드와의 이음새: 서브픽셀 반올림으로 지도 한 줄이 비치는 것을 막는 흰 겹침 띠 */
+  #sheetFooter::before{content:'';position:absolute;left:0;right:0;top:-4px;height:5px;background:#fff;pointer-events:none}
   #summary2{touch-action:none}
   #panel:not(.docked) .ytCh{touch-action:none}
   #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1100;display:flex;gap:2px;padding:3px;
@@ -431,7 +433,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 351</div>
+        <div class="topMenuVer">Version 352</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -4057,7 +4059,7 @@ function bindUI() {
     const footerH = docked ? m.footerD : m.footerF;
     const fbottom = docked ? 0 : 8 + m.safeB;
     clipEl.style.top = Math.max(0, m.sheetTop - SHEET_SHADOW_PAD) + 'px';
-    clipEl.style.bottom = Math.round(fbottom + footerH) + 'px';
+    clipEl.style.bottom = Math.max(0, Math.round(fbottom + footerH) - 3) + 'px'; // 푸터 안으로 3px 겹쳐 이음새 틈 방지
     upperEl.style.height = Math.round((docked ? m.topChromeD : m.topChromeF) + m.fullH) + 'px';
     d2.style.height = Math.round(m.fullH) + 'px';
     d2.style.maxHeight = 'none';
