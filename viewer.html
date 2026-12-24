@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 314</div>
+        <div class="topMenuVer">Version 315</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2745,7 +2745,7 @@ function updateBattLive(frac, active) {
         const seg = segsEl.children[i];
         const base = center <= curPct ? ('battSeg on' + (i < 2 ? ' low' : ''))
           : center <= info.start ? 'battSeg used' : 'battSeg';
-        const cls = (i === topOn && f < 0.99) ? (base + ' breathe') : base;
+        const cls = (i === topOn && f < 0.99 && state.playing) ? (base + ' breathe') : base;
         if (seg.dataset.bcls !== cls) {
           seg.dataset.bcls = cls;
           seg.className = cls;
