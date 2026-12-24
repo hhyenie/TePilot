@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 327</div>
+        <div class="topMenuVer">Version 328</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2512,6 +2512,8 @@ function renderFsdGauge(sel) {
     ? sel.filter(tr => tr.fsdKm != null && isFinite(tr.fsdKm)).reduce((sum, tr) => sum + tr.displayKm, 0)
     : sel.reduce((sum, tr) => sum + tr.displayKm, 0)) : 0;
   if (!fsd || !(validKm > 0)) {
+    window.__fsdLiveInfo = null;
+    window.__fsdSummaryHtml = '—';
     // FSD 데이터가 없어도 칸은 차지하고 전체를 흐리게 표시
     side.hidden = false;
     side.classList.add('dim');
@@ -2528,8 +2530,11 @@ function renderFsdGauge(sel) {
   const fvTrip = [...sel].reverse().find(tr => tr.fv);
   $('fsdVerTxt').textContent = fvTrip ? 'v' + fvTrip.fv : '';
   $('fsdArc').setAttribute('stroke-dasharray', (245 * pct / 100).toFixed(1) + ' 245');
-  $('fsdKmTxt').innerHTML = Math.round(validKm).toLocaleString() + 'km <span>중</span> ' +
+  const _fsdHtml = Math.round(validKm).toLocaleString() + 'km <span>중</span> ' +
     Math.round(fsd.km).toLocaleString() + 'km';
+  window.__fsdLiveInfo = { validKm, fsdKm: fsd.km };
+  window.__fsdSummaryHtml = _fsdHtml;
+  if (!state.playing) $('fsdKmTxt').innerHTML = _fsdHtml;
   return true;
 }
 /* 배터리 단위 표시(% ↔ kWh): 좌우 충전·소모 숫자만 전환하고 막대·하단 배터리 문구는 % 유지 */
@@ -2737,6 +2742,10 @@ function stopBattBreathe() {
     bt.classList.toggle('long', !!window.__battSummaryLong);
     bt.innerHTML = window.__battSummaryHtml;
   }
+  const fk = $('fsdKmTxt');
+  if (fk && window.__fsdSummaryHtml != null) {
+    fk.innerHTML = window.__fsdSummaryHtml;
+  }
 }
 function updateBattLive(frac, active) {
   const info = window.__battLiveInfo;
@@ -2758,6 +2767,16 @@ function updateBattLive(frac, active) {
     return;
   }
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  const fkL = $('fsdKmTxt');
+  if (fkL && window.__fsdLiveInfo) {
+    if (state.playing && f < 0.99) {
+      const fi = window.__fsdLiveInfo;
+      fkL.innerHTML = Math.round(fi.validKm * f).toLocaleString() + 'km <span>중</span> ' +
+        Math.round(fi.fsdKm * f).toLocaleString() + 'km';
+    } else if (window.__fsdSummaryHtml != null) {
+      fkL.innerHTML = window.__fsdSummaryHtml;
+    }
+  }
   const curPct = Math.max(0, Math.min(100, info.start + (info.end - info.start) * f));
   const segsEl = $('battSegs');
   const camt = $('battChargeAmt');
