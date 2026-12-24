@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 319</div>
+        <div class="topMenuVer">Version 320</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1030,9 +1030,33 @@ function initMap() {
     layoutStopLabels2D();
   });
   map.on('moveend', () => { layoutStopLabels2D(); });
-  map.on('dragstart', () => {
-    if (state.track) { state.track = false; updateTrackBtn(); }
+  let _dragStartXY = null;
+  let _appSwitchGuardUntil = 0;
+  const _touchXY = (ev) => {
+    const oe = ev && ev.originalEvent;
+    const t = oe && ((oe.touches && oe.touches[0]) || (oe.changedTouches && oe.changedTouches[0]) || oe);
+    return (t && isFinite(t.clientX) && isFinite(t.clientY)) ? [t.clientX, t.clientY] : null;
+  };
+  document.addEventListener('visibilitychange', () => {
+    _appSwitchGuardUntil = Date.now() + 450;
+    _dragStartXY = null;
   });
+  map.on('dragstart', (ev) => {
+    if (document.hidden || Date.now() < _appSwitchGuardUntil) { _dragStartXY = null; return; }
+    _dragStartXY = _touchXY(ev) || map.latLngToContainerPoint(map.getCenter());
+  });
+  map.on('drag', (ev) => {
+    if (!state.track || !_dragStartXY || document.hidden || Date.now() < _appSwitchGuardUntil) return;
+    const cur = _touchXY(ev) || map.latLngToContainerPoint(map.getCenter());
+    const dx = (cur.x != null ? cur.x : cur[0]) - (_dragStartXY.x != null ? _dragStartXY.x : _dragStartXY[0]);
+    const dy = (cur.y != null ? cur.y : cur[1]) - (_dragStartXY.y != null ? _dragStartXY.y : _dragStartXY[1]);
+    if (dx * dx + dy * dy >= 100) {
+      state.track = false;
+      _dragStartXY = null;
+      updateTrackBtn();
+    }
+  });
+  map.on('dragend', () => { _dragStartXY = null; });
   state.map = map;
   setTimeout(() => { try { map.invalidateSize(); } catch { /* noop */ } }, 60);
 }
