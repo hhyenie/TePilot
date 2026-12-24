@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 342</div>
+        <div class="topMenuVer">Version 343</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1071,7 +1071,13 @@ function initMap() {
   });
   map.on('dragstart', (ev) => {
     if (document.hidden || Date.now() < _appSwitchGuardUntil) { _dragStartXY = null; return; }
-    _dragStartXY = _touchXY(ev) || map.latLngToContainerPoint(map.getCenter());
+    const pt = _touchXY(ev);
+    const trBtn = $('tr2');
+    if (pt && trBtn && trBtn.offsetParent !== null) {
+      const trRect = trBtn.getBoundingClientRect();
+      if (pt[1] > trRect.bottom) { _dragStartXY = null; return; }
+    }
+    _dragStartXY = pt || map.latLngToContainerPoint(map.getCenter());
   });
   map.on('drag', (ev) => {
     if (!state.track || !_dragStartXY || document.hidden || Date.now() < _appSwitchGuardUntil) return;
