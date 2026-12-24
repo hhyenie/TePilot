@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 317</div>
+        <div class="topMenuVer">Version 318</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2668,7 +2668,9 @@ function renderBatt(sel) {
     const usedKwh0 = e0 != null ? e0 : (kr0 != null ? (Number(tr0.sb) - Number(tr0.eb)) * kr0 : null);
     window.__battLiveInfo = {
       start, end, usedPct: used, usedKwh: usedKwh0,
-      chargeTo: (chargeArrow && !chargeArrow.whole) ? chargeArrow.to : null
+      chargeTo: (chargeArrow && !chargeArrow.whole) ? chargeArrow.to : null,
+      chargePct: (chargeArrow && !chargeArrow.whole) ? charged : 0,
+      chargeKwh: (chargeArrow && !chargeArrow.whole && kr0 != null) ? charged * kr0 : null
     };
   } else {
     window.__battLiveInfo = null;
@@ -2716,13 +2718,26 @@ function updateBattLive(frac, active) {
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
   const curPct = Math.max(0, Math.min(100, info.start + (info.end - info.start) * f));
   const segsEl = $('battSegs');
+  const camt = $('battChargeAmt');
+  const setChargeTxt = (cf) => {
+    if (!camt || info.chargeTo == null || camt.hidden) return;
+    const r = Math.max(0, Math.min(1, cf));
+    if (kwhMode) {
+      camt.innerHTML = info.chargeKwh != null
+        ? '+' + fmtKwh(info.chargeKwh * r) + '<small>kWh</small>' : '-';
+    } else {
+      camt.textContent = '+' + Math.round((info.chargePct || 0) * r);
+    }
+  };
   if (segsEl && segsEl.children.length === 10) {
     if (info.chargeTo != null && f >= 0.99) {
+      for (let i = 0; i < 10; i++) segsEl.children[i].classList.remove('breathe');
       if (!window.__battChargeAnim && !window.__battChargeDone) {
         window.__battChargeStartTs = performance.now();
         const stepCharge = (now) => {
           const cf = Math.min(1, (now - window.__battChargeStartTs) / 650);
           const lvl = info.end + (info.chargeTo - info.end) * cf;
+          setChargeTxt(cf);
           for (let i = 0; i < 10; i++) {
             const center = i * 10 + 5;
             const seg = segsEl.children[i];
@@ -2753,6 +2768,7 @@ function updateBattLive(frac, active) {
     } else {
       if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
       window.__battChargeDone = false;
+      setChargeTxt(0);
       let topOn = -1;
       for (let i = 0; i < 10; i++) {
         if (i * 10 + 5 <= curPct) topOn = i;
