@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 340</div>
+        <div class="topMenuVer">Version 341</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3109,7 +3109,7 @@ function updateMeta() {
     const t = first;
     const rawTitle = (state.title && sel.length === state.trips.length)
       ? state.title
-      : (shortPlace(t.aa || t.a) || '출발') + ' → ' + (shortPlace(t.ba || t.b) || '도착');
+      : (shortPlace(t.aa || t.a, 99) || '출발') + ' → ' + (shortPlace(t.ba || t.b, 99) || '도착');
     const baseTitle = rawTitle.replace(/^📅\s*/, '');
     $('tt2').textContent = baseTitle;
     const kwhRatio = battKwhPerPct();
@@ -3127,7 +3127,7 @@ function updateMeta() {
   } else {
     const rawTitle = (state.title && sel.length === state.trips.length)
       ? state.title
-      : (shortPlace(first.aa || first.a) || '출발') + ' → ' + (shortPlace(last.ba || last.b) || '도착');
+      : (shortPlace(first.aa || first.a, 99) || '출발') + ' → ' + (shortPlace(last.ba || last.b, 99) || '도착');
     const baseTitle = rawTitle.replace(/^📅\s*/, '');
     const kwhRatio = battKwhPerPct();
     let sumK = 0, kOk = false;
