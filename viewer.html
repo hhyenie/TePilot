@@ -179,7 +179,7 @@
   .battSeg.on.low{background:#ef4444}
   .battSeg.used{background:#94a3b8}
   .battSeg.gain{background:#3b82f6}
-  .battArrow{position:absolute;left:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #1e293b;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
+  .battArrow{position:absolute;left:-12px;width:0;height:0;border-top:9px solid #1e293b;border-left:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battTxt{text-align:center;font-size:14px;font-weight:800;color:#000;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
   .battTxt span{color:#94a3b8;font-weight:700}
   .battTxt .battBoth{font-size:14px;letter-spacing:-1px;color:#000}
@@ -233,7 +233,7 @@
   .battAmt{position:absolute;width:44px;font-size:14px;font-weight:800;line-height:1;pointer-events:none;z-index:2;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battChargeAmt{right:-48px;text-align:left;color:#ea580c}
   .battUsedAmt{left:-48px;text-align:right;color:#475569}
-  .battChargeMark{position:absolute;right:-12px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #ea580c;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
+  .battChargeMark{position:absolute;right:-12px;width:0;height:0;border-bottom:9px solid #ea580c;border-right:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
   /* 패널 상단 바텀시트 드래그 핸들 */
@@ -425,7 +425,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 302</div>
+        <div class="topMenuVer">Version 303</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2575,14 +2575,14 @@ function renderBatt(sel) {
   const ba = $('battArrow');
   if (ba) {
     ba.hidden = isWhole;
-    if (!isWhole) ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 5px)';
+    if (!isWhole) ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
   }
   const ca = $('battChargeMark');
   if (ca) {
     if (!isWhole && chargeArrow && chargedR >= 1) {
       const fromC = Math.max(0, Math.min(100, chargeArrow.from));
       ca.hidden = false;
-      ca.style.bottom = 'calc(2px + (100% - 4px) * ' + (fromC / 100) + ' - 5px)';
+      ca.style.bottom = 'calc(2px + (100% - 4px) * ' + (fromC / 100) + ')';
     } else ca.hidden = true;
   }
   // 전체 선택: 양쪽 삼각형 숨기고 상단 고정(-총소모 / +총충전), 단일 구간: 각 지점 삼각형 옆
