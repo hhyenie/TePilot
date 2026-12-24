@@ -342,14 +342,13 @@
   #menuTop .menuX{opacity:0;transform:rotate(-90deg) scale(.5)}
   #menuTop.menuOpen .menuDots{opacity:0;transform:rotate(90deg) scale(.5)}
   #menuTop.menuOpen .menuX{opacity:1;transform:rotate(0deg) scale(1)}
-  /* 점 세개 메뉴 툴팁 (start.html 설정 툴팁과 같은 형태, 뷰어 밝은 톤) */
-  #topMenu{position:absolute;top:calc(100% + 8px);right:0;width:194px;padding:6px;
-    background:#fff;border:0;border-radius:16px;
-    box-shadow:0 8px 24px rgba(15,23,42,.16),0 0 1px rgba(0,0,0,.06)}
+  /* 점 세개 메뉴 툴팁 (단일 drop-shadow로 삼각형·본체 그림자 이음새 제거) */
+  #topMenu{position:absolute;top:calc(100% + 9px);right:0;width:194px;padding:6px;
+    background:#fff;border:0;border-radius:12px;
+    filter:drop-shadow(0 6px 18px rgba(15,23,42,.16)) drop-shadow(0 0 1px rgba(0,0,0,.09))}
   #topMenu[hidden]{display:none!important}
-  #topMenu::before{content:"";position:absolute;top:-6px;right:14px;width:12px;height:12px;
-    transform:rotate(45deg);background:#fff;
-    box-shadow:-1px -1px 0 0 rgba(0,0,0,.05)}
+  #topMenu::before{content:"";position:absolute;top:-5px;right:15px;width:10px;height:10px;
+    transform:rotate(45deg);background:#fff;border-radius:2px 0 0 0}
   .topMenuItem{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;
     padding:11px 12px;border:0;border-radius:11px;background:transparent;color:#0f172a;
     font-size:14px;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
@@ -425,7 +424,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 303</div>
+        <div class="topMenuVer">Version 304</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
