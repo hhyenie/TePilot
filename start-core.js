@@ -16,7 +16,7 @@
 */
 'use strict';
 
-const VERSION = '049';
+const VERSION = '050';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -428,41 +428,53 @@ async function resetToIdle() {
   goBtn.setAttribute('aria-label', '운전을 시작합니다');
 }
 
-/* ── 탭 / 스와이프 ── */
+/* ── 탭 / 스와이프 ──
+   탭 판정은 click이 아니라 pointerup에서 직접 한다. 스와이프 직후의 click 억제가
+   다음 탭까지 먹는 문제가 있어, 포인터로 발생한 click(detail>0)은 전부 무시하고
+   키보드 click(detail=0)만 탭으로 처리한다 */
 let press = null;
-/* 스와이프·툴팁 닫기 탭 자체의 click만 막는다. click은 pointerup 직후 발생하므로
-   억제 창을 80ms로 줄이고, 한 번 소비하면 즉시 해제해 다음 탭을 먹지 않는다 */
-let suppressClickUntil = 0;
 let queuedTap = false; /* 전환(switching) 중 들어온 탭: 전환 완료 후 출발로 이어간다 */
+let cfgCloseMark = null; /* 툴팁 밖 탭으로 닫은 그 pointerdown 표시 (같은 탭이 출발로 이어지지 않게) */
 function flushQueuedTap() {
   if (!queuedTap) return;
   queuedTap = false;
   if (state === 'idle' && $('cfg').hidden) startDeparture();
 }
-goBtn.addEventListener('pointerdown', (ev) => {
-  press = { x: ev.clientX, y: ev.clientY, t: Date.now() };
-});
-goBtn.addEventListener('pointerup', (ev) => {
-  if (!press) return;
-  const dx = ev.clientX - press.x;
-  const dy = ev.clientY - press.y;
-  press = null;
-  /* 정지 상태, 또는 door 마지막 정지화면(done)에서는 스와이프로 장면 전환 */
-  if (state !== 'idle' && !(state === 'done' && SCENES[sceneIndex].id === 'door')) return;
-  if (!$('cfg').hidden) return;
-  if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-    suppressClickUntil = Date.now() + 80;
-    switchScene(dx < 0 ? 1 : -1); /* 왼쪽으로 밀면 다음 장면 */
-  }
-});
-goBtn.addEventListener('pointercancel', () => { press = null; });
-
-goBtn.addEventListener('click', () => {
-  if (Date.now() < suppressClickUntil) { suppressClickUntil = 0; return; }
+function handleTap() {
   if (!$('cfg').hidden) return;
   if (state === 'idle') startDeparture();
   else if (state === 'done') resetToIdle();
   else if (state === 'switching') queuedTap = true;
+}
+goBtn.addEventListener('pointerdown', (ev) => {
+  if (press) return; /* 멀티터치 두 번째 손가락 무시 */
+  const fromCfgClose = !!(cfgCloseMark && ev.clientX === cfgCloseMark.x && ev.clientY === cfgCloseMark.y
+    && Date.now() - cfgCloseMark.t < 100);
+  press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: Date.now(), ignoreTap: fromCfgClose };
+});
+goBtn.addEventListener('pointerup', (ev) => {
+  if (!press || ev.pointerId !== press.id) return;
+  const dx = ev.clientX - press.x;
+  const dy = ev.clientY - press.y;
+  const dt = Date.now() - press.t;
+  const ignoreTap = press.ignoreTap;
+  press = null;
+  if (ignoreTap || !$('cfg').hidden) return;
+  /* 짧고 이동이 작은 탭: 그 자리에서 출발/큐잉/복귀 */
+  if (Math.hypot(dx, dy) < 12 && dt < 700) { handleTap(); return; }
+  /* 정지 상태, 또는 door 마지막 정지화면(done)에서는 스와이프로 장면 전환 */
+  if (state !== 'idle' && !(state === 'done' && SCENES[sceneIndex].id === 'door')) return;
+  if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    switchScene(dx < 0 ? 1 : -1); /* 왼쪽으로 밀면 다음 장면 */
+  }
+});
+goBtn.addEventListener('pointercancel', (ev) => {
+  if (press && ev.pointerId === press.id) press = null;
+});
+
+goBtn.addEventListener('click', (ev) => {
+  if (ev.detail > 0) return; /* 포인터 탭/스와이프는 pointerup에서 이미 처리됨 */
+  handleTap(); /* 키보드 Enter/Space */
 });
 
 /* ── 설정 UI ── */
@@ -472,7 +484,7 @@ document.addEventListener('pointerdown', (ev) => {
   if ($('cfg').hidden) return;
   if ($('cfg').contains(ev.target) || $('cfgBtn').contains(ev.target)) return;
   openCfg(false);
-  suppressClickUntil = Date.now() + 80;
+  cfgCloseMark = { x: ev.clientX, y: ev.clientY, t: Date.now() };
 }, true);
 $('save').addEventListener('click', saveConfig);
 $('copyLink').addEventListener('click', copyConfigLink);
