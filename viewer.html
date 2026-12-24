@@ -177,6 +177,8 @@
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
   .battSeg.on{background:#14b8a6}
   .battSeg.on.low{background:#ef4444}
+@keyframes battTick{0%{filter:brightness(1.45);opacity:.52}100%{filter:brightness(1);opacity:1}}
+.battSeg.tick{animation:battTick .22s ease-out}
   .battSeg.used{background:#94a3b8}
   .battSeg.gain{background:#3b82f6}
   .battArrow{position:absolute;left:-12px;width:0;height:0;border-top:9px solid #1e293b;border-left:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
@@ -424,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 312</div>
+        <div class="topMenuVer">Version 313</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2677,6 +2679,7 @@ function updateBattLive(frac, active) {
   const kwhMode = battUnit === 'kwh';
   // 정지 + 출발 전(frac === 0)이면 전체 요약 표시 유지, 재생/스크럽 시작하면 실시간 연동
   if (!active) {
+    window.__battLastTickU = null;
     ba.style.transition = '';
     uamt.style.transition = '';
     const startC = Math.max(0, Math.min(100, info.start));
@@ -2727,12 +2730,11 @@ function updateBattLive(frac, active) {
       for (let i = 0; i < 10; i++) {
         const center = i * 10 + 5;
         const seg = segsEl.children[i];
-        if (center <= curPct) {
-          seg.className = 'battSeg on' + (i < 2 ? ' low' : '');
-        } else if (center <= info.start) {
-          seg.className = 'battSeg used';
-        } else {
-          seg.className = 'battSeg';
+        const cls = center <= curPct ? ('battSeg on' + (i < 2 ? ' low' : ''))
+          : center <= info.start ? 'battSeg used' : 'battSeg';
+        if (seg.dataset.bcls !== cls) {
+          seg.dataset.bcls = cls;
+          seg.className = cls;
         }
       }
     }
@@ -2742,6 +2744,21 @@ function updateBattLive(frac, active) {
   uamt.style.transition = '';
   ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
   uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + (kwhMode ? ' - 34px))' : ' - 21px))');
+  const curUInt = Math.round(info.usedPct * f);
+  const prevUInt = window.__battLastTickU;
+  window.__battLastTickU = curUInt;
+  if (prevUInt != null && curUInt > prevUInt && segsEl && segsEl.children.length === 10) {
+    let topOn = -1;
+    for (let i = 0; i < 10; i++) {
+      if (segsEl.children[i].classList.contains('on')) topOn = i;
+    }
+    if (topOn >= 0) {
+      const seg = segsEl.children[topOn];
+      seg.classList.remove('tick');
+      void seg.offsetWidth;
+      seg.classList.add('tick');
+    }
+  }
   if (kwhMode) {
     if (info.usedKwh != null) {
       const curK = info.usedKwh * f;
