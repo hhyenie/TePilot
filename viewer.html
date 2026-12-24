@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 338</div>
+        <div class="topMenuVer">Version 339</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3140,7 +3140,7 @@ function updateMeta() {
     $('tt2').textContent = baseTitle;
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
-    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + totalMin + '분') : '', fmtKm(state.totalKm2) + 'km', totKwhTxt, sel.length + '개 구간'].filter(Boolean).join(' · ');
+    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + totalMin + '분') : '', fmtKm(state.totalKm2) + 'km', totKwhTxt].filter(Boolean).join(' · ');
     $('rt2').textContent = ''; $('rt2').hidden = true;
     $('st2').textContent = ''; $('st2').hidden = true;
     renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
