@@ -16,7 +16,7 @@
 */
 'use strict';
 
-const VERSION = '040';
+const VERSION = '041';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -28,7 +28,6 @@ const LS_K = 'tepilot_start_k';
 const LS_NAV = 'tepilot_start_nav';
 const LS_SEND_ON = 'tepilot_start_send_on';
 const LS_NAV_ON = 'tepilot_start_nav_on';
-const LS_LAST_SCENE = 'tepilot_start_last_scene';
 
 const NAV_APPS = {
   naver: {
@@ -154,7 +153,7 @@ function updateConfigState() {
   if (missing) {
     hint.hidden = false;
     hint.textContent = e || (api ? '인증 키가 없어요. 우측 상단 메뉴에서 입력해 주세요.' : 'Apps Script 주소와 인증 키를 우측 상단 메뉴에서 입력해 주세요.');
-    openCfg(true);
+    if ($('cfg').hidden) openCfg(true);
   } else {
     hint.hidden = true;
   }
@@ -263,7 +262,6 @@ async function showScene(index, dir) {
   const { inst, root } = await mountScene(index, dir);
   scene = inst; sceneRoot = root; sceneIndex = index;
   renderDots();
-  try { localStorage.setItem(LS_LAST_SCENE, SCENES[index].id); } catch (e) {}
   if (dir && prevRoot) {
     void root.offsetWidth; /* 시작 위치 확정 후 전환 */
     root.style.transform = 'translateX(0)';
@@ -354,17 +352,13 @@ function onSendFail(kind, big, small) {
   goBtn.setAttribute('aria-label', '운전을 시작합니다');
 }
 
-function doSend(loc) {
+function doSend() {
   setStatus('', '텔레그램으로 보내는 중…', '');
   const url = new URL(api);
   const cb = '__tepilot_start_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
   url.searchParams.set('action', 'start');
   url.searchParams.set('k', key);
   url.searchParams.set('callback', cb);
-  if (loc) {
-    url.searchParams.set('lat', String(Math.round(loc.lat * 1e6) / 1e6));
-    url.searchParams.set('lng', String(Math.round(loc.lng * 1e6) / 1e6));
-  }
   let done = false, sc = null, timer = 0;
   const cleanup = () => {
     clearTimeout(timer);
@@ -412,7 +406,7 @@ function startDeparture() {
     return;
   }
   /* 탭 즉시 전송(GPS 대기 0초). 출발 위치는 Apps Script가 최근 도착지로 채운다 */
-  doSend(null);
+  doSend();
 }
 
 async function resetToIdle() {
