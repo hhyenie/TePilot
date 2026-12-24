@@ -16,7 +16,7 @@
 */
 'use strict';
 
-const VERSION = '048';
+const VERSION = '049';
 const SCENES = [
   { id: 'door', name: '측면 뷰', load: () => import('./scenes/door.js?v=' + VERSION) },
   { id: 'top', name: '탑뷰', load: () => import('./scenes/top.js?v=' + VERSION) }
@@ -126,8 +126,12 @@ function setStatus(kind, big, small) {
 }
 
 function updateSub() {
-  /* 문자·내비 중 하나라도 꺼져 있으면 설정 버튼에 빨간 점 */
-  $('cfgBtn').classList.toggle('offdot', !sendOn || !navOn);
+  /* 문자·내비 중 꺼진 것만 맨 위 빨간 토스트로 상시 표시 */
+  const offs = [];
+  if (!sendOn) offs.push('문자 전송 꺼짐');
+  if (!navOn) offs.push('내비 열기 꺼짐');
+  const toast = $('offToast');
+  if (toast) { toast.textContent = offs.join(' · '); toast.hidden = !offs.length; }
   /* 토글을 꺼도 화면 문구는 켰을 때와 똑같이 표시한다 */
   const info = NAV_APPS[navApp];
   const navName = (info && info.name) ? info.name : NAV_APPS.naver.name;
