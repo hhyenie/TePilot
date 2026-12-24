@@ -426,7 +426,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 316</div>
+        <div class="topMenuVer">Version 317</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1666,6 +1666,7 @@ function setPb2Icon(kind) {
 function pause2D() {
   state.playing = false;
   cancelAnimationFrame(state.raf2);
+  stopBattBreathe();
   setPb2Icon(state.p >= 1 ? 'replay' : 'play');
   clearAutoHide2D();
   document.body.classList.remove('uiHidden');
@@ -1751,6 +1752,7 @@ function play2D() {
       draw2D(np);
       if (np >= 1) {
         state.playing = false;
+        stopBattBreathe();
         setPb2Icon('replay');
         if (state.track) returnToFit2D();
         return;
@@ -2680,6 +2682,17 @@ function renderBatt(sel) {
     ? '<span class="battFlow">' + Math.round(start) + '<span>→</span>' + Math.round(end) + '<span>→</span><span class="battLast">' + Math.round(chargeArrow.to) + '</span>%</span>'
     : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
   return true;
+}
+function stopBattBreathe() {
+  const segsEl = $('battSegs');
+  if (!segsEl) return;
+  for (let i = 0; i < segsEl.children.length; i++) {
+    const seg = segsEl.children[i];
+    if (seg.classList.contains('breathe')) {
+      seg.classList.remove('breathe');
+      seg.dataset.bcls = seg.className;
+    }
+  }
 }
 function updateBattLive(frac, active) {
   const info = window.__battLiveInfo;
