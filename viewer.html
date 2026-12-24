@@ -424,7 +424,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 309</div>
+        <div class="topMenuVer">Version 310</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2653,7 +2653,10 @@ function renderBatt(sel) {
     const e0 = energyKwhOf(tr0);
     const kr0 = battKwhPerPct();
     const usedKwh0 = e0 != null ? e0 : (kr0 != null ? (Number(tr0.sb) - Number(tr0.eb)) * kr0 : null);
-    window.__battLiveInfo = { start, end, usedPct: used, usedKwh: usedKwh0 };
+    window.__battLiveInfo = {
+      start, end, usedPct: used, usedKwh: usedKwh0,
+      chargeTo: (chargeArrow && !chargeArrow.whole) ? chargeArrow.to : null
+    };
   } else {
     window.__battLiveInfo = null;
   }
@@ -2686,6 +2689,22 @@ function updateBattLive(frac, active) {
   }
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
   const curPct = Math.max(0, Math.min(100, info.start + (info.end - info.start) * f));
+  const segsEl = $('battSegs');
+  if (segsEl && segsEl.children.length === 10) {
+    for (let i = 0; i < 10; i++) {
+      const center = i * 10 + 5;
+      const seg = segsEl.children[i];
+      if (center <= curPct) {
+        seg.className = 'battSeg on' + (i < 2 ? ' low' : '');
+      } else if (center <= info.start) {
+        seg.className = 'battSeg used';
+      } else if (info.chargeTo != null && f >= 0.99 && center <= info.chargeTo) {
+        seg.className = 'battSeg gain';
+      } else {
+        seg.className = 'battSeg';
+      }
+    }
+  }
   ba.style.transition = 'none';
   uamt.style.transition = 'none';
   ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (curPct / 100) + ' - 9px)';
