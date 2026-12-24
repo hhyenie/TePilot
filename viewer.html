@@ -430,7 +430,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 344</div>
+        <div class="topMenuVer">Version 345</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1069,15 +1069,26 @@ function initMap() {
     _appSwitchGuardUntil = Date.now() + 450;
     _dragStartXY = null;
   });
-  map.on('dragstart', (ev) => {
-    if (document.hidden || Date.now() < _appSwitchGuardUntil) { _dragStartXY = null; return; }
-    const pt = _touchXY(ev);
-    const trBtn = $('tr2');
-    if (pt && trBtn && trBtn.offsetParent !== null) {
-      const trRect = trBtn.getBoundingClientRect();
-      if (pt[1] > trRect.bottom) { _dragStartXY = null; return; }
+  let _lastMapDownY = null;
+  let _lastMapDownXY = null;
+  const _onMapDown = (e) => {
+    const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+    if (t && isFinite(t.clientX) && isFinite(t.clientY)) {
+      _lastMapDownY = t.clientY;
+      _lastMapDownXY = [t.clientX, t.clientY];
     }
-    _dragStartXY = pt || map.latLngToContainerPoint(map.getCenter());
+  };
+  const _mapCont = map.getContainer();
+  _mapCont.addEventListener('touchstart', _onMapDown, { passive: true, capture: true });
+  _mapCont.addEventListener('pointerdown', _onMapDown, { passive: true, capture: true });
+  map.on('dragstart', () => {
+    if (document.hidden || Date.now() < _appSwitchGuardUntil || _lastMapDownY == null) { _dragStartXY = null; return; }
+    const trBtn = $('tr2');
+    if (trBtn && trBtn.offsetParent !== null) {
+      const trRect = trBtn.getBoundingClientRect();
+      if (_lastMapDownY > trRect.bottom) { _dragStartXY = null; return; }
+    }
+    _dragStartXY = _lastMapDownXY || map.latLngToContainerPoint(map.getCenter());
   });
   map.on('drag', (ev) => {
     if (!state.track || !_dragStartXY || document.hidden || Date.now() < _appSwitchGuardUntil) return;
