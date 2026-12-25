@@ -386,21 +386,22 @@
   .stepVal{min-width:42px;text-align:center;font-size:15px;font-weight:800;color:#0f172a;
     font-variant-numeric:tabular-nums;background:none;border:0;cursor:pointer;padding:6px 0}
   #exTop:disabled{opacity:.5;cursor:default}
-  #tr2.navFloat{position:absolute;right:10px;bottom:calc(100% + 10px);z-index:910;
+  .navFloat{position:absolute;right:10px;bottom:calc(100% + 10px);z-index:910;
     width:40px;height:40px;padding:0;border-radius:50%;
     display:inline-flex;align-items:center;justify-content:center;
     background:#fff;border:0;
     color:#111;box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer;
     transition:color .2s ease,background .2s ease,border-color .2s ease,transform .18s ease,opacity .18s ease}
-  #tr2.navFloat.avoidTop{opacity:0!important;transform:scale(.82)!important;pointer-events:none!important}
-  #tr2.navFloat:active{transform:scale(.94)}
-  #tr2.navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  #tr2.navFloat.on{color:#2f6df6}
-  #tr2.navFloat.on svg{fill:none;stroke:#2f6df6}
+  .navFloat.dayLeft{left:10px;right:auto}
+  .navFloat.avoidTop{opacity:0!important;transform:scale(.82)!important;pointer-events:none!important}
+  .navFloat:active{transform:scale(.94)}
+  .navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .navFloat.on{color:#2f6df6}
+  .navFloat.on svg{fill:none;stroke:#2f6df6}
   #tr2.navFloat .trOn{display:none}
   #tr2.navFloat.on .trOn{display:block}
   #tr2.navFloat.on .trOff{display:none}
-  #tr2.navFloat[hidden]{display:none}
+  .navFloat[hidden]{display:none}
   /* 지도 터치 시 UI 숨김/표시 */
   #tabsRow,.topLeft,.topRight{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
   body.uiHidden #tabsRow{opacity:0;transform:translate(-50%,-10px);pointer-events:none!important;visibility:hidden;
@@ -446,7 +447,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 387</div>
+        <div class="topMenuVer">Version 388</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -565,6 +566,7 @@
   <div id="panel">
     <div id="panelBody">
       <div id="sheetUpper">
+        <button id="dayToggle" class="navFloat dayLeft" type="button" hidden aria-label="전체 경로 보기" title="전체 경로 보기"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-route" aria-hidden="true"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg></button>
         <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-off trOff" aria-hidden="true"><path d="M12 19v3"/><path d="M12 2v3"/><path d="M18.89 13.24a7 7 0 0 0-8.13-8.13"/><path d="M19 12h3"/><path d="M2 12h3"/><path d="m2 2 20 20"/><path d="M7.05 7.05a7 7 0 0 0 9.9 9.9"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-fixed trOn" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
         <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
           <div id="pane2d" class="pane">
@@ -1501,23 +1503,66 @@ async function loadData() {
 
 function updateDayAllLink() {
   const el = $('dayAllTop');
-  if (!el) return;
+  const btn = $('dayToggle');
   const trips = state.trips || [];
   const dt = trips.length === 1 ? String(trips[0].dt || '').trim() : '';
-  if (!dt || !/^\d{4}-\d{2}-\d{2}$/.test(dt) || !state.api || !state.k) {
-    el.hidden = true;
-    return;
-  }
-  const u = new URL(location.origin + location.pathname);
-  u.searchParams.set('api', state.api);
-  u.searchParams.set('k', state.k);
-  u.searchParams.set('day', dt);
-  if (state.mode === '3d') u.searchParams.set('mode', '3d');
-  el.href = u.toString();
+  const hasValidDay = !!(dt && /^\d{4}-\d{2}-\d{2}$/.test(dt) && state.api && state.k);
   const todayKst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
-  const sp = el.querySelector('span');
-  if (sp) sp.textContent = dt === todayKst ? '오늘 전체 경로' : (dt.slice(5) + ' 전체 경로');
-  el.hidden = false;
+  if (el) {
+    if (!hasValidDay) {
+      el.hidden = true;
+    } else {
+      const u = new URL(location.origin + location.pathname);
+      u.searchParams.set('api', state.api);
+      u.searchParams.set('k', state.k);
+      u.searchParams.set('day', dt);
+      if (state.mode === '3d') u.searchParams.set('mode', '3d');
+      el.href = u.toString();
+      const sp = el.querySelector('span');
+      if (sp) sp.textContent = dt === todayKst ? '오늘 전체 경로' : (dt.slice(5) + ' 전체 경로');
+      el.hidden = false;
+    }
+  }
+  if (!btn) return;
+  let savedSingle = '';
+  try { savedSingle = sessionStorage.getItem('tepilot_single_url') || ''; } catch {}
+  let canReturn = false;
+  if (savedSingle) {
+    try {
+      const su = new URL(savedSingle);
+      canReturn = su.origin === location.origin && su.pathname === location.pathname && !su.searchParams.has('day');
+    } catch { canReturn = false; }
+  }
+  if (hasValidDay) {
+    const u = new URL(location.origin + location.pathname);
+    u.searchParams.set('api', state.api);
+    u.searchParams.set('k', state.k);
+    u.searchParams.set('day', dt);
+    if (state.mode === '3d') u.searchParams.set('mode', '3d');
+    const lbl = dt === todayKst ? '오늘 전체 경로 보기' : (dt.slice(5) + ' 전체 경로 보기');
+    btn.dataset.targetUrl = u.toString();
+    btn.dataset.toggleKind = 'toDay';
+    btn.classList.remove('on');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', lbl);
+    btn.title = lbl;
+    btn.hidden = false;
+  } else if (canReturn && new URLSearchParams(location.search).has('day')) {
+    const su = new URL(savedSingle);
+    if (state.mode === '3d') su.searchParams.set('mode', '3d');
+    else su.searchParams.delete('mode');
+    btn.dataset.targetUrl = su.toString();
+    btn.dataset.toggleKind = 'toSingle';
+    btn.classList.add('on');
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', '단일 경로로 돌아가기');
+    btn.title = '단일 경로로 돌아가기';
+    btn.hidden = false;
+  } else {
+    btn.hidden = true;
+    delete btn.dataset.targetUrl;
+    delete btn.dataset.toggleKind;
+  }
 }
 
 function applyData(trips, title) {
@@ -4095,7 +4140,7 @@ function initUiToggle() {
   // 드래그/핀치 및 버튼·패널 주변 18px 안전 여백(오터치 방지)과 구분합니다.
   const PAD = 18;
   const inDeadzone = (x, y) => {
-    const sels = ['#tabsRow', '.topLeft', '.topRight', '#topMenu', '#tr2', '#sheetUpper', '#sheetFooter'];
+    const sels = ['#tabsRow', '.topLeft', '.topRight', '#topMenu', '#dayToggle', '#tr2', '#sheetUpper', '#sheetFooter'];
     for (const s of sels) {
       const el = document.querySelector(s);
       if (!el || el.hidden) continue;
@@ -4374,6 +4419,23 @@ function bindUI() {
       postTo3D({ type: 'tepilot:setDuration', sec: state.dur });
     }
   });
+  const dayToggleBtn = $('dayToggle');
+  if (dayToggleBtn) {
+    dayToggleBtn.addEventListener('click', () => {
+      const target = dayToggleBtn.dataset.targetUrl;
+      if (!target) return;
+      if (dayToggleBtn.dataset.toggleKind === 'toDay') {
+        try { sessionStorage.setItem('tepilot_single_url', location.href); } catch {}
+      }
+      location.href = target;
+    });
+  }
+  const dayAllTopEl = $('dayAllTop');
+  if (dayAllTopEl) {
+    dayAllTopEl.addEventListener('click', () => {
+      try { sessionStorage.setItem('tepilot_single_url', location.href); } catch {}
+    });
+  }
   $('tr2').addEventListener('click', () => {
     if (state.mode === '3d') {
       const offCenter = (state.pan3 && (state.pan3.x || state.pan3.y)) || state.pinchAdj3;
@@ -4503,7 +4565,7 @@ function bindUI() {
     if (state.mode === '2d' && state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
     if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
   };
-  const d2 = $('details2'), panelEl = $('panel'), clipEl = $('panelBody'), upperEl = $('sheetUpper'), footerEl = $('sheetFooter'), tr2El = $('tr2');
+  const d2 = $('details2'), panelEl = $('panel'), clipEl = $('panelBody'), upperEl = $('sheetUpper'), footerEl = $('sheetFooter'), tr2El = $('tr2'), dayToggleEl = $('dayToggle');
   // 4단계 바텀시트
   //  0: 접힘(플로팅 카드)  1: statH(FSD·배터리·공기압까지)  2: midH(챕터까지)  3: fullH(전체 도킹, 상단 탭 아래 10px)
   //  #details2 높이는 fullH로 고정해 두고 #sheetUpper 전체를 transform:translateY로만 움직인다(합성 전용 60fps).
@@ -4612,6 +4674,7 @@ function bindUI() {
     upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
     const ratio = m.fullH > 0 ? Math.max(0, Math.min(1, T / m.fullH)) : 0;
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
+    if (dayToggleEl) dayToggleEl.classList.toggle('avoidTop', docked || ratio > 0.72);
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
@@ -4701,6 +4764,7 @@ function bindUI() {
       upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
       const ratio = dragM.fullH > 0 ? Math.max(0, Math.min(1, clampedT / dragM.fullH)) : 0;
       if (tr2El) tr2El.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
+      if (dayToggleEl) dayToggleEl.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
     };
     const beginDrag = (y, fromBg) => {
       tracking = true;
