@@ -453,7 +453,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 399</div>
+        <div class="topMenuVer">Version 400</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1453,6 +1453,81 @@ function showBanner(msg, kind, apiVal) {
 function hideBanner() { $('banner').hidden = true; }
 
 /* ================= 데이터 로드 ================= */
+const TP_CACHE_PREFIX = 'tepilot_v1_';
+const TP_CACHE_MAX = 12;
+function tpCacheKey(params) {
+  return TP_CACHE_PREFIX + [
+    params.id ? ('i=' + params.id) : '',
+    params.day ? ('d=' + params.day) : '',
+    params.from ? ('f=' + params.from) : '',
+    params.to ? ('t=' + params.to) : ''
+  ].filter(Boolean).join('&');
+}
+function tpStripForCache(list) {
+  return (list || []).map(tr => {
+    if (!tr || typeof tr !== 'object') return tr;
+    const copy = {};
+    for (const key in tr) {
+      if (key === 'raw') continue;
+      copy[key] = tr[key];
+    }
+    return copy;
+  });
+}
+function tpCacheRead(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !Array.isArray(obj.list) || !obj.list.length) return null;
+    return obj;
+  } catch { return null; }
+}
+function tpCachePrune() {
+  try {
+    const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(TP_CACHE_PREFIX)) continue;
+      let ts = 0;
+      try { ts = Number(JSON.parse(localStorage.getItem(k) || '{}').ts) || 0; } catch {}
+      items.push({ k, ts });
+    }
+    if (items.length <= TP_CACHE_MAX) return;
+    items.sort((a, b) => a.ts - b.ts);
+    for (let i = 0; i < items.length - TP_CACHE_MAX; i++) {
+      try { localStorage.removeItem(items[i].k); } catch {}
+    }
+  } catch {}
+}
+function tpCacheWrite(key, title, list) {
+  const payload = JSON.stringify({ ts: Date.now(), title: title || '', list: tpStripForCache(list) });
+  try {
+    localStorage.setItem(key, payload);
+    tpCachePrune();
+  } catch {
+    try {
+      const rm = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(TP_CACHE_PREFIX)) rm.push(k);
+      }
+      rm.forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(key, payload);
+    } catch {}
+  }
+}
+function tpIsMutableQuery(params) {
+  const todayKst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  if (params.day && /^\d{4}-\d{2}-\d{2}$/.test(params.day)) return params.day >= todayKst;
+  if (params.to && /^\d{4}-\d{2}-\d{2}$/.test(params.to)) return params.to >= todayKst;
+  if (params.from && !params.to) return true;
+  return false;
+}
+function tpListSig(list) {
+  if (!Array.isArray(list) || !list.length) return '';
+  return list.length + ':' + list.map(t => String(t && (t.id || t.dt || '') || '')).join(',');
+}
 async function loadData() {
   const q = new URLSearchParams(location.search);
   const apiParam = (q.get('api') || '').trim();
@@ -1478,6 +1553,31 @@ async function loadData() {
     if (ldPw) ldPw.hidden = true;
     return;
   }
+  const cKey = tpCacheKey(params);
+  const cached = tpCacheRead(cKey);
+  const mutable = tpIsMutableQuery(params);
+  if (cached) {
+    const cachedTrips = normalizeTrips(cached.list);
+    if (cachedTrips.length) {
+      hideBanner();
+      applyData(cachedTrips, cached.title || '');
+      setBootProg(100, '완료!');
+      if (ldPb) window.__bootProgHideT = setTimeout(() => { ldPb.classList.remove('blue'); ldPb.style.width = '0%'; if (ldPw) ldPw.hidden = true; }, 120);
+      if (!mutable) return;
+      const oldSig = tpListSig(cached.list);
+      loadJsonp(api, params).then(res => {
+        if (!res || typeof res !== 'object' || res.ok === false) return;
+        const list = Array.isArray(res.trips) ? res.trips : (res.trip ? [res.trip] : []);
+        if (!list.length) return;
+        tpCacheWrite(cKey, res.title || '', list);
+        if (tpListSig(list) !== oldSig) {
+          const fresh = normalizeTrips(list);
+          if (fresh.length) applyData(fresh, res.title || '');
+        }
+      }).catch(() => {});
+      return;
+    }
+  }
   setBootProg(bootProg, '주행 기록 불러오는 중…');
   bootTimer = setInterval(() => {
     if (bootProg < 75) {
@@ -1494,6 +1594,7 @@ async function loadData() {
     const list = Array.isArray(res.trips) ? res.trips : (res.trip ? [res.trip] : []);
     const trips = normalizeTrips(list);
     if (!trips.length) throw new Error('이 기간에 표시할 운행이 없어요. 날짜와 시트 기록을 확인해 주세요');
+    tpCacheWrite(cKey, res.title || '', list);
     hideBanner();
     applyData(trips, res.title || '');
     setBootProg(100, '완료!');
