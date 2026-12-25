@@ -162,6 +162,7 @@
   .ytTime{font-size:12px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ytTimesRow{display:flex;justify-content:space-between;margin:-4px 9px 0;font-size:12px;font-weight:600;
     color:#94a3b8;font-variant-numeric:tabular-nums;line-height:16px}
+  .ytVer{font-size:10px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;margin-left:9px;letter-spacing:.1px}
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
   .tpmsBox{margin:6px auto 2px;display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:start}
   #fsdSide{display:flex;flex-direction:column;align-items:center}
@@ -458,7 +459,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 406</div>
+        <div class="topMenuVer">Version 407</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -671,6 +672,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
+                <span class="ytVer" id="ytVer2">v.407</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
