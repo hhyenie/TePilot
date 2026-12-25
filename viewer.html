@@ -502,7 +502,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 440</div>
+        <div class="topMenuVer">Version 441</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -720,7 +720,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.440</span>
+                <span class="ytVer" id="ytVer2">v.441</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2385,9 +2385,15 @@ function draw2D(u) {
   }
   const ytTip = $('ytTip2');
   if (st && st.seg && st.seg.trip) {
-    updateWeatherPill(st.seg.trip);
-    if (u >= 0.99 || (!state.playing && u === 0)) updateSpeedPillsSummary(selectedTrips());
-    else updateSpeedPillsForTrip(st.seg.trip);
+    const _sel2 = selectedTrips();
+    const _isSum2 = u >= 0.99 || (!state.playing && u === 0);
+    if (_isSum2 && _sel2.length) {
+      updateWeatherPill(_sel2[_sel2.length - 1]);
+      updateSpeedPillsSummary(_sel2);
+    } else {
+      updateWeatherPill(st.seg.trip);
+      updateSpeedPillsForTrip(st.seg.trip);
+    }
   }
   if (ytTip && st && st.seg) {
     ytTip.textContent = formatDriveBadge2D(st);
@@ -4249,9 +4255,12 @@ function renderTpms(sel) {
   window.__tpmsIsWhole = sel.length > 1;
   if (sel.length) {
     sel.forEach(decodeAnnounceDust);
-    updateWeatherPill(sel[0], false);
-    if (!state.playing && state.p === 0) updateSpeedPillsSummary(sel);
+    if (!state.playing && state.p === 0) {
+      updateWeatherPill(sel[sel.length - 1], false);
+      updateSpeedPillsSummary(sel);
+    }
   } else {
+    updateWeatherPill(null, false);
     updateSpeedPills(null, null);
   }
   const _tpCurP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
@@ -4398,7 +4407,7 @@ function update3DPanel(st) {
       $('rg2').value = String(Math.round(ratio * 1000));
       const ytRow = $('ytProgRow2');
       if (ytRow) ytRow.style.setProperty('--yt-pct', (ratio * 100).toFixed(2) + '%');
-      const _stW = posAt2(ratio); if (_stW && _stW.seg && _stW.seg.trip) { updateWeatherPill(_stW.seg.trip); if (ratio >= 0.99 || (!st.playing && ratio === 0)) updateSpeedPillsSummary(selectedTrips()); else updateSpeedPillsForTrip(_stW.seg.trip); }
+      const _stW = posAt2(ratio); if (_stW && _stW.seg && _stW.seg.trip) { const _sel3 = selectedTrips(); if ((ratio >= 0.99 || (!st.playing && ratio === 0)) && _sel3.length) { updateWeatherPill(_sel3[_sel3.length - 1]); updateSpeedPillsSummary(_sel3); } else { updateWeatherPill(_stW.seg.trip); updateSpeedPillsForTrip(_stW.seg.trip); } }
       const ytTime = $('ytTime2');
       if (ytTime) ytTime.textContent = fmtYtSec(st.t || 0) + ' / ' + fmtYtSec(st.duration || 0);
       const stPos = posAt2(ratio);
