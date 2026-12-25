@@ -485,7 +485,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 427</div>
+        <div class="topMenuVer">Version 428</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -699,7 +699,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.427</span>
+                <span class="ytVer" id="ytVer2">v.428</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2034,13 +2034,13 @@ function addStopLabels2D(map, sel) {
     state.labels2d.push(m);
   };
   const n = sel.length;
-  add(sel[0].points[0], '출발 · ' + stopName2(sel[0], 'from'), 0, 'start', null);
+  add(sel[0].points[0], stopName2(sel[0], 'from'), 0, 'start', null);
   for (let i = 0; i < n - 1; i++) {
     const pts = sel[i].points;
     add(pts[pts.length - 1], (i + 1) + '. ' + stopName2(sel[i], 'to'), 1, 'mid', i);
   }
   const lp = sel[n - 1].points;
-  add(lp[lp.length - 1], '도착 · ' + stopName2(sel[n - 1], 'to'), 0.999, 'end', null);
+  add(lp[lp.length - 1], stopName2(sel[n - 1], 'to'), 0.999, 'end', null);
   requestAnimationFrame(() => { layoutStopLabels2D(); updateLabelVisibility2D(0, true); });
 }
 function build2DLayers() {
@@ -2600,13 +2600,13 @@ function ex2Snapshot() {
   const mapSize = state.map ? state.map.getSize() : { x: 390, y: 520 };
   const scale = Math.max(1, Math.min(6, EX2.W / Math.max(200, mapSize.x)));
   const scaleY = Math.max(1, Math.min(6, EX2.H / Math.max(200, mapSize.y)));
-  const labels = [{ ll: trips[0].points[0], text: '출발 · ' + stopName2(trips[0], 'from'), kind: 'start', segIdx: null, revealAt: 0 }];
+  const labels = [{ ll: trips[0].points[0], text: stopName2(trips[0], 'from'), kind: 'start', segIdx: null, revealAt: 0 }];
   for (let i = 0; i < trips.length - 1; i++) {
     const pts = trips[i].points;
     labels.push({ ll: pts[pts.length - 1], text: (i + 1) + '. ' + stopName2(trips[i], 'to'), kind: 'mid', segIdx: i, revealAt: segs[i].to });
   }
   const lp = trips[trips.length - 1].points;
-  labels.push({ ll: lp[lp.length - 1], text: '도착 · ' + stopName2(trips[trips.length - 1], 'to'), kind: 'end', segIdx: null, revealAt: 0.999 });
+  labels.push({ ll: lp[lp.length - 1], text: stopName2(trips[trips.length - 1], 'to'), kind: 'end', segIdx: null, revealAt: 0.999 });
   return {
     trips, segs, labels, dur, scale, scaleY,
     totalKm: state.totalKm2 || trips.reduce((a, t) => a + (t.displayKm || 0), 0),
