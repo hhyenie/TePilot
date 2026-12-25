@@ -384,7 +384,28 @@
     width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;
     box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer}
   .topBtn:active{transform:scale(.94)}
-  #refreshTop{position:relative}
+  #refreshTop{position:relative;overflow:visible}
+  #refreshTop.verUp{animation:verUpBg 2.4s cubic-bezier(.22,1,.36,1) 1}
+  #refreshTop.verUp::before{content:'';position:absolute;inset:-4px;border-radius:50%;z-index:-1;
+    background:conic-gradient(from 0deg,#ff3b30,#ff9500,#ffd60a,#34c759,#00c7be,#007aff,#af52de,#ff3b30);
+    opacity:0;filter:blur(3px);animation:verUpRing 2.4s ease-out 1}
+  #refreshTop.verUp svg{animation:verUpSpin 1.1s cubic-bezier(.22,1,.36,1) 1}
+  @keyframes verUpRing{
+    0%{opacity:0;transform:scale(.75) rotate(0deg)}
+    18%{opacity:.95;transform:scale(1.18) rotate(110deg)}
+    65%{opacity:.85;transform:scale(1.08) rotate(290deg)}
+    100%{opacity:0;transform:scale(1) rotate(360deg)}
+  }
+  @keyframes verUpBg{
+    0%{transform:scale(1)}
+    16%{transform:scale(1.16);box-shadow:0 4px 16px rgba(99,102,241,.28)}
+    70%{transform:scale(1.04)}
+    100%{transform:scale(1)}
+  }
+  @keyframes verUpSpin{
+    0%{transform:rotate(0deg)}
+    100%{transform:rotate(360deg)}
+  }
   #refreshTop svg{width:20px;height:20px;display:block}
   #refreshVer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:9px;font-weight:800;line-height:1;padding-top:1px;color:#111;
@@ -492,7 +513,7 @@
   <div id="mapArea">
     <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">9</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">1</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -512,7 +533,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 459</div>
+        <div class="topMenuVer">Version 461</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -5422,10 +5443,13 @@ function bindUI() {
         const stopsArr = [0, m.statH, m.fullH];
         let next = 0;
         for (let i = 1; i < 3; i++) if (Math.abs(projT - stopsArr[i]) < Math.abs(projT - stopsArr[next])) next = i;
+        const needUp = sheetStage === 1 ? -72 : -24;
+        const needVelUp = sheetStage === 1 ? -1.25 : -0.85;
         if (dy > 24 && next >= sheetStage && sheetStage > 0) next = sheetStage - 1;
-        if (dy < -24 && next <= sheetStage && sheetStage < 2) next = sheetStage + 1;
-        if (velY < -0.85 && next <= sheetStage) next = Math.min(2, sheetStage + 1);
+        if (dy < needUp && next <= sheetStage && sheetStage < 2) next = sheetStage + 1;
+        if (velY < needVelUp && next <= sheetStage) next = Math.min(2, sheetStage + 1);
         if (velY > 0.85 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
+        if (sheetStage === 1 && next === 2 && dy >= needUp && velY >= needVelUp) next = 1;
         setSheetStage(next);
       }
     };
@@ -5580,8 +5604,23 @@ function bindUI() {
     location.replace(u.toString());
   });
   if ($('refreshVer')) {
-    const vm = String((document.querySelector('.topMenuVer') || {}).textContent || '').match(/(\d)\s*$/);
-    if (vm) $('refreshVer').textContent = vm[1];
+    const vFull = String((document.querySelector('.topMenuVer') || {}).textContent || '').trim();
+    const vm = vFull.match(/(\d+)\s*$/);
+    if (vm) {
+      const curVer = vm[1];
+      $('refreshVer').textContent = curVer.slice(-1);
+      try {
+        const prevVer = localStorage.getItem('tepilot_last_ver');
+        if (prevVer && prevVer !== curVer && $('refreshTop')) {
+          const rb = $('refreshTop');
+          rb.classList.remove('verUp');
+          void rb.offsetWidth;
+          rb.classList.add('verUp');
+          setTimeout(() => rb.classList.remove('verUp'), 2600);
+        }
+        localStorage.setItem('tepilot_last_ver', curVer);
+      } catch (e) {}
+    }
   }
   $('exTop').addEventListener('click', () => {
     setTopMenu(false);
