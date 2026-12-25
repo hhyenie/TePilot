@@ -113,7 +113,9 @@
     height:40px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;
     background:#fff;color:#0f172a;border-radius:999px;font-size:13.5px;font-weight:800;
     box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);
-    white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+    white-space:nowrap;pointer-events:auto;text-decoration:none;cursor:pointer;
+    font-variant-numeric:tabular-nums;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent}
+  #datePill:active{transform:translateX(-50%) scale(.96)}
   #datePill[hidden]{display:none!important}
   #tabsRow.menuModeRow{display:flex;gap:4px;padding:3px;margin:2px 4px 6px;
     background:#f1f5f9;border-radius:999px}
@@ -488,9 +490,9 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="datePill" aria-live="polite" hidden></div>
+    <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">7</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">9</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -500,7 +502,6 @@
           <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
         </div>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
-        <a id="calTop" class="topMenuItem" href="calendar.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>나:날 달력</span></a>
         <a id="startTop" class="topMenuItem" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
         <a class="topMenuItem" href="https://github.com/hhyenie/TePilot/blob/main/INSTALL.md" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>설치 안내</span></a>
         <a class="topMenuItem" href="https://github.com/hhyenie/TePilot/blob/main/MANUAL.md" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>사용설명서</span></a>
@@ -511,7 +512,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 457</div>
+        <div class="topMenuVer">Version 459</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1612,7 +1613,7 @@ async function loadData() {
   state.k = (q.get('k') || '').trim();
   if (state.k) { try { localStorage.setItem('tepilot_key', state.k); } catch { /* noop */ } }
   else { try { state.k = (localStorage.getItem('tepilot_key') || '').trim(); } catch { /* noop */ } }
-  const calTopEl = $('calTop');
+  const calTopEl = $('datePill');
   if (calTopEl) {
     const cu = new URL('calendar.html', location.href);
     if (api) cu.searchParams.set('api', api);
@@ -5250,9 +5251,10 @@ function bindUI() {
   // 목표 상세 높이 T → #sheetUpper를 translateY(dy)로 이동 (합성 전용)
   const sheetDyOf = (m, T, docked) => SHEET_SHADOW_PAD + (docked ? (m.fullH - T) : (m.baseF - SHEET_SHADOW_PAD - T));
   const syncFloatDock = (m, dy) => {
-    const midTopY = m.sheetTop + sheetDyOf(m, m.midH, false) - SHEET_SHADOW_PAD;
-    const sheetTopY = m.sheetTop + dy - SHEET_SHADOW_PAD;
-    const pinTopY = Math.max(midTopY, sheetTopY);
+    const pinTopY = Math.max(
+      m.sheetTop + sheetDyOf(m, m.statH, false) - SHEET_SHADOW_PAD,
+      m.sheetTop + dy - SHEET_SHADOW_PAD
+    );
     const lcH = m.lcH || 160;
     const lcY = pinTopY - 10 - lcH;
     const trY = pinTopY - 10 - 40;
@@ -5274,11 +5276,11 @@ function bindUI() {
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
-    const nextStage = Math.max(0, Math.min(3, stage));
+    const nextStage = Math.max(0, Math.min(2, stage));
     syncSheetHistory(nextStage, !!(opts && opts.fromPop));
     sheetStage = nextStage;
     d2Open = sheetStage > 0;
-    const docked = sheetStage === 3;
+    const docked = sheetStage === 2;
     panelEl.classList.remove('dragging');
     panelEl.style.transition = '';
     panelEl.style.transform = '';
@@ -5297,7 +5299,7 @@ function bindUI() {
     d2.setAttribute('aria-hidden', d2Open ? 'false' : 'true');
     d2.style.overflowY = docked ? 'auto' : 'hidden';
     if (!docked) d2.scrollTop = 0;
-    applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
+    applySheetTarget(m, [0, m.statH, m.fullH][sheetStage], docked);
     if (instant) requestAnimationFrame(() => panelEl.classList.remove('noAnim'));
     const _stageAtSet = sheetStage;
     if (!docked) {
@@ -5305,9 +5307,9 @@ function bindUI() {
       setTimeout(() => {
         if (sheetStage !== _stageAtSet || panelEl.classList.contains('dragging')) return;
         invalidateSheetMetrics();
-        const m2 = getSheetMetrics(), dk2 = sheetStage === 3;
+        const m2 = getSheetMetrics(), dk2 = sheetStage === 2;
         applySheetChrome(m2, dk2);
-        applySheetTarget(m2, [0, m2.statH, m2.midH, m2.fullH][sheetStage], dk2);
+        applySheetTarget(m2, [0, m2.statH, m2.fullH][sheetStage], dk2);
         if (state.map && state.car && !state.playing && state.p > 0 && state.p < 1 && state.track) {
           try { const z2 = followZoom2D(); state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false }); } catch { /* noop */ }
         }
@@ -5319,20 +5321,20 @@ function bindUI() {
     invalidateSheetMetrics();
     if (!d2 || panelEl.classList.contains('dragging')) return;
     // 복수 경로 중간 단계(stage 1~2)에서는 칩을 바꿔도 현재 높이 유지
-    if (sheetStage > 0 && sheetStage < 3 && state.trips && state.trips.length > 1) return;
+    if (sheetStage === 1 && state.trips && state.trips.length > 1) return;
     const m = getSheetMetrics();
-    const docked = sheetStage === 3;
+    const docked = sheetStage === 2;
     applySheetChrome(m, docked);
-    applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
+    applySheetTarget(m, [0, m.statH, m.fullH][sheetStage], docked);
   };
   window.__syncSheetNow = () => {
     sheetSafeB = null;
     invalidateSheetMetrics();
     if (!d2) return;
     const m = getSheetMetrics();
-    const docked = sheetStage === 3;
+    const docked = sheetStage === 2;
     applySheetChrome(m, docked);
-    applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
+    applySheetTarget(m, [0, m.statH, m.fullH][sheetStage], docked);
   };
   setSheetStage(0, { instant: true });
   // 배터리 단위 칩·배터리 그림 탭으로 % ↔ kWh 전환 (세로 스와이프는 그대로 시트 드래그)
@@ -5367,7 +5369,7 @@ function bindUI() {
       dragFromBg = !!fromBg;
       dragM = getSheetMetrics();
       dragDocked = panelEl.classList.contains('docked');
-      startT = [0, dragM.statH, dragM.midH, dragM.fullH][sheetStage];
+      startT = [0, dragM.statH, dragM.fullH][sheetStage];
       try {
         const mt = new DOMMatrixReadOnly(getComputedStyle(upperEl).transform);
         const curT = dragDocked ? dragM.fullH - (mt.m42 - SHEET_SHADOW_PAD) : dragM.baseF - mt.m42;
@@ -5411,26 +5413,19 @@ function bindUI() {
       panelEl.style.opacity = '';
       // 핸들 탭(|dy| < 8)만 다음 단계로 순환. 배경 스와이프(fromBg)는 절대 탭으로 오인하지 않는다
       if (!fromBg && Math.abs(dy) < 8) {
-        let _next = (sheetStage + 1) % 4;
-        const _m0 = dragM || getSheetMetrics();
-        if (_next === 2 && _m0.midH - _m0.statH < 2) _next = 3; // 단일 경로 등 죽은 단계 건너뜀
-        setSheetStage(_next);
+        setSheetStage((sheetStage + 1) % 3);
       } else {
         const m = dragM || getSheetMetrics();
         const curT = Math.max(0, Math.min(m.fullH, startT - dy));
-        // 현재 위치 + 손가락 속도(가볍게 튕긴 방향) 기준 자연스러운 스냅
+        // 현재 위치 + 손가락 속도(가볍게 튕긴 방향) 기준 자연스러운 스냅 (0:접힘 · 1:현황 · 2:도킹)
         const projT = Math.max(0, Math.min(m.fullH, curT - velY * 120));
-        const stopsArr = [0, m.statH, m.midH, m.fullH];
+        const stopsArr = [0, m.statH, m.fullH];
         let next = 0;
-        for (let i = 1; i < 4; i++) if (Math.abs(projT - stopsArr[i]) < Math.abs(projT - stopsArr[next])) next = i;
-        // 살짝만 움직였어도 원래 단계로 도로 붙지 않게 한 단계 이동 (1→2는 살짝 묵직하게, 1→3 직행 방지)
-        const needUp = sheetStage === 1 ? -48 : -24;
-        const needVelUp = sheetStage === 1 ? -0.95 : -0.85;
+        for (let i = 1; i < 3; i++) if (Math.abs(projT - stopsArr[i]) < Math.abs(projT - stopsArr[next])) next = i;
         if (dy > 24 && next >= sheetStage && sheetStage > 0) next = sheetStage - 1;
-        if (dy < needUp && next <= sheetStage && sheetStage < 3) next = sheetStage + 1;
-        if (velY < needVelUp && next <= sheetStage) next = Math.min(3, sheetStage + 1);
+        if (dy < -24 && next <= sheetStage && sheetStage < 2) next = sheetStage + 1;
+        if (velY < -0.85 && next <= sheetStage) next = Math.min(2, sheetStage + 1);
         if (velY > 0.85 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
-        if (sheetStage === 1 && next > 2) next = 2;
         setSheetStage(next);
       }
     };
@@ -5472,7 +5467,7 @@ function bindUI() {
           // 아래로 쓸면 내리고, 위로 쓸면 올린다. 단 목록이 스크롤된 상태의 아래 쓸기와
           // 최대 펼침에서의 위 쓸기는 내부 스크롤로 양보한다
           if (dy0 > 6 && isScrolled()) { bgActive = false; return; }
-          if (dy0 < -6 && sheetStage === 3) { bgActive = false; return; }
+          if (dy0 < -6 && sheetStage === 2) { bgActive = false; return; }
           if (Math.abs(dy0) <= 6) return;
           bgEngaged = true;
           // 기준점을 엥게이지 지점으로 다시 잡아 lastDy와 finishDrag의 dy가 1px도 어긋나지 않게 한다
