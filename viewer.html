@@ -129,15 +129,15 @@
   .rgWrap input[type=range]{width:100%}
   .rgTick{position:absolute;top:0;bottom:0;width:2px;background:#fff;
     transform:translateX(-50%);pointer-events:none;z-index:1}
-  .rgTick.chg{top:50%;bottom:auto;width:7px;height:7px;border-radius:50%;background:#f59e0b;
+  .rgTick.chg{top:50%;bottom:auto;width:6px;height:6px;border-radius:50%;background:#f59e0b;
     transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px #fff;z-index:2}
-  /* 테슬라 Trip Progress Bar 스타일 재생바 */
+  /* 유튜브 스타일 2줄 플레이어 */
   .ytProgRow{position:relative;width:auto;height:26px;display:flex;align-items:center;margin:0 9px;touch-action:none}
-  .ytTrack{position:relative;width:100%;height:6px;border-radius:999px;background:#3e6ae1;transition:height .14s ease}
-  .ytProgRow.scrubbing .ytTrack{height:8px}
-  .ytFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#cbd5e1;width:var(--yt-pct,0%)}
+  .ytTrack{position:relative;width:100%;height:5px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
+  .ytProgRow.scrubbing .ytTrack{height:7px}
+  .ytFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#ef4444;width:var(--yt-pct,0%)}
   .ytThumb{position:absolute;top:50%;left:var(--yt-pct,0%);width:15px;height:15px;border-radius:50%;
-    background:#fff;border:2.5px solid #3e6ae1;box-shadow:0 1px 5px rgba(62,106,225,.35);
+    background:#ef4444;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);
     transform:translate(-50%,-50%) scale(1);transition:transform .14s ease;pointer-events:none;z-index:3}
   .ytProgRow.scrubbing .ytThumb{transform:translate(-50%,-50%) scale(1.22)}
   .ytProgRow input[type=range]{position:absolute;inset:0;width:100%;height:26px;margin:0;opacity:0;cursor:pointer;z-index:2}
@@ -438,7 +438,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 378</div>
+        <div class="topMenuVer">Version 377</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1852,8 +1852,8 @@ function build2DLayers() {
   if (state.car) { map.removeLayer(state.car); state.car = null; }
   const sel = selectedTrips();
   sel.forEach((t, idx) => {
-    const full = L.polyline(t.points, { color: '#3e6ae1', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
-    const driven = L.polyline([], { color: '#cbd5e1', weight: 5, opacity: 0.85, interactive: false }).addTo(map);
+    const full = L.polyline(t.points, { color: '#60a5fa', weight: 4.5, opacity: 0.7, interactive: false }).addTo(map);
+    const driven = L.polyline([], { color: '#1d4ed8', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
     const chargeBefore = idx > 0 && chargeDelta(sel[idx - 1], t) > 0;
     const chargeAfter = idx < sel.length - 1 && chargeDelta(t, sel[idx + 1]) > 0;
     const boltAtEnd = sel.length === 1 && state.trips.indexOf(t) < state.trips.length - 1 && chargeDelta(t, state.trips[state.trips.indexOf(t) + 1]) > 0;
@@ -2619,12 +2619,12 @@ function ex2DrawRoute(snap, frame) {
   else if (frame.t >= driveEnd)
     fullAlpha = 0.7 * ex2Ease((frame.t - driveEnd) / EX2.OUTRO_HOLD);
   snap.trips.forEach((t, i) => {
-    stroke(t.points, '#3e6ae1', 6 * s, 0.95);
+    if (fullAlpha > 0.01) stroke(t.points, '#60a5fa', 4.5 * s, fullAlpha);
     const seg = snap.segs[i];
-    if (u >= seg.to - 1e-12) stroke(t.points, '#cbd5e1', 5 * s, 0.85);
+    if (u >= seg.to - 1e-12) stroke(t.points, '#1d4ed8', 6 * s, 0.95);
     else if (u > seg.from) {
       const e = ex2Ease((u - seg.from) / Math.max(1e-9, seg.to - seg.from));
-      stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#cbd5e1', 5 * s, 0.85);
+      stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#1d4ed8', 6 * s, 0.95);
     }
   });
   snap.trips.forEach((t, idx) => {
@@ -6671,7 +6671,7 @@ function routeLayerDefs() {
   return [
     { id: 'tepilot-route-full', type: 'line', source: 'tepilot-route-full',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#3e6ae1', 'line-opacity': 0.95, 'line-width': width } },
+      paint: { 'line-color': '#e0231c', 'line-opacity': 0, 'line-width': width } },
     { id: 'tepilot-route-conn', type: 'line', source: 'tepilot-route-conn',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': 'rgba(90,95,105,0.85)',
@@ -6684,7 +6684,7 @@ function routeLayerDefs() {
                               6, 2.4, 9, 4, 11, 5.4, 13, 6.8] } },
     { id: 'tepilot-route-driven', type: 'line', source: 'tepilot-route-driven',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#cbd5e1', 'line-opacity': 0.88, 'line-width': width } }
+      paint: { 'line-color': '#e0231c', 'line-width': width } }
   ];
 }
 // 프레임 배율만큼 경로선 굵기를 키워 예전 내보내기와 같은 상대 굵기를
