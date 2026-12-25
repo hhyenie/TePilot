@@ -427,10 +427,10 @@
   #panel.docked #weatherPill{left:10px}
   #weatherPill[hidden]{display:none!important}
   #weatherPill.avoidTop{opacity:0!important;transform:scale(.82)!important}
-  #weatherPill .wpIc{width:26px;height:22px;display:flex;align-items:center;justify-content:center}
+  #weatherPill .wpIc{width:26px;height:22px;display:flex;align-items:center;justify-content:center;transition:opacity .2s ease}
   #weatherPill .wpIc svg{width:26px;height:22px;display:block}
-  #weatherPill .wpTemp{font-size:13px;font-weight:700;color:#334155;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-  #weatherPill .wpDust{margin-top:1px;width:32px;height:16px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;line-height:1;padding-bottom:.5px;color:#fff;background:#4b89f5;letter-spacing:-.02em}
+  #weatherPill .wpTemp{font-size:13px;font-weight:700;color:#334155;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em;transition:opacity .2s ease}
+  #weatherPill .wpDust{margin-top:1px;width:32px;height:16px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;line-height:1;padding-bottom:.5px;color:#fff;background:#4b89f5;letter-spacing:-.02em;transition:background-color .22s ease,opacity .2s ease}
   #weatherPill .wpDust.good{background:#4b89f5}
   #weatherPill .wpDust.mod{background:#34c759}
   #weatherPill .wpDust.bad{background:#ff9500}
@@ -485,7 +485,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 425</div>
+        <div class="topMenuVer">Version 426</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -699,7 +699,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.425</span>
+                <span class="ytVer" id="ytVer2">v.426</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -3256,16 +3256,21 @@ function updateWeatherPill(t, force) {
   el.__wpKey = key;
   _wpLastTripId = tid;
   const ic = $('wpIc'), tp = $('wpTemp'), dp = $('wpDust');
-  if (ic) ic.innerHTML = WEATHER_SVGS[info.kind] || WEATHER_SVGS.cloudy;
-  if (tp) tp.textContent = info.temp != null ? info.temp + '°' : '—';
+  if (ic && ic.__wKind !== info.kind) {
+    ic.__wKind = info.kind;
+    ic.innerHTML = WEATHER_SVGS[info.kind] || WEATHER_SVGS.cloudy;
+  }
+  const tTxt = info.temp != null ? info.temp + '°' : '—';
+  if (tp && tp.textContent !== tTxt) tp.textContent = tTxt;
   if (dp) {
     if (dust) {
-      dp.hidden = false;
-      dp.className = 'wpDust ' + (dust === '좋음' ? 'good' : dust === '보통' ? 'mod' : dust === '나쁨' ? 'bad' : 'vbad');
-      dp.textContent = '미세';
+      const cls = 'wpDust ' + (dust === '좋음' ? 'good' : dust === '보통' ? 'mod' : dust === '나쁨' ? 'bad' : 'vbad');
+      if (dp.className !== cls) dp.className = cls;
+      if (dp.textContent !== '미세') dp.textContent = '미세';
       dp.title = '미세먼지 ' + dust;
-    } else {
-      dp.hidden = true;
+      if (dp.hidden) dp.hidden = false;
+    } else if (dust !== null) {
+      if (!dp.hidden) dp.hidden = true;
     }
   }
   el.title = (info.weather || '날씨') + (info.temp != null ? ' ' + info.temp + '°C' : '') + (dust ? ' · 미세먼지 ' + dust : '');
@@ -4051,7 +4056,10 @@ function renderTpms(sel) {
   window.__tpmsFirst = Object.keys(firstData).length ? firstData : data;
   window.__tpmsSummary = data;
   window.__tpmsIsWhole = sel.length > 1;
-  if (sel.length) updateWeatherPill(sel[0], true);
+  if (sel.length) {
+    sel.forEach(decodeAnnounceDust);
+    updateWeatherPill(sel[0], false);
+  }
   const _tpCurP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
   const _initFirst = _tpCurP < 0.99 && sel.length > 1;
   window.__tpmsShownKey = _initFirst ? 'first' : 'sum';
