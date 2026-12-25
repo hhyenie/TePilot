@@ -265,6 +265,13 @@
   .summaryBtn .chev{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--panel2);
     color:#475569;display:inline-flex;align-items:center;justify-content:center;transition:transform .25s ease}
   .summaryBtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .dayPill{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    height:32px;padding:0 11px;border-radius:999px;border:0;
+    background:var(--panel2);color:#334155;font-size:12px;font-weight:700;line-height:1;
+    white-space:nowrap;cursor:pointer;transition:background .15s ease,transform .12s ease}
+  .dayPill:active{transform:scale(.96);background:#e2e8f0}
+  .dayPill svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .dayPill[hidden]{display:none}
   .pinCtl{margin-top:4px;padding-top:2px}
   .details2{padding:0 2px;overflow:hidden;overflow-x:hidden;-webkit-overflow-scrolling:touch;flex:0 0 auto;
     height:0;max-height:none;overscroll-behavior:contain}
@@ -392,7 +399,6 @@
     background:#fff;border:0;
     color:#111;box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer;
     transition:color .2s ease,background .2s ease,border-color .2s ease,transform .18s ease,opacity .18s ease}
-  .navFloat.dayLeft{left:10px;right:auto}
   .navFloat.avoidTop{opacity:0!important;transform:scale(.82)!important;pointer-events:none!important}
   .navFloat:active{transform:scale(.94)}
   .navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -447,7 +453,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 389</div>
+        <div class="topMenuVer">Version 390</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -566,12 +572,12 @@
   <div id="panel">
     <div id="panelBody">
       <div id="sheetUpper">
-        <button id="dayToggle" class="navFloat dayLeft" type="button" hidden aria-label="전체 경로 보기" title="전체 경로 보기"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-route" aria-hidden="true"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg></button>
         <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-off trOff" aria-hidden="true"><path d="M12 19v3"/><path d="M12 2v3"/><path d="M18.89 13.24a7 7 0 0 0-8.13-8.13"/><path d="M19 12h3"/><path d="M2 12h3"/><path d="m2 2 20 20"/><path d="M7.05 7.05a7 7 0 0 0 9.9 9.9"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-fixed trOn" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
         <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
           <div id="pane2d" class="pane">
             <div id="summary2" class="summaryBtn">
               <span class="sumTxt"><span class="title2" id="tt2"></span><span class="time2" id="tm2"></span></span>
+              <button id="dayToggle" class="dayPill" type="button" hidden aria-label="전체 경로 보기" title="전체 경로 보기"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-route" aria-hidden="true"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg><span>전체</span></button>
             </div>
             <div id="details2" class="details2">
               <div class="route2" id="rt2"></div>
@@ -1524,15 +1530,6 @@ function updateDayAllLink() {
     }
   }
   if (!btn) return;
-  let savedSingle = '';
-  try { savedSingle = sessionStorage.getItem('tepilot_single_url') || ''; } catch {}
-  let canReturn = false;
-  if (savedSingle) {
-    try {
-      const su = new URL(savedSingle);
-      canReturn = su.origin === location.origin && su.pathname === location.pathname && !su.searchParams.has('day');
-    } catch { canReturn = false; }
-  }
   if (hasValidDay) {
     const u = new URL(location.origin + location.pathname);
     u.searchParams.set('api', state.api);
@@ -1542,47 +1539,9 @@ function updateDayAllLink() {
     const lbl = dt === todayKst ? '오늘 전체 경로 보기' : (dt.slice(5) + ' 전체 경로 보기');
     btn.dataset.targetUrl = u.toString();
     btn.dataset.toggleKind = 'toDay';
-    btn.classList.remove('on');
-    btn.setAttribute('aria-pressed', 'false');
     btn.setAttribute('aria-label', lbl);
     btn.title = lbl;
     btn.hidden = false;
-  } else if (trips.length > 1 && state.api && state.k) {
-    let targetUrl = '';
-    if (canReturn) {
-      const su = new URL(savedSingle);
-      if (state.mode === '3d') su.searchParams.set('mode', '3d');
-      else su.searchParams.delete('mode');
-      targetUrl = su.toString();
-    } else {
-      let pick = trips[trips.length - 1];
-      if (state.selectedIds && state.selectedIds.size === 1) {
-        const sid = Array.from(state.selectedIds)[0];
-        const found = trips.find(t => t.id === sid);
-        if (found) pick = found;
-      }
-      if (pick && pick.id) {
-        const u = new URL(location.origin + location.pathname);
-        u.searchParams.set('api', state.api);
-        u.searchParams.set('k', state.k);
-        u.searchParams.set('id', String(pick.id));
-        if (state.mode === '3d') u.searchParams.set('mode', '3d');
-        targetUrl = u.toString();
-      }
-    }
-    if (targetUrl) {
-      btn.dataset.targetUrl = targetUrl;
-      btn.dataset.toggleKind = 'toSingle';
-      btn.classList.add('on');
-      btn.setAttribute('aria-pressed', 'true');
-      btn.setAttribute('aria-label', '단일 경로로 돌아가기');
-      btn.title = canReturn ? '단일 경로로 돌아가기' : '최근 단일 경로 보기';
-      btn.hidden = false;
-    } else {
-      btn.hidden = true;
-      delete btn.dataset.targetUrl;
-      delete btn.dataset.toggleKind;
-    }
   } else {
     btn.hidden = true;
     delete btn.dataset.targetUrl;
@@ -4165,7 +4124,7 @@ function initUiToggle() {
   // 드래그/핀치 및 버튼·패널 주변 18px 안전 여백(오터치 방지)과 구분합니다.
   const PAD = 18;
   const inDeadzone = (x, y) => {
-    const sels = ['#tabsRow', '.topLeft', '.topRight', '#topMenu', '#dayToggle', '#tr2', '#sheetUpper', '#sheetFooter'];
+    const sels = ['#tabsRow', '.topLeft', '.topRight', '#topMenu', '#tr2', '#sheetUpper', '#sheetFooter'];
     for (const s of sels) {
       const el = document.querySelector(s);
       if (!el || el.hidden) continue;
@@ -4446,7 +4405,8 @@ function bindUI() {
   });
   const dayToggleBtn = $('dayToggle');
   if (dayToggleBtn) {
-    dayToggleBtn.addEventListener('click', () => {
+    dayToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const target = dayToggleBtn.dataset.targetUrl;
       if (!target) return;
       if (dayToggleBtn.dataset.toggleKind === 'toDay') {
@@ -4590,7 +4550,7 @@ function bindUI() {
     if (state.mode === '2d' && state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 40);
     if (state.mode === '3d') postTo3D({ type: 'tepilot:resize' });
   };
-  const d2 = $('details2'), panelEl = $('panel'), clipEl = $('panelBody'), upperEl = $('sheetUpper'), footerEl = $('sheetFooter'), tr2El = $('tr2'), dayToggleEl = $('dayToggle');
+  const d2 = $('details2'), panelEl = $('panel'), clipEl = $('panelBody'), upperEl = $('sheetUpper'), footerEl = $('sheetFooter'), tr2El = $('tr2');
   // 4단계 바텀시트
   //  0: 접힘(플로팅 카드)  1: statH(FSD·배터리·공기압까지)  2: midH(챕터까지)  3: fullH(전체 도킹, 상단 탭 아래 10px)
   //  #details2 높이는 fullH로 고정해 두고 #sheetUpper 전체를 transform:translateY로만 움직인다(합성 전용 60fps).
@@ -4699,7 +4659,6 @@ function bindUI() {
     upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
     const ratio = m.fullH > 0 ? Math.max(0, Math.min(1, T / m.fullH)) : 0;
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
-    if (dayToggleEl) dayToggleEl.classList.toggle('avoidTop', docked || ratio > 0.72);
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
@@ -4789,7 +4748,6 @@ function bindUI() {
       upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
       const ratio = dragM.fullH > 0 ? Math.max(0, Math.min(1, clampedT / dragM.fullH)) : 0;
       if (tr2El) tr2El.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
-      if (dayToggleEl) dayToggleEl.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
     };
     const beginDrag = (y, fromBg) => {
       tracking = true;
