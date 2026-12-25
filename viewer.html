@@ -459,7 +459,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 407</div>
+        <div class="topMenuVer">Version 408</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -672,7 +672,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.407</span>
+                <span class="ytVer" id="ytVer2">v.408</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -3349,16 +3349,12 @@ function renderBatt(sel) {
   for (let i = 0; i < 10; i++) {
     const seg = segsEl.children[i];
     let cls = 'battSeg';
-    if (isWhole) {
-      cls = i < endN ? ('battSeg on' + (i < 2 ? ' low' : '')) : 'battSeg';
-    } else if (chargeArrow && !chargeArrow.whole) {
+    if (chargeArrow && !chargeArrow.whole) {
       cls = 'battSeg'
         + (i < endN ? ' on' + (i < 2 ? ' low' : '')
           : i < chgN ? ' gain' : '');
     } else {
-      cls = 'battSeg'
-        + (i < loN ? ' on' + (i < 2 ? ' low' : '')
-          : i < hiN ? (end > start ? ' gain' : ' used') : '');
+      cls = i < endN ? ('battSeg on' + (i < 2 ? ' low' : '')) : 'battSeg';
     }
     seg.className = cls;
     seg.dataset.bcls = cls;
@@ -3480,8 +3476,9 @@ function renderBatt(sel) {
   }
   if (window.__battLiveInfo) {
     const _curF = (typeof window.__lastDistFrac === 'number' && isFinite(window.__lastDistFrac)) ? Math.max(0, Math.min(1, window.__lastDistFrac)) : 0;
+    const _isIdleStart = !state.playing && _curF === 0;
     if (_curF < 0.99 || (!isWhole && !window.__battChargeDone && !window.__battChargeAnim)) {
-      updateBattLive(_curF, true, -1, !!state.playing);
+      updateBattLive(_curF, !_isIdleStart, -1, !!state.playing);
     }
   }
   return true;
@@ -3591,6 +3588,17 @@ function updateBattLive(frac, active, segIdxHint, playing) {
       const startC = Math.max(0, Math.min(100, info.start));
       if (ba) ba.style.bottom = 'calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 9px)';
       uamt.style.bottom = 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 34px))';
+      const segsEl0 = $('battSegs');
+      if (segsEl0 && segsEl0.children.length === 10) {
+        const endN0 = Math.max(0, Math.min(10, Math.ceil((Number(info.end) || 0) / 10)));
+        const chgN0 = info.chargeTo != null ? Math.max(0, Math.min(10, Math.ceil((Number(info.chargeTo) || 0) / 10))) : 0;
+        for (let i = 0; i < 10; i++) {
+          const seg0 = segsEl0.children[i];
+          const cls0 = i < endN0 ? ('battSeg on' + (i < 2 ? ' low' : ''))
+            : (info.chargeTo != null && i < chgN0 ? 'battSeg gain' : 'battSeg');
+          if (seg0.dataset.bcls !== cls0) { seg0.dataset.bcls = cls0; seg0.className = cls0; }
+        }
+      }
     }
     const _ur = Math.round(Math.max(0, info.usedPct || 0));
     uamt.innerHTML = kwhMode
