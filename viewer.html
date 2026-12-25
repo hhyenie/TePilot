@@ -471,9 +471,13 @@
     display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;
     min-height:178px;pointer-events:none;will-change:transform;
     transition:opacity .18s ease,transform var(--sheet-dur) var(--sheet-ease)}
-  #curSpdNum{font-size:20px;font-weight:900;line-height:1;color:#0f172a;letter-spacing:-0.04em;
+  #curSpdNum{position:absolute;left:0;right:0;bottom:calc(100% + 6px);
+    font-size:20px;font-weight:900;line-height:1;color:#0f172a;letter-spacing:-0.04em;
     font-variant-numeric:tabular-nums;text-shadow:0 0 4px rgba(255,255,255,.95),0 1px 2px rgba(255,255,255,.9);
-    min-height:20px;text-align:center;margin-bottom:2px}
+    text-align:center;pointer-events:none;transition:color .18s ease,transform .18s ease}
+  #curSpdNum.peak{color:#dc2626;transform:scale(1.12)}
+  #curSpdNum.chg{color:#ea580c;animation:curChgPulse 1.1s ease-in-out infinite}
+  @keyframes curChgPulse{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:1;transform:scale(1.12)}}
   #curSpdNum[hidden]{display:none!important}
   #leftFloatCol.avoidTop{opacity:0!important}
   .spdSign{width:44px;height:44px;border-radius:50%;box-sizing:border-box;
@@ -531,7 +535,7 @@
   <div id="mapArea">
     <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">9</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">0</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -551,7 +555,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 469</div>
+        <div class="topMenuVer">Version 470</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2201,13 +2205,17 @@ function build2DTimeline() {
   const segs = sel.map((t, i) => {
     const from = uAcc;
     uAcc += shares[i] / total;
-    let driveRatio = 1, chgPct = 0;
+    let driveRatio = 1, chgPct = 0, spdProf = null;
     if (state.speedMode) {
       chgPct = (i < sel.length - 1) ? chargeDelta(t, sel[i + 1]) : 0;
       const dwellMin = chgPct > 0 ? Math.max(2, chgPct * 0.25) : 0;
       driveRatio = dwellMin > 0 ? Math.max(0.15, (shares[i] - dwellMin) / shares[i]) : 1;
+      const _sp = speedOfTrip(t);
+      const _avg = (_sp && _sp.avg != null && _sp.avg > 0) ? _sp.avg : ((t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
+      const _max = (_sp && _sp.max != null && _sp.max > _avg) ? _sp.max : 0;
+      spdProf = buildSpeedProfile(t, _avg, _max);
     }
-    const seg = { trip: t, from, to: i === sel.length - 1 ? 1 : uAcc, kmStart: kAcc, share: shares[i], driveRatio, chgPct };
+    const seg = { trip: t, from, to: i === sel.length - 1 ? 1 : uAcc, kmStart: kAcc, share: shares[i], driveRatio, chgPct, spdProf };
     kAcc += t.displayKm;
     return seg;
   });
@@ -2264,6 +2272,63 @@ function trapSpeedFactor(x) {
   if (x > 1 - r) return (1 - x) / r;
   return 1;
 }
+// 속도 프로필: 1/4 가속 · 2/4 ±10% 파동+커브감속+직선 최고점 · 1/4 감속 (64칸 누적 적분)
+function buildSpeedProfile(t, avg, max) {
+  const N = 64;
+  if (!t || !t.points || t.points.length < 3 || !avg || avg <= 0) return null;
+  const totalKm = t.computedKm || 1;
+  const pts = [];
+  for (let i = 0; i <= N; i++) pts.push(pointAtDist(t.points, t.cum, totalKm * (i / N)));
+  const turns = new Array(N + 1).fill(0);
+  for (let i = 1; i < N; i++) {
+    const b1 = bearingBetween(pts[i - 1], pts[i]);
+    const b2 = bearingBetween(pts[i], pts[i + 1]);
+    let d = Math.abs(b2 - b1); if (d > 180) d = 360 - d;
+    turns[i] = d;
+  }
+  // 중간 구간(30~70%) 중 가장 직선인 지점에 최고점 1회 배치
+  let peakIdx = Math.round(N * 0.5), bestTurn = 999;
+  for (let i = Math.round(N * 0.30); i <= Math.round(N * 0.70); i++) {
+    const sm = (turns[i - 1] + turns[i] * 2 + turns[i + 1]) / 4;
+    if (sm < bestTurn) { bestTurn = sm; peakIdx = i; }
+  }
+  const peakX = peakIdx / N;
+  const seed = String(t.id || '').split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 1023, 7);
+  const v = new Array(N + 1).fill(0);
+  for (let i = 0; i <= N; i++) {
+    const x = i / N;
+    if (i === 0 || i === N) { v[i] = 0; continue; }
+    let env;
+    if (x < 0.25) env = 0.5 - 0.5 * Math.cos(Math.PI * (x / 0.25));
+    else if (x > 0.75) env = 0.5 - 0.5 * Math.cos(Math.PI * ((1 - x) / 0.25));
+    else env = 1;
+    const wave = 1 + 0.10 * Math.sin((x - 0.25) * Math.PI * 5 + seed * 0.1);
+    const curveSlow = 1 - 0.35 * Math.min(1, turns[i] / 45);
+    let spd = avg * env * wave * curveSlow;
+    if (max > avg && x >= 0.25 && x <= 0.75) {
+      const dx = (x - peakX) / 0.08;
+      const g = Math.exp(-dx * dx);
+      spd = spd * (1 - g) + max * g;
+    }
+    v[i] = Math.max(0.5, spd);
+  }
+  const cumE = new Array(N + 1).fill(0);
+  for (let i = 1; i <= N; i++) cumE[i] = cumE[i - 1] + (v[i - 1] + v[i]) * 0.5;
+  const sum = cumE[N] || 1;
+  for (let i = 1; i <= N; i++) cumE[i] /= sum;
+  return { N, v, cumE, avg, max };
+}
+function sampleSpeedProfile(prof, x) {
+  x = Math.max(0, Math.min(1, x));
+  const f = x * prof.N;
+  const i0 = Math.min(prof.N - 1, Math.floor(f));
+  const t = f - i0;
+  return {
+    e: prof.cumE[i0] + (prof.cumE[i0 + 1] - prof.cumE[i0]) * t,
+    spd: Math.round(prof.v[i0] + (prof.v[i0 + 1] - prof.v[i0]) * t),
+    isPeak: prof.max > prof.avg && (prof.v[i0] + (prof.v[i0 + 1] - prof.v[i0]) * t) >= prof.max * 0.95
+  };
+}
 function posAtSegs(segs, u) {
   segs = segs || [];
   if (!segs.length) return null;
@@ -2278,24 +2343,29 @@ function posAtSegs(segs, u) {
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
   const t = seg.trip;
-  let e, curSpd = null, charging = false;
+  let e, curSpd = null, charging = false, isPeak = false;
   if (state.speedMode) {
     const dr = (seg.driveRatio != null && seg.driveRatio > 0) ? seg.driveRatio : 1;
-    const sp = speedOfTrip(t);
-    const avg = (sp && sp.avg != null && sp.avg > 0) ? sp.avg : ((t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
     if (local >= dr) {
       e = 1; curSpd = 0; charging = true;
     } else {
       const dx = local / dr;
-      e = trapEase(dx);
-      curSpd = Math.round(avg * trapSpeedFactor(dx));
+      if (seg.spdProf) {
+        const s = sampleSpeedProfile(seg.spdProf, dx);
+        e = s.e; curSpd = s.spd; isPeak = s.isPeak;
+      } else {
+        const sp = speedOfTrip(t);
+        const avg = (sp && sp.avg != null && sp.avg > 0) ? sp.avg : ((t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
+        e = trapEase(dx);
+        curSpd = Math.round(avg * trapSpeedFactor(dx));
+      }
     }
   } else {
     e = segEase(local);
   }
   const pt = pointAtDist(t.points, t.cum, t.computedKm * e);
   const km = seg.kmStart + t.displayKm * e;
-  return { idx, seg, local, e, pt, km, curSpd, charging };
+  return { idx, seg, local, e, pt, km, curSpd, charging, isPeak };
 }
 function posAt2(u) { return posAtSegs(state.segs2, u); }
 function bearingBetween(a, b) {
@@ -2486,18 +2556,27 @@ function draw2D(u) {
     const _sel2 = selectedTrips();
     const _isSum2 = u >= 0.99 || (!state.playing && u === 0);
     const _curEl = $('curSpdNum');
+    if (_curEl) {
+      if (state.speedMode) {
+        if (!_isSum2 && st.charging) {
+          _curEl.textContent = '⚡';
+          _curEl.className = 'chg';
+        } else {
+          _curEl.textContent = String((st.curSpd != null && !_isSum2) ? st.curSpd : 0);
+          _curEl.className = (!_isSum2 && st.isPeak) ? 'peak' : '';
+        }
+        _curEl.hidden = false;
+      } else {
+        _curEl.className = '';
+        _curEl.hidden = true;
+      }
+    }
     if (_isSum2 && _sel2.length) {
       updateWeatherPill(_sel2[_sel2.length - 1]);
-      if (_curEl) _curEl.hidden = true;
       updateSpeedPillsSummary(_sel2);
       updateDatePill(_sel2[0]);
     } else {
       updateWeatherPill(st.seg.trip);
-      if (state.speedMode && st.curSpd != null) {
-        if (_curEl) { _curEl.textContent = String(st.curSpd); _curEl.hidden = false; }
-      } else if (_curEl) {
-        _curEl.hidden = true;
-      }
       updateSpeedPillsForTrip(st.seg.trip);
       updateDatePill(st.seg.trip);
     }
