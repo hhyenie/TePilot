@@ -486,7 +486,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 432</div>
+        <div class="topMenuVer">Version 433</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -700,7 +700,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.432</span>
+                <span class="ytVer" id="ytVer2">v.433</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2428,6 +2428,7 @@ function pause2D() {
   state.playing = false;
   cancelAnimationFrame(state.raf2);
   stopBattBreathe();
+  const tbP = $('tpmsBox'); if (tbP) tbP.classList.remove('playing');
   setPb2Icon(state.p >= 1 ? 'replay' : 'play');
   clearAutoHide2D();
   document.body.classList.remove('uiHidden');
@@ -2514,6 +2515,7 @@ function play2D() {
       if (np >= 1) {
         state.playing = false;
         stopBattBreathe();
+        const tbE = $('tpmsBox'); if (tbE) tbE.classList.remove('playing', 'live');
         setPb2Icon('replay');
         if (state.track) returnToFit2D();
         return;
