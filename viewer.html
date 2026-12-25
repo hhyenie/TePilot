@@ -447,7 +447,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 388</div>
+        <div class="topMenuVer">Version 389</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1547,17 +1547,42 @@ function updateDayAllLink() {
     btn.setAttribute('aria-label', lbl);
     btn.title = lbl;
     btn.hidden = false;
-  } else if (canReturn && new URLSearchParams(location.search).has('day')) {
-    const su = new URL(savedSingle);
-    if (state.mode === '3d') su.searchParams.set('mode', '3d');
-    else su.searchParams.delete('mode');
-    btn.dataset.targetUrl = su.toString();
-    btn.dataset.toggleKind = 'toSingle';
-    btn.classList.add('on');
-    btn.setAttribute('aria-pressed', 'true');
-    btn.setAttribute('aria-label', '단일 경로로 돌아가기');
-    btn.title = '단일 경로로 돌아가기';
-    btn.hidden = false;
+  } else if (trips.length > 1 && state.api && state.k) {
+    let targetUrl = '';
+    if (canReturn) {
+      const su = new URL(savedSingle);
+      if (state.mode === '3d') su.searchParams.set('mode', '3d');
+      else su.searchParams.delete('mode');
+      targetUrl = su.toString();
+    } else {
+      let pick = trips[trips.length - 1];
+      if (state.selectedIds && state.selectedIds.size === 1) {
+        const sid = Array.from(state.selectedIds)[0];
+        const found = trips.find(t => t.id === sid);
+        if (found) pick = found;
+      }
+      if (pick && pick.id) {
+        const u = new URL(location.origin + location.pathname);
+        u.searchParams.set('api', state.api);
+        u.searchParams.set('k', state.k);
+        u.searchParams.set('id', String(pick.id));
+        if (state.mode === '3d') u.searchParams.set('mode', '3d');
+        targetUrl = u.toString();
+      }
+    }
+    if (targetUrl) {
+      btn.dataset.targetUrl = targetUrl;
+      btn.dataset.toggleKind = 'toSingle';
+      btn.classList.add('on');
+      btn.setAttribute('aria-pressed', 'true');
+      btn.setAttribute('aria-label', '단일 경로로 돌아가기');
+      btn.title = canReturn ? '단일 경로로 돌아가기' : '최근 단일 경로 보기';
+      btn.hidden = false;
+    } else {
+      btn.hidden = true;
+      delete btn.dataset.targetUrl;
+      delete btn.dataset.toggleKind;
+    }
   } else {
     btn.hidden = true;
     delete btn.dataset.targetUrl;
