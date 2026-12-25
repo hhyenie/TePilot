@@ -81,7 +81,8 @@
   #panel.dragging #sheetUpper,#panel.dragging #sheetFooter,#panel.dragging #panelBody,
   #panel.noAnim #sheetUpper,#panel.noAnim #sheetFooter,#panel.noAnim #panelBody{transition:none!important}
   /* 클리핑 창: 화면 상단 여유(그림자)부터 푸터 윗변까지. 안쪽 #sheetUpper가 translateY로 오르내린다 */
-  #panelBody{position:absolute;left:0;right:0;top:54px;bottom:200px;overflow:hidden;pointer-events:none}
+  #panelBody{position:absolute;left:0;right:0;top:54px;bottom:200px;overflow:hidden;pointer-events:none;
+    transition:top var(--sheet-dur) var(--sheet-ease),bottom var(--sheet-dur) var(--sheet-ease)}
   /* 카드 윗부분(핸들·요약·칩·상세): 높이는 fullH 기준 고정, transform:translateY만 바꿔 60fps로 이동 */
   #sheetUpper{position:absolute;left:8px;right:8px;margin:0 auto;max-width:560px;top:0;height:600px;
     box-sizing:border-box;background:#fff;
@@ -89,7 +90,9 @@
     box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);
     pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     will-change:transform;transform:translateY(0);
-    transition:transform var(--sheet-dur) var(--sheet-ease)}
+    transition:transform var(--sheet-dur) var(--sheet-ease),left var(--sheet-dur) var(--sheet-ease),
+      right var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
+      border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
   #panel.docked #sheetUpper{left:0;right:0;padding:8px 16px 0;border-radius:28px 28px 0 0;
     box-shadow:0 -4px 18px rgba(0,0,0,.08),0 0 1px rgba(0,0,0,.06)}
   /* 카드 아랫부분(재생 바·버튼): 화면 하단 고정, 손가락을 따라 내려가지 않는다 */
@@ -97,7 +100,10 @@
     bottom:calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;background:#fff;
     padding:0 17px 10px;border-radius:0 0 28px 28px;
     box-shadow:0 4px 10px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.06);
-    pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    transition:left var(--sheet-dur) var(--sheet-ease),right var(--sheet-dur) var(--sheet-ease),
+      bottom var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
+      border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
   #panel.docked #sheetFooter{left:0;right:0;bottom:0;padding:0 16px calc(12px + env(safe-area-inset-bottom));
     border-radius:0;box-shadow:none}
   /* 윗카드와의 이음새: 서브픽셀 반올림으로 지도 한 줄이 비치는 것을 막는 흰 겹침 띠 */
@@ -496,7 +502,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 446</div>
+        <div class="topMenuVer">Version 444</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -714,7 +720,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.446</span>
+                <span class="ytVer" id="ytVer2">v.444</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -5166,9 +5172,7 @@ function bindUI() {
     }
     const topL = document.querySelector('.topLeft');
     const topLeftBottom = topL ? Math.round(topL.getBoundingClientRect().bottom) : (safeT + 56);
-    const lcEl0 = $('leftFloatCol');
-    const lcH = lcEl0 ? (lcEl0.offsetHeight || 160) : 160;
-    sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural, topLeftBottom, lcH };
+    sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural, topLeftBottom };
     return sheetM;
   };
   const getSheetMetrics = () => sheetM || measureSheetMetrics();
@@ -5191,8 +5195,9 @@ function bindUI() {
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
     const lcEl = $('leftFloatCol');
     if (lcEl) {
+      const lcH = lcEl.offsetHeight || 160;
       const sheetTopY = m.sheetTop + dy - SHEET_SHADOW_PAD;
-      const lcTopY = sheetTopY - 10 - (m.lcH || 160);
+      const lcTopY = sheetTopY - 10 - lcH;
       const overlapsTop = lcTopY < (m.topLeftBottom || 64) + 10;
       lcEl.classList.toggle('avoidTop', docked || ratio > 0.72 || overlapsTop);
     }
@@ -5224,20 +5229,18 @@ function bindUI() {
     if (!docked) d2.scrollTop = 0;
     applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
     if (instant) requestAnimationFrame(() => panelEl.classList.remove('noAnim'));
+    if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
     const _stageAtSet = sheetStage;
-    if (!docked) {
-      if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
-      setTimeout(() => {
-        if (sheetStage !== _stageAtSet || panelEl.classList.contains('dragging')) return;
-        invalidateSheetMetrics();
-        const m2 = getSheetMetrics(), dk2 = sheetStage === 3;
-        applySheetChrome(m2, dk2);
-        applySheetTarget(m2, [0, m2.statH, m2.midH, m2.fullH][sheetStage], dk2);
-        if (state.map && state.car && !state.playing && state.p > 0 && state.p < 1 && state.track) {
-          try { const z2 = followZoom2D(); state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false }); } catch { /* noop */ }
-        }
-      }, 340);
-    }
+    setTimeout(() => {
+      if (sheetStage !== _stageAtSet || panelEl.classList.contains('dragging')) return;
+      invalidateSheetMetrics();
+      const m2 = getSheetMetrics(), dk2 = sheetStage === 3;
+      applySheetChrome(m2, dk2);
+      applySheetTarget(m2, [0, m2.statH, m2.midH, m2.fullH][sheetStage], dk2);
+      if (state.map && state.car && !state.playing && state.p > 0 && state.p < 1 && state.track) {
+        try { const z2 = followZoom2D(); state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false }); } catch { /* noop */ }
+      }
+    }, 340);
   };
   const setDetails2Open = open => setSheetStage(open ? 1 : 0);
   window.__syncSheetHeight = () => {
