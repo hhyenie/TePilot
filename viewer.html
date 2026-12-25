@@ -453,7 +453,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 392</div>
+        <div class="topMenuVer">Version 394</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3776,6 +3776,13 @@ function updateMeta() {
     $('rt2').textContent = ''; $('st2').textContent = ''; renderTpms([]);
     return;
   }
+  const fmtDurHm = (m) => {
+    const tot = Math.max(0, Math.round(Number(m) || 0));
+    const h = Math.floor(tot / 60), r = tot % 60;
+    if (h > 0 && r > 0) return h + '시간 ' + r + '분';
+    if (h > 0) return h + '시간';
+    return r + '분';
+  };
   const first = sel[0], last = sel[sel.length - 1];
   if (sel.length === 1) {
     const t = first;
@@ -3789,7 +3796,7 @@ function updateMeta() {
     const k1 = e1 != null ? e1 : (kwhRatio != null && t.sb != null && t.eb != null ? Math.max(0, Number(t.sb) - Number(t.eb)) * kwhRatio : null);
     const spanTime = (t.st && t.et) ? (t.st + ' ~ ' + t.et) : (t.st || t.et || '');
     const subParts = [spanTime];
-    if (t.d != null && isFinite(t.d)) subParts.push(t.d + '분');
+    if (t.d != null && isFinite(t.d)) subParts.push(fmtDurHm(t.d));
     subParts.push(fmtKm(t.displayKm) + 'km');
     if (k1 != null && k1 > 0) subParts.push(fmtKwh(k1) + 'kWh');
     $('tm2').textContent = subParts.filter(Boolean).join(' · ');
@@ -3811,10 +3818,15 @@ function updateMeta() {
       else { kOk = false; break; }
     }
     const totKwhTxt = (kOk && sumK > 0) ? fmtKwh(sumK) + 'kWh' : '';
+    let chgCount = 0;
+    for (let i = 0; i < sel.length - 1; i++) {
+      if (chargeDelta(sel[i], sel[i + 1]) > 0) chgCount++;
+    }
+    const chgTxt = chgCount > 0 ? ('충전 ' + chgCount + '회') : '';
     $('tt2').textContent = baseTitle;
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
-    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + totalMin + '분') : '', fmtKm(state.totalKm2) + 'km', totKwhTxt].filter(Boolean).join(' · ');
+    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + fmtDurHm(totalMin)) : '', fmtKm(state.totalKm2) + 'km', totKwhTxt, chgTxt].filter(Boolean).join(' · ');
     $('rt2').textContent = ''; $('rt2').hidden = true;
     $('st2').textContent = ''; $('st2').hidden = true;
     renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
