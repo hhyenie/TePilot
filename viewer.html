@@ -453,7 +453,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 398</div>
+        <div class="topMenuVer">Version 399</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2160,8 +2160,7 @@ function draw2D(u) {
     const carOp = u >= 1 ? 0 : u > 1 - fadeTail ? Math.max(0, (1 - u) / fadeTail) : 1;
     state.car.setLatLng(st.pt);
     state.car.setOpacity(carOp);
-    const _clk = currentClock2D();
-    state.car.setTooltipContent(st.km.toFixed(1) + 'km' + (_clk ? ' · ' + _clk : ''));
+    state.car.setTooltipContent(formatDriveBadge2D(st));
     if (!state.car.isTooltipOpen()) state.car.openTooltip();
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(carOp);
     const deg = heading2DAt(u) * 180 / Math.PI;
@@ -2200,9 +2199,7 @@ function draw2D(u) {
   }
   const ytTip = $('ytTip2');
   if (ytTip && st && st.seg) {
-    const _tc = currentClock2D(st);
-    const _nm = stopName2(st.seg.trip, 'to');
-    ytTip.textContent = [_tc, st.km.toFixed(1) + 'km', _nm].filter(Boolean).join(' · ');
+    ytTip.textContent = formatDriveBadge2D(st);
   }
   const chBox = $('ytChapters2');
   if (chBox && !chBox.hidden && st) {
@@ -2755,8 +2752,7 @@ async function ex2DrawFrame(snap, frame) {
       ctx.drawImage(ex2.img, -size / 2, -size / 2, size, size);
       ctx.restore();
     }
-    const _clk2 = currentClock2D(frame.pos);
-    const kmText = frame.pos.km.toFixed(1) + 'km' + (_clk2 ? ' · ' + _clk2 : '');
+    const kmText = formatDriveBadge2D(frame.pos);
     const fontPx = 11 * s;
     const h = fontPx * 1.35 + 2 * s;
     ex2Pill(ctx, kmText, pt.x, pt.y + 18 * cs * s + h, fontPx, 7 * s, 1 * s,
@@ -3006,6 +3002,22 @@ function refreshSelection() {
   renderChips();
   initView2D();
   sendTripsTo3D();
+}
+function currentBattPct2D(pos) {
+  const st = pos || posAt2(state.p);
+  if (!st || !st.seg) return '';
+  const t = st.seg.trip;
+  if (t.sb != null && t.eb != null && isFinite(t.sb) && isFinite(t.eb)) {
+    const f = st.e != null ? st.e : (st.local || 0);
+    const p = Number(t.sb) + (Number(t.eb) - Number(t.sb)) * f;
+    return Math.round(Math.max(0, Math.min(100, p))) + '%';
+  }
+  return '';
+}
+function formatDriveBadge2D(pos) {
+  const st = pos || posAt2(state.p);
+  if (!st || !st.seg) return '';
+  return [currentClock2D(st), st.km.toFixed(1) + 'km', currentBattPct2D(st)].filter(Boolean).join(' · ');
 }
 function currentClock2D(pos) {
   // 재생 위치 기준 운행 당시 현재 시각 (구간 시작 시각 + 운행시간 × 진행률)
@@ -4400,8 +4412,7 @@ function bindUI() {
       if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(ratio * d3) + ' / ' + fmtYtSec(d3);
       const stPos = posAt2(ratio);
       if ($('ytTip2') && stPos && stPos.seg) {
-        const _tc = currentClock2D(stPos);
-        $('ytTip2').textContent = [_tc, stPos.km.toFixed(1) + 'km', stopName2(stPos.seg.trip, 'to')].filter(Boolean).join(' · ');
+        $('ytTip2').textContent = formatDriveBadge2D(stPos);
       }
       state.pendingScrub3 = { ratio, until: performance.now() + 800 };
       postTo3D({ type: 'tepilot:scrub', ratio });
