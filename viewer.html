@@ -419,7 +419,7 @@
   .navFloat.on{color:#2f6df6}
   .navFloat.on svg{fill:none;stroke:#2f6df6}
   #weatherPill{position:absolute;left:10px;bottom:calc(100% + 10px);z-index:910;
-    width:44px;padding:10px 4px 6px;border-radius:22px;box-sizing:border-box;
+    width:44px;padding:10px 0 6px;border-radius:22px;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;gap:3px;
     background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08);
     pointer-events:none;transition:opacity .18s ease,transform .18s ease}
@@ -428,11 +428,11 @@
   #weatherPill .wpIc{width:26px;height:22px;display:flex;align-items:center;justify-content:center}
   #weatherPill .wpIc svg{width:26px;height:22px;display:block}
   #weatherPill .wpTemp{font-size:13px;font-weight:700;color:#334155;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-  #weatherPill .wpDust{margin-top:2px;width:34px;height:18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1;color:#fff;background:#3b82f6;letter-spacing:-.02em}
-  #weatherPill .wpDust.good{background:#3b82f6}
-  #weatherPill .wpDust.mod{background:#22c55e}
-  #weatherPill .wpDust.bad{background:#f97316}
-  #weatherPill .wpDust.vbad{background:#ef4444}
+  #weatherPill .wpDust{margin-top:2px;width:32px;height:16px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;line-height:1;padding-bottom:.5px;color:#fff;background:#4b89f5;letter-spacing:-.02em}
+  #weatherPill .wpDust.good{background:#4b89f5}
+  #weatherPill .wpDust.mod{background:#34c759}
+  #weatherPill .wpDust.bad{background:#ff9500}
+  #weatherPill .wpDust.vbad{background:#ff3b30}
   #weatherPill .wpDust[hidden]{display:none!important}
   #tr2.navFloat .trOn{display:none}
   #tr2.navFloat.on .trOn{display:block}
@@ -483,7 +483,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 422</div>
+        <div class="topMenuVer">Version 423</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -697,7 +697,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.422</span>
+                <span class="ytVer" id="ytVer2">v.423</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
