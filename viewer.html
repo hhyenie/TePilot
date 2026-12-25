@@ -184,6 +184,9 @@
   .battSide.kwhMode .battChargeAmt{right:-54px}
   .battSide.kwhMode .battUsedAmt{left:-54px}
   .battAmt small{display:block;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-top:1px}
+  .battAmt::before{display:block;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-bottom:2px}
+  .battUsedAmt::before{content:'소모'}
+  .battChargeAmt::before{content:'충전'}
   .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:14px;height:4px;background:#475569;border-radius:2px 2px 0 0}
   .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
@@ -453,7 +456,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 403</div>
+        <div class="topMenuVer">Version 404</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3395,13 +3398,13 @@ function renderBatt(sel) {
         camt.innerHTML = chargeTxt !== '-' ? chargeTxt + (kwhMode ? '<small>kWh</small>' : '<small>%</small>') : chargeTxt;
       }
       camt.style.bottom = isWhole
-        ? 'calc(50% - 12px)'
+        ? 'calc(50% - 17px)'
         : 'max(2px, calc(2px + (100% - 4px) * ' + (Math.max(0, Math.min(100, chargeArrow.from)) / 100) + ' + 7px))';
     } else camt.hidden = true;
     uamt.hidden = false;
     uamt.innerHTML = usedTxt !== '-' ? usedTxt + (kwhMode ? '<small>kWh</small>' : '<small>%</small>') : usedTxt;
     uamt.style.bottom = isWhole
-      ? 'calc(50% - 12px)'
+      ? 'calc(50% - 17px)'
       : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 34px))';
   }
   const _tripKey = trips.map(t => (t && (t.id || (t.date + '|' + t.a + '|' + t.b))) || '').join(',');
@@ -3567,9 +3570,9 @@ function updateBattLive(frac, active, segIdxHint, playing) {
     if (ba) ba.style.transition = '';
     uamt.style.transition = '';
     if (info.isWhole) {
-      uamt.style.bottom = 'calc(50% - 12px)';
+      uamt.style.bottom = 'calc(50% - 17px)';
       const camtW0 = $('battChargeAmt');
-      if (camtW0) camtW0.style.bottom = 'calc(50% - 12px)';
+      if (camtW0) camtW0.style.bottom = 'calc(50% - 17px)';
       const segsEl0 = $('battSegs');
       if (segsEl0 && segsEl0.children.length === 10) {
         const endN0 = Math.max(0, Math.min(10, Math.ceil((Number(info.end) || 0) / 10)));
