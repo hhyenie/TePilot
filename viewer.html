@@ -471,6 +471,10 @@
     display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;
     min-height:178px;pointer-events:none;will-change:transform;
     transition:opacity .18s ease,transform var(--sheet-dur) var(--sheet-ease)}
+  #curSpdNum{font-size:20px;font-weight:900;line-height:1;color:#0f172a;letter-spacing:-0.04em;
+    font-variant-numeric:tabular-nums;text-shadow:0 0 4px rgba(255,255,255,.95),0 1px 2px rgba(255,255,255,.9);
+    min-height:20px;text-align:center;margin-bottom:2px}
+  #curSpdNum[hidden]{display:none!important}
   #leftFloatCol.avoidTop{opacity:0!important}
   .spdSign{width:44px;height:44px;border-radius:50%;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -527,7 +531,7 @@
   <div id="mapArea">
     <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">8</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">9</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -547,7 +551,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 468</div>
+        <div class="topMenuVer">Version 469</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -666,6 +670,7 @@
   <div id="panel">
     <div id="floatDock">
       <div id="leftFloatCol" aria-label="주행 속도 및 날씨">
+        <div id="curSpdNum" hidden aria-label="현재속도">0</div>
         <div id="spdMaxPill" class="spdSign max" hidden aria-label="최고속도"><span class="spdLbl">최고</span><span class="spdVal" id="spdMaxVal"></span></div>
         <div id="spdAvgPill" class="spdSign avg" hidden aria-label="평균속도"><span class="spdLbl">평균</span><span class="spdVal" id="spdAvgVal"></span></div>
         <div id="weatherPill" hidden aria-label="주행 날씨"><span class="wpIc" id="wpIc"></span><span class="wpTemp" id="wpTemp"></span><span class="wpDust" id="wpDust" hidden>미세</span></div>
@@ -2480,22 +2485,20 @@ function draw2D(u) {
   if (st && st.seg && st.seg.trip) {
     const _sel2 = selectedTrips();
     const _isSum2 = u >= 0.99 || (!state.playing && u === 0);
-    const _avgLblEl = document.querySelector('#spdAvgPill .spdLbl');
+    const _curEl = $('curSpdNum');
     if (_isSum2 && _sel2.length) {
       updateWeatherPill(_sel2[_sel2.length - 1]);
-      if (_avgLblEl) _avgLblEl.textContent = '평균';
+      if (_curEl) _curEl.hidden = true;
       updateSpeedPillsSummary(_sel2);
       updateDatePill(_sel2[0]);
     } else {
       updateWeatherPill(st.seg.trip);
       if (state.speedMode && st.curSpd != null) {
-        if (_avgLblEl) _avgLblEl.textContent = '현재';
-        const _spT = speedOfTrip(st.seg.trip);
-        updateSpeedPills(st.curSpd, _spT ? _spT.max : null);
-      } else {
-        if (_avgLblEl) _avgLblEl.textContent = '평균';
-        updateSpeedPillsForTrip(st.seg.trip);
+        if (_curEl) { _curEl.textContent = String(st.curSpd); _curEl.hidden = false; }
+      } else if (_curEl) {
+        _curEl.hidden = true;
       }
+      updateSpeedPillsForTrip(st.seg.trip);
       updateDatePill(st.seg.trip);
     }
   }
