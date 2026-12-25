@@ -483,7 +483,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 420</div>
+        <div class="topMenuVer">Version 421</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -697,7 +697,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.420</span>
+                <span class="ytVer" id="ytVer2">v.421</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -1383,7 +1383,19 @@ const SAMPLE_TRIPS = [
  }
 ];
 function buildSampleTrips() {
-  return JSON.parse(JSON.stringify(SAMPLE_TRIPS));
+  const arr = JSON.parse(JSON.stringify(SAMPLE_TRIPS));
+  const sw = [
+    ['맑음', 14, '좋음'], ['구름 조금', 11, '보통'], ['흐림', 8, '나쁨'],
+    ['비', 6, '좋음'], ['눈', -1, '좋음'], ['천둥번개', 12, '보통'], ['안개', 4, '매우나쁨']
+  ];
+  arr.forEach((t, i) => {
+    const [w, tp, dg] = sw[i % sw.length];
+    t.raw = t.raw || {};
+    if (t.raw['날씨'] == null || t.raw['날씨'] === '') t.raw['날씨'] = w;
+    if (t.raw['기온'] == null || t.raw['기온'] === '') t.raw['기온'] = tp;
+    t.__dustGrade = dg;
+  });
+  return arr;
 }
 
 /* ================= 데이터 정규화 ================= */
@@ -1411,6 +1423,7 @@ function normalizeTrips(raw) {
       k: isFinite(k) && k > 0 ? k : null,
       d: t.d != null ? t.d : null, sb: t.sb, eb: t.eb, eff: t.eff, fv: t.fv, fr: t.fr,
       raw: (t.raw && typeof t.raw === 'object' && !Array.isArray(t.raw)) ? t.raw : null,
+      __dustGrade: t.__dustGrade !== undefined ? t.__dustGrade : undefined,
       enc, points: pts, cum,
       computedKm, displayKm: (isFinite(k) && k > 0) ? k : computedKm
     });
