@@ -418,6 +418,22 @@
   .navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .navFloat.on{color:#2f6df6}
   .navFloat.on svg{fill:none;stroke:#2f6df6}
+  #weatherPill{position:absolute;left:10px;bottom:calc(100% + 10px);z-index:910;
+    min-width:46px;padding:6px 5px 5px;border-radius:999px;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.10),0 0 1px rgba(0,0,0,.06);
+    pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+  #weatherPill[hidden]{display:none!important}
+  #weatherPill.avoidTop{opacity:0!important;transform:scale(.82)!important}
+  #weatherPill .wpIc{width:26px;height:22px;display:flex;align-items:center;justify-content:center}
+  #weatherPill .wpIc svg{width:26px;height:22px;display:block}
+  #weatherPill .wpTemp{font-size:12px;font-weight:800;color:#334155;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  #weatherPill .wpDust{margin-top:2px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;line-height:1.15;color:#fff;background:#3b82f6;letter-spacing:-.02em}
+  #weatherPill .wpDust.good{background:#3b82f6}
+  #weatherPill .wpDust.mod{background:#22c55e}
+  #weatherPill .wpDust.bad{background:#f97316}
+  #weatherPill .wpDust.vbad{background:#ef4444}
+  #weatherPill .wpDust[hidden]{display:none!important}
   #tr2.navFloat .trOn{display:none}
   #tr2.navFloat.on .trOn{display:block}
   #tr2.navFloat.on .trOff{display:none}
@@ -467,7 +483,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 419</div>
+        <div class="topMenuVer">Version 420</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -586,6 +602,7 @@
   <div id="panel">
     <div id="panelBody">
       <div id="sheetUpper">
+        <div id="weatherPill" hidden aria-label="주행 날씨"><span class="wpIc" id="wpIc"></span><span class="wpTemp" id="wpTemp"></span><span class="wpDust" id="wpDust" hidden>미세</span></div>
         <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-off trOff" aria-hidden="true"><path d="M12 19v3"/><path d="M12 2v3"/><path d="M18.89 13.24a7 7 0 0 0-8.13-8.13"/><path d="M19 12h3"/><path d="M2 12h3"/><path d="m2 2 20 20"/><path d="M7.05 7.05a7 7 0 0 0 9.9 9.9"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-fixed trOn" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
         <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
           <div id="pane2d" class="pane">
@@ -680,7 +697,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.419</span>
+                <span class="ytVer" id="ytVer2">v.420</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2329,6 +2346,7 @@ function draw2D(u) {
     } else ytChap.textContent = '';
   }
   const ytTip = $('ytTip2');
+  if (st && st.seg && st.seg.trip) updateWeatherPill(st.seg.trip);
   if (ytTip && st && st.seg) {
     ytTip.textContent = formatDriveBadge2D(st);
   }
@@ -3152,6 +3170,92 @@ let badgeMode = (() => {
     return BADGE_MODES.includes(v) ? v : 'km';
   } catch (e) { return 'km'; }
 })();
+const WEATHER_SVGS = {
+  sun: '<svg viewBox="0 0 28 24" fill="none"><circle cx="14" cy="12" r="5" fill="#fbbf24"/><path d="M14 2v3M14 19v3M4 12h3M21 12h3M6.9 4.9l2.1 2.1M19 17l2.1 2.1M21.1 4.9 19 7M9 17l-2.1 2.1" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>',
+  partly: '<svg viewBox="0 0 28 24" fill="none"><circle cx="11" cy="9.5" r="4" fill="#fbbf24"/><path d="M11 2.5v1.8M4.5 9.5h1.8M6.4 4.9l1.3 1.3M15.6 4.9l-1.3 1.3" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/><path d="M10.5 18.5h10.2a3.3 3.3 0 0 0 .3-6.58A5 5 0 0 0 11.4 10.6a4 4 0 0 0-.9 7.9Z" fill="#cbd5e1"/><path d="M13 19.5h8.2a2.6 2.6 0 0 0 .2-5.18 4 4 0 0 0-7.7-1.05 3.1 3.1 0 0 0-.7 6.23Z" fill="#e2e8f0"/></svg>',
+  cloudy: '<svg viewBox="0 0 28 24" fill="none"><path d="M7 16.5h10.5a3.6 3.6 0 0 0 .3-7.18A5.2 5.2 0 0 0 7.9 7.9 4.3 4.3 0 0 0 7 16.5Z" fill="#cbd5e1"/><path d="M11.8 19.8h9.2a3 3 0 0 0 .25-5.98 4.4 4.4 0 0 0-8.4-1.15 3.5 3.5 0 0 0-1.05 7.13Z" fill="#e2e8f0"/></svg>',
+  rain: '<svg viewBox="0 0 28 24" fill="none"><path d="M8.5 14.5h11a3.4 3.4 0 0 0 .3-6.78A4.9 4.9 0 0 0 10.3 6.4 4 4 0 0 0 8.5 14.5Z" fill="#cbd5e1"/><path d="M10.5 17.5 9.2 21M14.5 17.5l-1.3 3.5M18.5 17.5l-1.3 3.5" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/></svg>',
+  snow: '<svg viewBox="0 0 28 24" fill="none"><path d="M8.5 14.5h11a3.4 3.4 0 0 0 .3-6.78A4.9 4.9 0 0 0 10.3 6.4 4 4 0 0 0 8.5 14.5Z" fill="#cbd5e1"/><circle cx="10" cy="18.8" r="1.4" fill="#60a5fa"/><circle cx="14.5" cy="20.4" r="1.4" fill="#60a5fa"/><circle cx="19" cy="18.8" r="1.4" fill="#60a5fa"/></svg>',
+  storm: '<svg viewBox="0 0 28 24" fill="none"><path d="M8.5 14h11a3.4 3.4 0 0 0 .3-6.78A4.9 4.9 0 0 0 10.3 5.9 4 4 0 0 0 8.5 14Z" fill="#94a3b8"/><path d="M14.8 14.2 11.8 19h3l-1 4 4.2-5.8h-3l1.2-3z" fill="#f59e0b"/></svg>',
+  fog: '<svg viewBox="0 0 28 24" fill="none"><path d="M8.5 13h11a3.2 3.2 0 0 0 .2-6.38A4.6 4.6 0 0 0 10.7 5.5 3.7 3.7 0 0 0 8.5 13Z" fill="#cbd5e1"/><path d="M7 16.5h14M9 20h10" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>'
+};
+function weatherKindOf(w) {
+  const s = String(w || '').trim();
+  if (!s) return 'cloudy';
+  if (/뇌우|천둥|번개/.test(s)) return 'storm';
+  if (/눈|진눈깨비|폭설/.test(s)) return 'snow';
+  if (/비|소나기|이슬비/.test(s)) return 'rain';
+  if (/안개|박무|연무|황사/.test(s)) return 'fog';
+  if (/구름|약간|가끔/.test(s)) return 'partly';
+  if (/맑음|화창/.test(s)) return 'sun';
+  return 'cloudy';
+}
+function weatherOfTrip(t) {
+  const r = t && t.raw;
+  if (!r) return null;
+  const tv = r['기온'];
+  const wv = String(r['날씨'] || '').trim();
+  let temp = null;
+  if (tv != null && String(tv).trim() !== '') {
+    const n = Number(String(tv).replace(/[^0-9.\-]/g, ''));
+    if (isFinite(n)) temp = Math.round(n);
+  }
+  if (temp == null && !wv) return null;
+  return { temp, weather: wv, kind: weatherKindOf(wv) };
+}
+let _wpLastTripId = null;
+function decodeAnnounceDust(t) {
+  if (!t || t.__dustGrade !== undefined) return;
+  const b64 = t.raw && t.raw['안내멘트'];
+  if (!b64 || typeof DecompressionStream === 'undefined') { t.__dustGrade = ''; return; }
+  t.__dustGrade = null;
+  (async () => {
+    try {
+      const bin = atob(String(b64).trim());
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const ds = new DecompressionStream('gzip');
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const txt = await new Response(ds.readable).text();
+      const m = /미세먼지\s*(매우\s*나쁨|나쁨|보통|좋음)/.exec(txt);
+      t.__dustGrade = m ? m[1].replace(/\s+/g, '') : '';
+    } catch (e) {
+      t.__dustGrade = '';
+    }
+    if (_wpLastTripId && String(t.id || '') === _wpLastTripId) updateWeatherPill(t, true);
+  })();
+}
+function updateWeatherPill(t, force) {
+  const el = $('weatherPill');
+  if (!el) return;
+  if (!t) { el.hidden = true; _wpLastTripId = null; return; }
+  const info = weatherOfTrip(t);
+  if (!info) { el.hidden = true; _wpLastTripId = String(t.id || ''); return; }
+  const tid = String(t.id || '');
+  const dust = t.__dustGrade;
+  if (dust === undefined) decodeAnnounceDust(t);
+  const key = tid + '|' + (dust || '');
+  if (!force && el.__wpKey === key && !el.hidden) return;
+  el.__wpKey = key;
+  _wpLastTripId = tid;
+  const ic = $('wpIc'), tp = $('wpTemp'), dp = $('wpDust');
+  if (ic) ic.innerHTML = WEATHER_SVGS[info.kind] || WEATHER_SVGS.cloudy;
+  if (tp) tp.textContent = info.temp != null ? info.temp + '°' : '—';
+  if (dp) {
+    if (dust) {
+      dp.hidden = false;
+      dp.className = 'wpDust ' + (dust === '좋음' ? 'good' : dust === '보통' ? 'mod' : dust === '나쁨' ? 'bad' : 'vbad');
+      dp.textContent = '미세';
+      dp.title = '미세먼지 ' + dust;
+    } else {
+      dp.hidden = true;
+    }
+  }
+  el.title = (info.weather || '날씨') + (info.temp != null ? ' ' + info.temp + '°C' : '') + (dust ? ' · 미세먼지 ' + dust : '');
+  el.hidden = false;
+}
 function formatCarBadge2D(pos) {
   const st = pos || posAt2(state.p);
   if (!st || !st.seg) return '';
@@ -3932,6 +4036,7 @@ function renderTpms(sel) {
   window.__tpmsFirst = Object.keys(firstData).length ? firstData : data;
   window.__tpmsSummary = data;
   window.__tpmsIsWhole = sel.length > 1;
+  if (sel.length) updateWeatherPill(sel[0], true);
   const _tpCurP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
   const _initFirst = _tpCurP < 0.99 && sel.length > 1;
   window.__tpmsShownKey = _initFirst ? 'first' : 'sum';
@@ -4062,6 +4167,7 @@ function update3DPanel(st) {
       $('rg2').value = String(Math.round(ratio * 1000));
       const ytRow = $('ytProgRow2');
       if (ytRow) ytRow.style.setProperty('--yt-pct', (ratio * 100).toFixed(2) + '%');
+      const _stW = posAt2(ratio); if (_stW && _stW.seg && _stW.seg.trip) updateWeatherPill(_stW.seg.trip);
       const ytTime = $('ytTime2');
       if (ytTime) ytTime.textContent = fmtYtSec(st.t || 0) + ' / ' + fmtYtSec(st.duration || 0);
       const stPos = posAt2(ratio);
@@ -4559,6 +4665,7 @@ function bindUI() {
       const d3 = (state.threeState && state.threeState.duration) || state.dur3 || state.dur || 10;
       if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(ratio * d3) + ' / ' + fmtYtSec(d3);
       const stPos = posAt2(ratio);
+      if (stPos && stPos.seg && stPos.seg.trip) updateWeatherPill(stPos.seg.trip);
       if ($('ytTip2') && stPos && stPos.seg) {
         $('ytTip2').textContent = formatDriveBadge2D(stPos);
       }
@@ -4830,6 +4937,7 @@ function bindUI() {
     upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
     const ratio = m.fullH > 0 ? Math.max(0, Math.min(1, T / m.fullH)) : 0;
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
+    const wpEl = $('weatherPill'); if (wpEl) wpEl.classList.toggle('avoidTop', docked || ratio > 0.72);
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
@@ -4919,6 +5027,7 @@ function bindUI() {
       upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
       const ratio = dragM.fullH > 0 ? Math.max(0, Math.min(1, clampedT / dragM.fullH)) : 0;
       if (tr2El) tr2El.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
+      const wpEl = $('weatherPill'); if (wpEl) wpEl.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
     };
     const beginDrag = (y, fromBg) => {
       tracking = true;
