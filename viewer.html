@@ -198,6 +198,8 @@
   .battSide.whole .battAmt::before{display:block}
   .battSide.whole .battUsedAmt::before{content:'소모'}
   .battSide.whole .battChargeAmt::before{content:'충전'}
+  .battSide.whole.kmMode .battUsedAmt::before{content:'예상감소'}
+  .battSide.whole.kmMode .battChargeAmt::before{content:'예상충전'}
   .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:14px;height:4px;background:#475569;border-radius:2px 2px 0 0}
   .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
@@ -486,7 +488,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 433</div>
+        <div class="topMenuVer">Version 434</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -700,7 +702,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.433</span>
+                <span class="ytVer" id="ytVer2">v.434</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
