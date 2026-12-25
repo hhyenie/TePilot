@@ -535,7 +535,7 @@
   <div id="mapArea">
     <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">0</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">2</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -555,7 +555,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 470</div>
+        <div class="topMenuVer">Version 472</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -776,7 +776,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <button id="spdModeBtn" class="btn ghost" type="button" aria-pressed="false" title="실제 평균속도 기반 재생 (30초 이상)">속도</button>
+                <button id="spdModeBtn" class="btn ghost" type="button" aria-pressed="false" title="실제 평균속도 기반 재생">속도</button>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2197,7 +2197,7 @@ function build2DTimeline() {
       ? t.d
       : (avgKmh ? (t.displayKm / avgKmh) * 60 : Math.max(0.5, t.displayKm));
     const chgPct = (i < sel.length - 1) ? chargeDelta(t, sel[i + 1]) : 0;
-    const dwellMin = chgPct > 0 ? Math.max(2, chgPct * 0.25) : 0;
+    const dwellMin = chgPct > 0 ? Math.max(8, chgPct * 0.8) : 0;
     return Math.max(1e-6, driveMin + dwellMin);
   });
   const total = shares.reduce((a, b) => a + b, 0) || 1;
@@ -2208,7 +2208,7 @@ function build2DTimeline() {
     let driveRatio = 1, chgPct = 0, spdProf = null;
     if (state.speedMode) {
       chgPct = (i < sel.length - 1) ? chargeDelta(t, sel[i + 1]) : 0;
-      const dwellMin = chgPct > 0 ? Math.max(2, chgPct * 0.25) : 0;
+      const dwellMin = chgPct > 0 ? Math.max(8, chgPct * 0.8) : 0;
       driveRatio = dwellMin > 0 ? Math.max(0.15, (shares[i] - dwellMin) / shares[i]) : 1;
       const _sp = speedOfTrip(t);
       const _avg = (_sp && _sp.avg != null && _sp.avg > 0) ? _sp.avg : ((t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
@@ -2559,8 +2559,10 @@ function draw2D(u) {
     if (_curEl) {
       if (state.speedMode) {
         if (!_isSum2 && st.charging) {
-          _curEl.textContent = '⚡';
-          _curEl.className = 'chg';
+          if (_curEl.className !== 'chg') {
+            _curEl.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#ea580c" style="vertical-align:middle;filter:drop-shadow(0 0 3px rgba(255,255,255,.95))" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+            _curEl.className = 'chg';
+          }
         } else {
           _curEl.textContent = String((st.curSpd != null && !_isSum2) ? st.curSpd : 0);
           _curEl.className = (!_isSum2 && st.isPeak) ? 'peak' : '';
@@ -5181,9 +5183,8 @@ function bindUI() {
     draw2D(state.p);
   });
   $('sp2').addEventListener('click', () => {
-    const cyc = state.speedMode ? [30, 45, 60, 90, 120] : DUR_CYCLE;
-    const i = cyc.indexOf(state.dur);
-    state.dur = cyc[(i + 1) % cyc.length];
+    const i = DUR_CYCLE.indexOf(state.dur);
+    state.dur = DUR_CYCLE[(i + 1) % DUR_CYCLE.length];
     state.dur3 = state.dur;
     state.hSm = null;   // 재생 시간이 바뀌면 방향 스무딩 격자 다시 계산
     $('sp2').textContent = state.dur + '초';
@@ -5291,11 +5292,6 @@ function bindUI() {
     $('spdModeBtn').addEventListener('click', () => {
       state.speedMode = !state.speedMode;
       syncSpdBtn();
-      if (state.speedMode && state.dur < 30) {
-        state.dur = 30;
-        if ($('sp2')) $('sp2').textContent = '30초';
-        if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(state.p * state.dur) + ' / ' + fmtYtSec(state.dur);
-      }
       build2DTimeline();
       draw2D(state.p);
     });
