@@ -502,7 +502,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 444</div>
+        <div class="topMenuVer">Version 445</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -720,7 +720,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.444</span>
+                <span class="ytVer" id="ytVer2">v.445</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -5172,7 +5172,9 @@ function bindUI() {
     }
     const topL = document.querySelector('.topLeft');
     const topLeftBottom = topL ? Math.round(topL.getBoundingClientRect().bottom) : (safeT + 56);
-    sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural, topLeftBottom };
+    const lcEl0 = $('leftFloatCol');
+    const lcH = lcEl0 ? (lcEl0.offsetHeight || 160) : 160;
+    sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural, topLeftBottom, lcH };
     return sheetM;
   };
   const getSheetMetrics = () => sheetM || measureSheetMetrics();
@@ -5195,9 +5197,8 @@ function bindUI() {
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
     const lcEl = $('leftFloatCol');
     if (lcEl) {
-      const lcH = lcEl.offsetHeight || 160;
       const sheetTopY = m.sheetTop + dy - SHEET_SHADOW_PAD;
-      const lcTopY = sheetTopY - 10 - lcH;
+      const lcTopY = sheetTopY - 10 - (m.lcH || 160);
       const overlapsTop = lcTopY < (m.topLeftBottom || 64) + 10;
       lcEl.classList.toggle('avoidTop', docked || ratio > 0.72 || overlapsTop);
     }
@@ -5229,18 +5230,20 @@ function bindUI() {
     if (!docked) d2.scrollTop = 0;
     applySheetTarget(m, [0, m.statH, m.midH, m.fullH][sheetStage], docked);
     if (instant) requestAnimationFrame(() => panelEl.classList.remove('noAnim'));
-    if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
     const _stageAtSet = sheetStage;
-    setTimeout(() => {
-      if (sheetStage !== _stageAtSet || panelEl.classList.contains('dragging')) return;
-      invalidateSheetMetrics();
-      const m2 = getSheetMetrics(), dk2 = sheetStage === 3;
-      applySheetChrome(m2, dk2);
-      applySheetTarget(m2, [0, m2.statH, m2.midH, m2.fullH][sheetStage], dk2);
-      if (state.map && state.car && !state.playing && state.p > 0 && state.p < 1 && state.track) {
-        try { const z2 = followZoom2D(); state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false }); } catch { /* noop */ }
-      }
-    }, 340);
+    if (!docked) {
+      if (state.map) setTimeout(() => { try { state.map.invalidateSize(); } catch { /* noop */ } }, 300);
+      setTimeout(() => {
+        if (sheetStage !== _stageAtSet || panelEl.classList.contains('dragging')) return;
+        invalidateSheetMetrics();
+        const m2 = getSheetMetrics(), dk2 = sheetStage === 3;
+        applySheetChrome(m2, dk2);
+        applySheetTarget(m2, [0, m2.statH, m2.midH, m2.fullH][sheetStage], dk2);
+        if (state.map && state.car && !state.playing && state.p > 0 && state.p < 1 && state.track) {
+          try { const z2 = followZoom2D(); state.map.setView(centerForSheet2D(state.car.getLatLng(), z2), z2, { animate: false }); } catch { /* noop */ }
+        }
+      }, 340);
+    }
   };
   const setDetails2Open = open => setSheetStage(open ? 1 : 0);
   window.__syncSheetHeight = () => {
