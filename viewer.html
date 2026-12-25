@@ -432,6 +432,7 @@
       <div id="topMenu" hidden>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="startTop" class="topMenuItem" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
+        <a id="dayAllTop" class="topMenuItem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>오늘 전체 경로</span></a>
         <a class="topMenuItem" href="https://github.com/hhyenie/TePilot/blob/main/INSTALL.md" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>설치 안내</span></a>
         <a class="topMenuItem" href="https://github.com/hhyenie/TePilot/blob/main/MANUAL.md" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>사용설명서</span></a>
         <div class="stepRow"><span class="stepLabel">주행 줌</span><button class="stepBtn" type="button" data-step="za2:-1" aria-label="주행 줌 감소">−</button><button class="stepVal" id="zv2" type="button" title="자동값으로 초기화">12.0</button><button class="stepBtn" type="button" data-step="za2:1" aria-label="주행 줌 증가">+</button><input id="za2" type="range" min="70" max="180" step="1" value="120" hidden></div>
@@ -441,7 +442,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 382</div>
+        <div class="topMenuVer">Version 383</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1448,6 +1449,7 @@ async function loadData() {
   if (!api) { try { api = (localStorage.getItem('tepilot_api') || '').trim(); } catch { /* noop */ } }
   state.api = api;
   state.k = q.get('k') || '';
+  state.api = api;
   const params = apiParamsFromQuery(q);
   clearTimeout(window.__bootProgHideT);
   const ldPw = $('ldProgWrap'), ldPb = $('ldProgBar'), ldTxt = $('loadTxt');
@@ -1493,10 +1495,32 @@ async function loadData() {
   }
 }
 
+function updateDayAllLink() {
+  const el = $('dayAllTop');
+  if (!el) return;
+  const trips = state.trips || [];
+  const dt = trips.length === 1 ? String(trips[0].dt || '').trim() : '';
+  if (!dt || !/^\d{4}-\d{2}-\d{2}$/.test(dt) || !state.api || !state.k) {
+    el.hidden = true;
+    return;
+  }
+  const u = new URL(location.origin + location.pathname);
+  u.searchParams.set('api', state.api);
+  u.searchParams.set('k', state.k);
+  u.searchParams.set('day', dt);
+  if (state.mode === '3d') u.searchParams.set('mode', '3d');
+  el.href = u.toString();
+  const todayKst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  const sp = el.querySelector('span');
+  if (sp) sp.textContent = dt === todayKst ? '오늘 전체 경로' : (dt.slice(5) + ' 전체 경로');
+  el.hidden = false;
+}
+
 function applyData(trips, title) {
   state.trips = trips;
   state.selectedIds = null;
   state.title = title || '';
+  updateDayAllLink();
   build2DLayers();
   build2DTimeline();
   renderChips();
@@ -3965,6 +3989,7 @@ function setMode(mode, opts = {}) {
   if (state.mode === mode && !opts.force) return;
   state.mode = mode;
   document.body.dataset.mode = mode;
+  updateDayAllLink();
   $('tab2d').classList.toggle('active', mode === '2d');
   $('tab3d').classList.toggle('active', mode === '3d');
   $('tab2d').querySelector('.dot').textContent = mode === '2d' ? '●' : '○';
