@@ -486,7 +486,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 431</div>
+        <div class="topMenuVer">Version 432</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -700,7 +700,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.431</span>
+                <span class="ytVer" id="ytVer2">v.432</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -4168,6 +4168,14 @@ function updateMeta() {
     if (h > 0) return h + '시간';
     return r + '분';
   };
+  const odoTxtOf = (tr) => {
+    const r = tr && tr.raw;
+    if (!r) return '';
+    const v = r['총주행거리(km)'] ?? r['총주행거리'];
+    if (v == null || String(v).trim() === '') return '';
+    const n = Number(String(v).replace(/[^0-9.\-]/g, ''));
+    return (isFinite(n) && n > 0) ? ('누적 ' + Math.round(n).toLocaleString() + 'km') : '';
+  };
   const first = sel[0], last = sel[sel.length - 1];
   if (sel.length === 1) {
     const t = first;
@@ -4184,6 +4192,8 @@ function updateMeta() {
     if (t.d != null && isFinite(t.d)) subParts.push(fmtDurHm(t.d));
     subParts.push(fmtKm(t.displayKm) + 'km');
     if (k1 != null && k1 > 0) subParts.push(fmtKwh(k1) + 'kWh');
+    const odo1 = odoTxtOf(t);
+    if (odo1) subParts.push(odo1);
     $('tm2').textContent = subParts.filter(Boolean).join(' · ');
     $('rt2').textContent = ''; $('rt2').hidden = true;
     $('st2').textContent = ''; $('st2').hidden = true;
@@ -4208,10 +4218,15 @@ function updateMeta() {
       if (chargeDelta(sel[i], sel[i + 1]) > 0) chgCount++;
     }
     const chgTxt = chgCount > 0 ? ('충전 ' + chgCount + '회') : '';
+    let odoLast = '';
+    for (let i = sel.length - 1; i >= 0; i--) {
+      odoLast = odoTxtOf(sel[i]);
+      if (odoLast) break;
+    }
     $('tt2').textContent = baseTitle;
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
-    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + fmtDurHm(totalMin)) : '', fmtKm(state.totalKm2) + 'km', totKwhTxt, chgTxt].filter(Boolean).join(' · ');
+    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + fmtDurHm(totalMin)) : '', fmtKm(state.totalKm2) + 'km', totKwhTxt, chgTxt, odoLast].filter(Boolean).join(' · ');
     $('rt2').textContent = ''; $('rt2').hidden = true;
     $('st2').textContent = ''; $('st2').hidden = true;
     renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
