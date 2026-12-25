@@ -289,6 +289,9 @@
   .battChargeMark{position:absolute;right:-12px;width:0;height:0;border-bottom:9px solid #ea580c;border-right:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
+  #spdModeBtn{height:34px;min-height:34px;box-sizing:border-box;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;transition:background .15s ease,color .15s ease,transform .12s ease}
+  #spdModeBtn:active{transform:scale(.94)}
+  #spdModeBtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   /* 패널 상단 바텀시트 드래그 핸들 */
   .sheetHandle{display:flex;align-items:center;justify-content:center;height:22px;margin:-12px 0 4px;
     cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -524,7 +527,7 @@
   <div id="mapArea">
     <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">7</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">8</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -544,7 +547,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 467</div>
+        <div class="topMenuVer">Version 468</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -764,6 +767,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
+                <button id="spdModeBtn" class="btn ghost" type="button" aria-pressed="false" title="실제 평균속도 기반 재생 (30초 이상)">속도</button>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2176,13 +2180,29 @@ function build2DLayers() {
 }
 function build2DTimeline() {
   const sel = selectedTrips();
-  const shares = sel.map(t => Math.max(1e-6, t.displayKm));
+  const shares = sel.map((t, i) => {
+    if (!state.speedMode) return Math.max(1e-6, t.displayKm);
+    const sp = speedOfTrip(t);
+    const avgKmh = (sp && sp.avg != null && sp.avg > 0) ? sp.avg : null;
+    const driveMin = (t.d != null && isFinite(t.d) && t.d > 0)
+      ? t.d
+      : (avgKmh ? (t.displayKm / avgKmh) * 60 : Math.max(0.5, t.displayKm));
+    const chgPct = (i < sel.length - 1) ? chargeDelta(t, sel[i + 1]) : 0;
+    const dwellMin = chgPct > 0 ? Math.max(2, chgPct * 0.25) : 0;
+    return Math.max(1e-6, driveMin + dwellMin);
+  });
   const total = shares.reduce((a, b) => a + b, 0) || 1;
   let uAcc = 0, kAcc = 0;
   const segs = sel.map((t, i) => {
     const from = uAcc;
     uAcc += shares[i] / total;
-    const seg = { trip: t, from, to: i === sel.length - 1 ? 1 : uAcc, kmStart: kAcc, share: shares[i] };
+    let driveRatio = 1, chgPct = 0;
+    if (state.speedMode) {
+      chgPct = (i < sel.length - 1) ? chargeDelta(t, sel[i + 1]) : 0;
+      const dwellMin = chgPct > 0 ? Math.max(2, chgPct * 0.25) : 0;
+      driveRatio = dwellMin > 0 ? Math.max(0.15, (shares[i] - dwellMin) / shares[i]) : 1;
+    }
+    const seg = { trip: t, from, to: i === sel.length - 1 ? 1 : uAcc, kmStart: kAcc, share: shares[i], driveRatio, chgPct };
     kAcc += t.displayKm;
     return seg;
   });
@@ -2223,6 +2243,22 @@ function zoomPulseBoost() {
   return AMP * (1 - ease((t - UP - HOLD) / DOWN));
 }
 function triggerZoomPulse() { state.pulseT0 = performance.now(); }
+// 사다리꼴 가감속 곡선 (출발 0→평균 12%, 평균 정속 76%, 도착 평균→0 12%, 적분면적 1.0)
+function trapEase(x) {
+  x = Math.max(0, Math.min(1, x));
+  const r = 0.12, vMax = 1 / (1 - r);
+  if (x < r) return 0.5 * vMax * x * x / r;
+  if (x > 1 - r) { const u = 1 - x; return 1 - 0.5 * vMax * u * u / r; }
+  return 0.5 * vMax * r + vMax * (x - r);
+}
+function trapSpeedFactor(x) {
+  x = Math.max(0, Math.min(1, x));
+  const r = 0.12;
+  if (x <= 0 || x >= 1) return 0;
+  if (x < r) return x / r;
+  if (x > 1 - r) return (1 - x) / r;
+  return 1;
+}
 function posAtSegs(segs, u) {
   segs = segs || [];
   if (!segs.length) return null;
@@ -2236,11 +2272,25 @@ function posAtSegs(segs, u) {
   const seg = segs[idx];
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
-  const e = segEase(local);
   const t = seg.trip;
+  let e, curSpd = null, charging = false;
+  if (state.speedMode) {
+    const dr = (seg.driveRatio != null && seg.driveRatio > 0) ? seg.driveRatio : 1;
+    const sp = speedOfTrip(t);
+    const avg = (sp && sp.avg != null && sp.avg > 0) ? sp.avg : ((t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
+    if (local >= dr) {
+      e = 1; curSpd = 0; charging = true;
+    } else {
+      const dx = local / dr;
+      e = trapEase(dx);
+      curSpd = Math.round(avg * trapSpeedFactor(dx));
+    }
+  } else {
+    e = segEase(local);
+  }
   const pt = pointAtDist(t.points, t.cum, t.computedKm * e);
   const km = seg.kmStart + t.displayKm * e;
-  return { idx, seg, local, e, pt, km };
+  return { idx, seg, local, e, pt, km, curSpd, charging };
 }
 function posAt2(u) { return posAtSegs(state.segs2, u); }
 function bearingBetween(a, b) {
@@ -2430,13 +2480,22 @@ function draw2D(u) {
   if (st && st.seg && st.seg.trip) {
     const _sel2 = selectedTrips();
     const _isSum2 = u >= 0.99 || (!state.playing && u === 0);
+    const _avgLblEl = document.querySelector('#spdAvgPill .spdLbl');
     if (_isSum2 && _sel2.length) {
       updateWeatherPill(_sel2[_sel2.length - 1]);
+      if (_avgLblEl) _avgLblEl.textContent = '평균';
       updateSpeedPillsSummary(_sel2);
       updateDatePill(_sel2[0]);
     } else {
       updateWeatherPill(st.seg.trip);
-      updateSpeedPillsForTrip(st.seg.trip);
+      if (state.speedMode && st.curSpd != null) {
+        if (_avgLblEl) _avgLblEl.textContent = '현재';
+        const _spT = speedOfTrip(st.seg.trip);
+        updateSpeedPills(st.curSpd, _spT ? _spT.max : null);
+      } else {
+        if (_avgLblEl) _avgLblEl.textContent = '평균';
+        updateSpeedPillsForTrip(st.seg.trip);
+      }
       updateDatePill(st.seg.trip);
     }
   }
@@ -5040,8 +5099,9 @@ function bindUI() {
     draw2D(state.p);
   });
   $('sp2').addEventListener('click', () => {
-    const i = DUR_CYCLE.indexOf(state.dur);
-    state.dur = DUR_CYCLE[(i + 1) % DUR_CYCLE.length];
+    const cyc = state.speedMode ? [30, 45, 60, 90, 120] : DUR_CYCLE;
+    const i = cyc.indexOf(state.dur);
+    state.dur = cyc[(i + 1) % cyc.length];
     state.dur3 = state.dur;
     state.hSm = null;   // 재생 시간이 바뀌면 방향 스무딩 격자 다시 계산
     $('sp2').textContent = state.dur + '초';
@@ -5139,6 +5199,25 @@ function bindUI() {
     $('fv2').textContent = fitAbsLabel2D();
     if (!state.playing) applyFit2D(false);
   });
+  if ($('spdModeBtn')) {
+    const syncSpdBtn = () => {
+      const b = $('spdModeBtn');
+      b.classList.toggle('on', !!state.speedMode);
+      b.setAttribute('aria-pressed', state.speedMode ? 'true' : 'false');
+    };
+    syncSpdBtn();
+    $('spdModeBtn').addEventListener('click', () => {
+      state.speedMode = !state.speedMode;
+      syncSpdBtn();
+      if (state.speedMode && state.dur < 30) {
+        state.dur = 30;
+        if ($('sp2')) $('sp2').textContent = '30초';
+        if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(state.p * state.dur) + ' / ' + fmtYtSec(state.dur);
+      }
+      build2DTimeline();
+      draw2D(state.p);
+    });
+  }
   const cs2 = $('cs2'), cs3 = $('cs3');
   cs2.addEventListener('input', () => applyCarSize(+cs2.value));
   cs3.addEventListener('input', () => applyCarSize(+cs3.value));
