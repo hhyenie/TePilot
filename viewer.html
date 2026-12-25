@@ -81,8 +81,7 @@
   #panel.dragging #sheetUpper,#panel.dragging #sheetFooter,#panel.dragging #panelBody,
   #panel.noAnim #sheetUpper,#panel.noAnim #sheetFooter,#panel.noAnim #panelBody{transition:none!important}
   /* 클리핑 창: 화면 상단 여유(그림자)부터 푸터 윗변까지. 안쪽 #sheetUpper가 translateY로 오르내린다 */
-  #panelBody{position:absolute;left:0;right:0;top:54px;bottom:200px;overflow:hidden;pointer-events:none;
-    transition:top var(--sheet-dur) var(--sheet-ease),bottom var(--sheet-dur) var(--sheet-ease)}
+  #panelBody{position:absolute;left:0;right:0;top:54px;bottom:200px;overflow:hidden;pointer-events:none}
   /* 카드 윗부분(핸들·요약·칩·상세): 높이는 fullH 기준 고정, transform:translateY만 바꿔 60fps로 이동 */
   #sheetUpper{position:absolute;left:8px;right:8px;margin:0 auto;max-width:560px;top:0;height:600px;
     box-sizing:border-box;background:#fff;
@@ -90,9 +89,7 @@
     box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);
     pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     will-change:transform;transform:translateY(0);
-    transition:transform var(--sheet-dur) var(--sheet-ease),left var(--sheet-dur) var(--sheet-ease),
-      right var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
-      border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
+    transition:transform var(--sheet-dur) var(--sheet-ease)}
   #panel.docked #sheetUpper{left:0;right:0;padding:8px 16px 0;border-radius:28px 28px 0 0;
     box-shadow:0 -4px 18px rgba(0,0,0,.08),0 0 1px rgba(0,0,0,.06)}
   /* 카드 아랫부분(재생 바·버튼): 화면 하단 고정, 손가락을 따라 내려가지 않는다 */
@@ -100,10 +97,7 @@
     bottom:calc(8px + env(safe-area-inset-bottom));box-sizing:border-box;background:#fff;
     padding:0 17px 10px;border-radius:0 0 28px 28px;
     box-shadow:0 4px 10px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.06);
-    pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-    transition:left var(--sheet-dur) var(--sheet-ease),right var(--sheet-dur) var(--sheet-ease),
-      bottom var(--sheet-dur) var(--sheet-ease),padding var(--sheet-dur) var(--sheet-ease),
-      border-radius var(--sheet-dur) var(--sheet-ease),box-shadow var(--sheet-dur) var(--sheet-ease)}
+    pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   #panel.docked #sheetFooter{left:0;right:0;bottom:0;padding:0 16px calc(12px + env(safe-area-inset-bottom));
     border-radius:0;box-shadow:none}
   /* 윗카드와의 이음새: 서브픽셀 반올림으로 지도 한 줄이 비치는 것을 막는 흰 겹침 띠 */
@@ -502,7 +496,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 445</div>
+        <div class="topMenuVer">Version 446</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -720,7 +714,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.445</span>
+                <span class="ytVer" id="ytVer2">v.446</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
