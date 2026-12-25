@@ -488,7 +488,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 434</div>
+        <div class="topMenuVer">Version 435</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -702,7 +702,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.434</span>
+                <span class="ytVer" id="ytVer2">v.435</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -4195,7 +4195,6 @@ function updateMeta() {
     const subParts = [spanTime];
     if (t.d != null && isFinite(t.d)) subParts.push(fmtDurHm(t.d));
     subParts.push(fmtKm(t.displayKm) + 'km');
-    if (k1 != null && k1 > 0) subParts.push(fmtKwh(k1) + 'kWh');
     const odo1 = odoTxtOf(t);
     if (odo1) subParts.push(odo1);
     $('tm2').textContent = subParts.filter(Boolean).join(' · ');
@@ -4230,7 +4229,7 @@ function updateMeta() {
     $('tt2').textContent = baseTitle;
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
-    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + fmtDurHm(totalMin)) : '', fmtKm(state.totalKm2) + 'km', totKwhTxt, chgTxt, odoLast].filter(Boolean).join(' · ');
+    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + fmtDurHm(totalMin)) : '', fmtKm(state.totalKm2) + 'km', chgTxt, odoLast].filter(Boolean).join(' · ');
     $('rt2').textContent = ''; $('rt2').hidden = true;
     $('st2').textContent = ''; $('st2').hidden = true;
     renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
