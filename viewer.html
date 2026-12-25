@@ -487,7 +487,7 @@
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
     </div>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">3</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">4</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -504,7 +504,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 453</div>
+        <div class="topMenuVer">Version 454</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -5396,13 +5396,14 @@ function bindUI() {
         const stopsArr = [0, m.statH, m.midH, m.fullH];
         let next = 0;
         for (let i = 1; i < 4; i++) if (Math.abs(projT - stopsArr[i]) < Math.abs(projT - stopsArr[next])) next = i;
-        // 살짝만 움직였어도 원래 단계로 도로 붙지 않게 한 단계 이동
-        const needUp = -24;
-        const needVelUp = -0.85;
+        // 살짝만 움직였어도 원래 단계로 도로 붙지 않게 한 단계 이동 (1→2는 살짝 묵직하게, 1→3 직행 방지)
+        const needUp = sheetStage === 1 ? -48 : -24;
+        const needVelUp = sheetStage === 1 ? -0.95 : -0.85;
         if (dy > 24 && next >= sheetStage && sheetStage > 0) next = sheetStage - 1;
         if (dy < needUp && next <= sheetStage && sheetStage < 3) next = sheetStage + 1;
         if (velY < needVelUp && next <= sheetStage) next = Math.min(3, sheetStage + 1);
         if (velY > 0.85 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
+        if (sheetStage === 1 && next === 3 && curT < m.midH + 20) next = 2;
         setSheetStage(next);
       }
     };
