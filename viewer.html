@@ -486,7 +486,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 429</div>
+        <div class="topMenuVer">Version 430</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -700,7 +700,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.429</span>
+                <span class="ytVer" id="ytVer2">v.430</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -3454,6 +3454,24 @@ function battKwhPerPct() {
 function fmtKwh(v) {
   return Math.abs(Number(v) || 0).toFixed(1);
 }
+function battDispMeta() {
+  if (battUnit === 'kwh') {
+    const r = battKwhPerPct();
+    if (r != null) return { unit: 'kWh', ratio: r };
+  } else if (battUnit === 'km') {
+    const r = battKmPerPct();
+    if (r != null) return { unit: 'km', ratio: r };
+  }
+  return { unit: '%', ratio: 1 };
+}
+function battDispNum(pct) {
+  const m = battDispMeta();
+  return Math.round((Number(pct) || 0) * m.ratio);
+}
+function battDispText(pct) {
+  const m = battDispMeta();
+  return Math.round((Number(pct) || 0) * m.ratio) + m.unit;
+}
 function battKmPerPct() {
   let r = 0, pct = 0;
   for (const t of (state.trips || [])) {
@@ -3664,14 +3682,15 @@ function renderBatt(sel) {
   } else {
     window.__battLiveInfo = null;
   }
-  // 충전 포함 구간은 시작 → 도착 → 충전 후(주황) 세 단계로 표시
+  // 충전 포함 구간은 시작 → 도착 → 충전 후(주황) 세 단계로 표시 (현재 단위 % / kWh / km 연동)
+  const _bm = battDispMeta();
   const battPlain = (chargeArrow && !chargeArrow.whole)
-    ? Math.round(start) + '→' + Math.round(end) + '→' + Math.round(chargeArrow.to) + '%'
-    : Math.round(start) + '→' + Math.round(end) + '%';
-  const _sumLong = battPlain.length > 10;
+    ? battDispNum(start) + '→' + battDispNum(end) + '→' + battDispNum(chargeArrow.to) + _bm.unit
+    : battDispNum(start) + '→' + battDispNum(end) + _bm.unit;
+  const _sumLong = battPlain.length > 9;
   const _sumHtml = (chargeArrow && !chargeArrow.whole
-    ? '<span class="battFlow">' + Math.round(start) + '<span>→</span>' + Math.round(end) + '<span>→</span><span class="battLast">' + Math.round(chargeArrow.to) + '</span>%</span>'
-    : Math.round(start) + '<span>→</span>' + Math.round(end) + '%');
+    ? '<span class="battFlow">' + battDispNum(start) + '<span>→</span>' + battDispNum(end) + '<span>→</span><span class="battLast">' + battDispNum(chargeArrow.to) + '</span>' + _bm.unit + '</span>'
+    : battDispNum(start) + '<span>→</span>' + battDispNum(end) + _bm.unit);
   window.__battSummaryLong = _sumLong;
   window.__battSummaryHtml = _sumHtml;
   if (!state.playing && !window.__battChargeAnim) {
@@ -3871,7 +3890,7 @@ function updateBattLive(frac, active, segIdxHint, playing) {
     if (btW) {
       if ((playing || f > 0) && f < 0.99) {
         btW.classList.remove('long');
-        btW.textContent = Math.round(curPct) + '%';
+        btW.textContent = battDispText(curPct);
       } else if (window.__battSummaryHtml != null) {
         btW.classList.toggle('long', !!window.__battSummaryLong);
         btW.innerHTML = window.__battSummaryHtml;
@@ -3954,7 +3973,7 @@ function updateBattLive(frac, active, segIdxHint, playing) {
           const lvl = info.end + (info.chargeTo - info.end) * cf;
           setChargeTxt(cf);
           const btC = $('battTxt');
-          if (btC) { btC.classList.remove('long'); btC.textContent = Math.round(lvl) + '%'; }
+          if (btC) { btC.classList.remove('long'); btC.textContent = battDispText(lvl); }
           const endN2 = Math.max(0, Math.min(10, Math.ceil(info.end / 10)));
           const lvlN = Math.max(0, Math.min(10, Math.ceil(lvl / 10)));
           for (let i = 0; i < 10; i++) {
@@ -3996,7 +4015,7 @@ function updateBattLive(frac, active, segIdxHint, playing) {
       if (btL) {
         if ((playing || f > 0) && f < 0.99) {
           btL.classList.remove('long');
-          btL.textContent = Math.round(curPct) + '%';
+          btL.textContent = battDispText(curPct);
         } else if (window.__battSummaryHtml != null) {
           btL.classList.toggle('long', !!window.__battSummaryLong);
           btL.innerHTML = window.__battSummaryHtml;
