@@ -422,14 +422,28 @@
   .navFloat.on{color:#2f6df6}
   .navFloat.on svg{fill:none;stroke:#2f6df6}
   #panel.docked .navFloat{right:8px}
-  #weatherPill{position:absolute;left:0;bottom:calc(100% + 10px);z-index:910;
+  #leftFloatCol{position:absolute;left:0;bottom:calc(100% + 10px);z-index:910;
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+  #panel.docked #leftFloatCol{left:8px}
+  #leftFloatCol.avoidTop{opacity:0!important;transform:scale(.82)!important}
+  .spdSign{width:44px;height:44px;border-radius:50%;box-sizing:border-box;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#fff;box-shadow:0 3px 10px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08);
+    font-variant-numeric:tabular-nums}
+  .spdSign[hidden]{display:none!important}
+  .spdSign.max{border:3px solid #ef4444}
+  .spdSign.avg{border:2.5px solid #cbd5e1}
+  .spdSign .spdVal{font-size:14px;font-weight:800;color:#0f172a;line-height:1;letter-spacing:-.04em;margin-top:1px}
+  .spdSign .spdLbl{font-size:7.5px;font-weight:800;line-height:1;margin-top:2px;letter-spacing:-.02em}
+  .spdSign.max .spdLbl{color:#ef4444}
+  .spdSign.avg .spdLbl{color:#64748b}
+  #weatherPill{position:relative;
     width:44px;padding:6px 0 9px;border-radius:22px;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;gap:2px;
     background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08);
     pointer-events:none;transition:opacity .18s ease,transform .18s ease}
-  #panel.docked #weatherPill{left:8px}
   #weatherPill[hidden]{display:none!important}
-  #weatherPill.avoidTop{opacity:0!important;transform:scale(.82)!important}
   #weatherPill .wpIc{width:26px;height:22px;display:flex;align-items:center;justify-content:center;transition:opacity .2s ease}
   #weatherPill .wpIc svg{width:26px;height:22px;display:block}
   #weatherPill .wpTemp{font-size:13px;font-weight:700;color:#334155;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em;transition:opacity .2s ease}
@@ -488,7 +502,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 435</div>
+        <div class="topMenuVer">Version 436</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -607,7 +621,11 @@
   <div id="panel">
     <div id="panelBody">
       <div id="sheetUpper">
-        <div id="weatherPill" hidden aria-label="주행 날씨"><span class="wpIc" id="wpIc"></span><span class="wpTemp" id="wpTemp"></span><span class="wpDust" id="wpDust" hidden>미세</span></div>
+        <div id="leftFloatCol" aria-label="주행 속도 및 날씨">
+          <div id="spdMaxPill" class="spdSign max" hidden aria-label="최고속도"><span class="spdVal" id="spdMaxVal"></span><span class="spdLbl">최고</span></div>
+          <div id="spdAvgPill" class="spdSign avg" hidden aria-label="평균속도"><span class="spdVal" id="spdAvgVal"></span><span class="spdLbl">평균</span></div>
+          <div id="weatherPill" hidden aria-label="주행 날씨"><span class="wpIc" id="wpIc"></span><span class="wpTemp" id="wpTemp"></span><span class="wpDust" id="wpDust" hidden>미세</span></div>
+        </div>
         <button id="tr2" class="navFloat on" type="button" aria-label="차량 추적" title="차량 추적"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-off trOff" aria-hidden="true"><path d="M12 19v3"/><path d="M12 2v3"/><path d="M18.89 13.24a7 7 0 0 0-8.13-8.13"/><path d="M19 12h3"/><path d="M2 12h3"/><path d="m2 2 20 20"/><path d="M7.05 7.05a7 7 0 0 0 9.9 9.9"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-locate-fixed trOn" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
         <div id="sheetHandle" class="sheetHandle" role="button" tabindex="0" aria-label="패널 펼치기 또는 접기" aria-expanded="false"><span></span></div>
           <div id="pane2d" class="pane">
@@ -702,7 +720,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.435</span>
+                <span class="ytVer" id="ytVer2">v.436</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -1398,6 +1416,8 @@ function buildSampleTrips() {
     t.raw = t.raw || {};
     if (t.raw['날씨'] == null || t.raw['날씨'] === '') t.raw['날씨'] = w;
     if (t.raw['기온'] == null || t.raw['기온'] === '') t.raw['기온'] = tp;
+    if (t.raw['평균속도'] == null || t.raw['평균속도'] === '') t.raw['평균속도'] = 42 + (i % 5) * 9;
+    if (t.raw['최고속도'] == null || t.raw['최고속도'] === '') t.raw['최고속도'] = 78 + (i % 6) * 8;
     t.__dustGrade = dg;
   });
   return arr;
@@ -2364,7 +2384,10 @@ function draw2D(u) {
     } else ytChap.textContent = '';
   }
   const ytTip = $('ytTip2');
-  if (st && st.seg && st.seg.trip) updateWeatherPill(st.seg.trip);
+  if (st && st.seg && st.seg.trip) {
+    updateWeatherPill(st.seg.trip);
+    if (state.playing || state.p > 0) updateSpeedPillsForTrip(st.seg.trip);
+  }
   if (ytTip && st && st.seg) {
     ytTip.textContent = formatDriveBadge2D(st);
   }
@@ -3250,6 +3273,52 @@ function decodeAnnounceDust(t) {
     }
     if (_wpLastTripId && String(t.id || '') === _wpLastTripId) updateWeatherPill(t, true);
   })();
+}
+function speedOfTrip(t) {
+  const r = t && t.raw;
+  if (!r) return { avg: null, max: null };
+  const pn = (v) => {
+    if (v == null || String(v).trim() === '') return null;
+    const n = Number(String(v).replace(/[^0-9.\-]/g, ''));
+    return (isFinite(n) && n > 0) ? n : null;
+  };
+  return { avg: pn(r['평균속도']), max: pn(r['최고속도']) };
+}
+function updateSpeedPills(avg, max) {
+  const mEl = $('spdMaxPill'), mVal = $('spdMaxVal');
+  const aEl = $('spdAvgPill'), aVal = $('spdAvgVal');
+  if (mEl && mVal) {
+    if (max != null && isFinite(max) && max > 0) {
+      const txt = String(Math.round(max));
+      if (mVal.textContent !== txt) mVal.textContent = txt;
+      if (mEl.hidden) mEl.hidden = false;
+      mEl.title = '최고속도 ' + txt + ' km/h';
+    } else if (!mEl.hidden) mEl.hidden = true;
+  }
+  if (aEl && aVal) {
+    if (avg != null && isFinite(avg) && avg > 0) {
+      const txt = String(Math.round(avg));
+      if (aVal.textContent !== txt) aVal.textContent = txt;
+      if (aEl.hidden) aEl.hidden = false;
+      aEl.title = '평균속도 ' + txt + ' km/h';
+    } else if (!aEl.hidden) aEl.hidden = true;
+  }
+}
+function updateSpeedPillsForTrip(t) {
+  if (!t) { updateSpeedPills(null, null); return; }
+  const sp = speedOfTrip(t);
+  updateSpeedPills(sp.avg, sp.max);
+}
+function updateSpeedPillsSummary(sel) {
+  if (!sel || !sel.length) { updateSpeedPills(null, null); return; }
+  let wSum = 0, wAvg = 0, maxV = null;
+  for (const t of sel) {
+    const sp = speedOfTrip(t);
+    const w = Math.max(0.01, Number(t.displayKm || t.k || 0) || 1);
+    if (sp.avg != null) { wAvg += sp.avg * w; wSum += w; }
+    if (sp.max != null && (maxV == null || sp.max > maxV)) maxV = sp.max;
+  }
+  updateSpeedPills(wSum > 0 ? wAvg / wSum : null, maxV);
 }
 function updateWeatherPill(t, force) {
   const el = $('weatherPill');
@@ -4145,6 +4214,9 @@ function renderTpms(sel) {
   if (sel.length) {
     sel.forEach(decodeAnnounceDust);
     updateWeatherPill(sel[0], false);
+    if (!state.playing && state.p === 0) updateSpeedPillsSummary(sel);
+  } else {
+    updateSpeedPills(null, null);
   }
   const _tpCurP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
   const _initFirst = _tpCurP < 0.99 && sel.length > 1;
@@ -4290,7 +4362,7 @@ function update3DPanel(st) {
       $('rg2').value = String(Math.round(ratio * 1000));
       const ytRow = $('ytProgRow2');
       if (ytRow) ytRow.style.setProperty('--yt-pct', (ratio * 100).toFixed(2) + '%');
-      const _stW = posAt2(ratio); if (_stW && _stW.seg && _stW.seg.trip) updateWeatherPill(_stW.seg.trip);
+      const _stW = posAt2(ratio); if (_stW && _stW.seg && _stW.seg.trip) { updateWeatherPill(_stW.seg.trip); if (state.playing || ratio > 0) updateSpeedPillsForTrip(_stW.seg.trip); }
       const ytTime = $('ytTime2');
       if (ytTime) ytTime.textContent = fmtYtSec(st.t || 0) + ' / ' + fmtYtSec(st.duration || 0);
       const stPos = posAt2(ratio);
@@ -4788,7 +4860,7 @@ function bindUI() {
       const d3 = (state.threeState && state.threeState.duration) || state.dur3 || state.dur || 10;
       if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(ratio * d3) + ' / ' + fmtYtSec(d3);
       const stPos = posAt2(ratio);
-      if (stPos && stPos.seg && stPos.seg.trip) updateWeatherPill(stPos.seg.trip);
+      if (stPos && stPos.seg && stPos.seg.trip) { updateWeatherPill(stPos.seg.trip); updateSpeedPillsForTrip(stPos.seg.trip); }
       if ($('ytTip2') && stPos && stPos.seg) {
         $('ytTip2').textContent = formatDriveBadge2D(stPos);
       }
@@ -5060,7 +5132,7 @@ function bindUI() {
     upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
     const ratio = m.fullH > 0 ? Math.max(0, Math.min(1, T / m.fullH)) : 0;
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
-    const wpEl = $('weatherPill'); if (wpEl) wpEl.classList.toggle('avoidTop', docked || ratio > 0.72);
+    const lcEl = $('leftFloatCol'); if (lcEl) lcEl.classList.toggle('avoidTop', docked || ratio > 0.72);
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
@@ -5150,7 +5222,7 @@ function bindUI() {
       upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
       const ratio = dragM.fullH > 0 ? Math.max(0, Math.min(1, clampedT / dragM.fullH)) : 0;
       if (tr2El) tr2El.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
-      const wpEl = $('weatherPill'); if (wpEl) wpEl.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
+      const lcEl = $('leftFloatCol'); if (lcEl) lcEl.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
     };
     const beginDrag = (y, fromBg) => {
       tracking = true;
