@@ -41,6 +41,11 @@
   .cell.sat:not(.out){color:#2563eb}
   .cell.today{box-shadow:inset 0 0 0 1.5px var(--blue-line);background:#f8fbff}
   .cell.sel{background:var(--blue)!important;color:#fff!important;box-shadow:0 3px 10px rgba(62,106,225,.28)}
+  .cell.inRange{background:var(--blue-soft)!important;color:var(--blue)!important;border-radius:0}
+  .cell.rangeStart{border-radius:12px 0 0 12px!important}
+  .cell.rangeEnd{border-radius:0 12px 12px 0!important}
+  .cell.rangeStart.rangeEnd{border-radius:12px!important}
+  .todayBtn.on{background:var(--blue);color:#fff}
   .cell .dots{display:flex;gap:3px;height:6px;align-items:center;justify-content:center}
   .dot{width:5px;height:5px;border-radius:999px;background:var(--blue)}
   .dot.chg{background:var(--red)}
@@ -89,7 +94,7 @@
 <header>
   <div class="brand">
     <span>나:날 달력</span>
-    <span class="ver">v.004</span>
+    <span class="ver">v.005</span>
   </div>
   <div class="hBtns">
     <a class="iconBtn" id="backViewer" href="viewer.html">지도</a>
@@ -117,6 +122,7 @@
   <div class="calHead">
     <div class="calTitle" id="calTitle">2026년 12월</div>
     <div class="calNav">
+      <button class="todayBtn" id="rangeBtn" type="button" aria-pressed="false">기간</button>
       <button class="todayBtn" id="todayBtn" type="button">오늘</button>
       <button class="navBtn" id="prevMon" type="button" aria-label="이전 달">‹</button>
       <button class="navBtn" id="nextMon" type="button" aria-label="다음 달">›</button>
@@ -226,8 +232,11 @@
   }
 
   function updateBackLink() {
-    $('backViewer').href = selDay ? viewerUrl({ day: selDay }) : viewerUrl({});
+    if (rangeMode && rangeStart && rangeEnd) $('backViewer').href = viewerUrl({ from: rangeStart, to: rangeEnd });
+    else $('backViewer').href = selDay ? viewerUrl({ day: selDay }) : viewerUrl({});
   }
+
+  let rangeMode = false, rangeStart = '', rangeEnd = '';
 
   function renderCal() {
     $('calTitle').textContent = `${viewY}년 ${viewM}월`;
@@ -255,13 +264,77 @@
       const dow = i % 7;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'cell' + (out ? ' out' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (dt === todayStr ? ' today' : '') + (dt === selDay ? ' sel' : '');
+      let cls = 'cell' + (out ? ' out' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (dt === todayStr ? ' today' : '');
+      if (rangeMode) {
+        const isS = rangeStart && dt === rangeStart;
+        const isE = rangeEnd && dt === rangeEnd;
+        const inR = rangeStart && rangeEnd && dt > rangeStart && dt < rangeEnd;
+        if (isS || isE) cls += ' sel';
+        if (inR) cls += ' inRange';
+        if (isS && rangeEnd) cls += ' rangeStart';
+        if (isE) cls += ' rangeEnd';
+      } else if (dt === selDay) {
+        cls += ' sel';
+      }
+      btn.className = cls;
       const st = dayStats[dt];
       btn.innerHTML = `<span>${d}</span>`
         + (st && st.count > 0 ? `<span class="cnt">${st.count}</span>` : '')
         + `<span class="dots">${st && st.count > 0 ? `<span class="dot"></span>${st.hasChg ? '<span class="dot chg"></span>' : ''}` : ''}</span>`;
-      btn.addEventListener('click', () => selectDay(dt, true));
+      btn.addEventListener('click', () => {
+        if (rangeMode) onRangeTap(dt);
+        else selectDay(dt, true);
+      });
       grid.appendChild(btn);
+    }
+  }
+
+  function onRangeTap(dt) {
+    if (!rangeStart || (rangeStart && rangeEnd)) {
+      rangeStart = dt;
+      rangeEnd = '';
+      checkedIds.clear();
+      updateActionBar();
+      renderCal();
+      updateBackLink();
+      $('dayTitle').textContent = `${fmtDayHeading(rangeStart)} ~`;
+      $('daySub').textContent = '종료 날짜를 한 번 더 탭하세요.';
+      $('openAllBtn').hidden = true;
+      $('listBody').innerHTML = '<div class="status">종료 날짜를 선택하면 기간 경로를 불러와요.</div>';
+      return;
+    }
+    if (dt < rangeStart) { rangeEnd = rangeStart; rangeStart = dt; }
+    else { rangeEnd = dt; }
+    selectRange(rangeStart, rangeEnd);
+  }
+
+  async function selectRange(fromDt, toDt) {
+    renderCal();
+    updateBackLink();
+    const label = `${fromDt} ~ ${toDt}`;
+    $('dayTitle').textContent = label;
+    $('daySub').textContent = '불러오는 중…';
+    $('openAllBtn').hidden = true;
+    $('listBody').innerHTML = '<div class="status"><div class="spinner"></div>기간 경로 목록을 불러오고 있어요</div>';
+    if (!api || !key) {
+      $('setupCard').hidden = false;
+      $('daySub').textContent = '연결 정보가 필요해요.';
+      $('listBody').innerHTML = '<div class="status">위에서 Apps Script 주소와 키를 입력해 주세요.</div>';
+      return;
+    }
+    try {
+      const url = `${api}${api.includes('?') ? '&' : '?'}format=json&from=${encodeURIComponent(fromDt)}&to=${encodeURIComponent(toDt)}&k=${encodeURIComponent(key)}`;
+      const res = await jsonp(url);
+      if (!res || !res.ok) throw new Error((res && res.error) || '조회 실패');
+      if (rangeStart === fromDt && rangeEnd === toDt) {
+        renderTrips(label, res.trips || []);
+        $('dayTitle').textContent = label;
+      }
+    } catch (err) {
+      if (rangeStart === fromDt && rangeEnd === toDt) {
+        $('daySub').textContent = '불러오기 실패';
+        $('listBody').innerHTML = `<div class="status">오류: ${String(err.message || err)}</div>`;
+      }
     }
   }
 
@@ -290,8 +363,9 @@
     curTrips = Array.isArray(trips) ? trips : [];
     checkedIds.clear();
     updateActionBar();
-    $('dayTitle').textContent = fmtDayHeading(dt);
-    dayStats[dt] = summarizeStats(curTrips);
+    const isRange = String(dt).includes('~');
+    $('dayTitle').textContent = isRange ? dt : fmtDayHeading(dt);
+    if (!isRange) dayStats[dt] = summarizeStats(curTrips);
     renderCal();
     updateBackLink();
 
@@ -455,8 +529,34 @@
 
   $('prevMon').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } renderCal(); loadMonth(viewY, viewM); });
   $('nextMon').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderCal(); loadMonth(viewY, viewM); });
-  $('todayBtn').addEventListener('click', () => selectDay(todayStr, true));
-  $('openAllBtn').addEventListener('click', () => { location.href = viewerUrl({ day: selDay }); });
+  $('rangeBtn').addEventListener('click', () => {
+    rangeMode = !rangeMode;
+    $('rangeBtn').classList.toggle('on', rangeMode);
+    $('rangeBtn').setAttribute('aria-pressed', rangeMode ? 'true' : 'false');
+    if (rangeMode) {
+      rangeStart = selDay || todayStr;
+      rangeEnd = '';
+      checkedIds.clear();
+      updateActionBar();
+      renderCal();
+      updateBackLink();
+      $('dayTitle').textContent = `${fmtDayHeading(rangeStart)} ~`;
+      $('daySub').textContent = '종료 날짜를 한 번 더 탭하세요.';
+      $('openAllBtn').hidden = true;
+      $('listBody').innerHTML = '<div class="status">종료 날짜를 선택하면 기간 경로를 불러와요.</div>';
+    } else {
+      rangeStart = ''; rangeEnd = '';
+      selectDay(selDay || todayStr, false);
+    }
+  });
+  $('todayBtn').addEventListener('click', () => {
+    if (rangeMode) { rangeMode = false; $('rangeBtn').classList.remove('on'); $('rangeBtn').setAttribute('aria-pressed', 'false'); rangeStart = ''; rangeEnd = ''; }
+    selectDay(todayStr, true);
+  });
+  $('openAllBtn').addEventListener('click', () => {
+    if (rangeMode && rangeStart && rangeEnd) location.href = viewerUrl({ from: rangeStart, to: rangeEnd });
+    else location.href = viewerUrl({ day: selDay });
+  });
   $('clearSelBtn').addEventListener('click', () => {
     checkedIds.clear();
     document.querySelectorAll('.tripRow.checked').forEach(el => {
@@ -469,6 +569,7 @@
     const ids = curTrips.map(t => t.id).filter(id => checkedIds.has(id));
     if (!ids.length) return;
     if (ids.length === 1) location.href = viewerUrl({ id: ids[0] });
+    else if (rangeMode && rangeStart && rangeEnd) location.href = viewerUrl({ from: rangeStart, to: rangeEnd, ids: ids.join(',') });
     else location.href = viewerUrl({ day: selDay, ids: ids.join(',') });
   });
   $('cfgBtn').addEventListener('click', () => {
