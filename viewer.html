@@ -438,7 +438,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 379</div>
+        <div class="topMenuVer">Version 378</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1853,7 +1853,7 @@ function build2DLayers() {
   const sel = selectedTrips();
   sel.forEach((t, idx) => {
     const full = L.polyline(t.points, { color: '#3e6ae1', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
-    const driven = L.polyline([], { color: '#cbd5e1', weight: 6.5, opacity: 1, interactive: false }).addTo(map);
+    const driven = L.polyline([], { color: '#cbd5e1', weight: 5, opacity: 0.85, interactive: false }).addTo(map);
     const chargeBefore = idx > 0 && chargeDelta(sel[idx - 1], t) > 0;
     const chargeAfter = idx < sel.length - 1 && chargeDelta(t, sel[idx + 1]) > 0;
     const boltAtEnd = sel.length === 1 && state.trips.indexOf(t) < state.trips.length - 1 && chargeDelta(t, state.trips[state.trips.indexOf(t) + 1]) > 0;
@@ -2621,10 +2621,10 @@ function ex2DrawRoute(snap, frame) {
   snap.trips.forEach((t, i) => {
     stroke(t.points, '#3e6ae1', 6 * s, 0.95);
     const seg = snap.segs[i];
-    if (u >= seg.to - 1e-12) stroke(t.points, '#cbd5e1', 6.5 * s, 1);
+    if (u >= seg.to - 1e-12) stroke(t.points, '#cbd5e1', 5 * s, 0.85);
     else if (u > seg.from) {
       const e = ex2Ease((u - seg.from) / Math.max(1e-9, seg.to - seg.from));
-      stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#cbd5e1', 6.5 * s, 1);
+      stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#cbd5e1', 5 * s, 0.85);
     }
   });
   snap.trips.forEach((t, idx) => {
@@ -6684,7 +6684,7 @@ function routeLayerDefs() {
                               6, 2.4, 9, 4, 11, 5.4, 13, 6.8] } },
     { id: 'tepilot-route-driven', type: 'line', source: 'tepilot-route-driven',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#cbd5e1', 'line-opacity': 1, 'line-width': width } }
+      paint: { 'line-color': '#cbd5e1', 'line-opacity': 0.88, 'line-width': width } }
   ];
 }
 // 프레임 배율만큼 경로선 굵기를 키워 예전 내보내기와 같은 상대 굵기를
