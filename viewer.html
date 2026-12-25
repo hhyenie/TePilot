@@ -109,9 +109,15 @@
   #sheetFooter::before{content:'';position:absolute;left:0;right:0;top:-4px;height:5px;background:#fff;pointer-events:none}
   #summary2{touch-action:none}
   #panel:not(.docked) .ytCh{touch-action:none}
-  #tabsRow{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1100;display:flex;gap:2px;padding:3px;
-    background:#fff;border:0;border-radius:999px;
-    box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06)}
+  #datePill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:960;
+    height:40px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;
+    background:#fff;color:#0f172a;border-radius:999px;font-size:13.5px;font-weight:800;
+    box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);
+    white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  #datePill[hidden]{display:none!important}
+  #tabsRow.menuModeRow{display:flex;gap:4px;padding:3px;margin:2px 4px 6px;
+    background:#f1f5f9;border-radius:999px}
+  #tabsRow.menuModeRow .tab{flex:1;justify-content:center}
   .tab{border:0;background:transparent;color:#64748b;font-weight:700;font-size:13px;
     padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
   .tab.active{color:#fff;background:var(--accent)}
@@ -460,8 +466,8 @@
   #tr2.navFloat.on .trOff{display:none}
   .navFloat[hidden]{display:none}
   /* 지도 터치 시 UI 숨김/표시 */
-  #tabsRow,.topLeft,.topRight{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
-  body.uiHidden #tabsRow{opacity:0;transform:translate(-50%,-10px);pointer-events:none!important;visibility:hidden;
+  #datePill,.topLeft,.topRight{transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
+  body.uiHidden #datePill{opacity:0;transform:translate(-50%,-10px);pointer-events:none!important;visibility:hidden;
     transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
   body.uiHidden .topLeft,body.uiHidden .topRight{
     opacity:0;transform:translateY(-10px);pointer-events:none!important;visibility:hidden;
@@ -482,16 +488,17 @@
 <body data-mode="2d">
 <div id="app">
   <div id="mapArea">
-    <div id="tabsRow">
-      <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
-      <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
-    </div>
+    <div id="datePill" aria-live="polite" hidden></div>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">4</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">6</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
       <div id="topMenu" hidden>
+        <div id="tabsRow" class="menuModeRow">
+          <button id="tab2d" class="tab active" type="button"><span class="dot">●</span> 2D</button>
+          <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
+        </div>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
         <a id="calTop" class="topMenuItem" href="calendar.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>나:날 달력</span></a>
         <a id="startTop" class="topMenuItem" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
@@ -504,7 +511,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 454</div>
+        <div class="topMenuVer">Version 456</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2393,9 +2400,11 @@ function draw2D(u) {
     if (_isSum2 && _sel2.length) {
       updateWeatherPill(_sel2[_sel2.length - 1]);
       updateSpeedPillsSummary(_sel2);
+      updateDatePill(_sel2[0]);
     } else {
       updateWeatherPill(st.seg.trip);
       updateSpeedPillsForTrip(st.seg.trip);
+      updateDatePill(st.seg.trip);
     }
   }
   if (ytTip && st && st.seg) {
@@ -3396,6 +3405,19 @@ function updateSpeedPillsSummary(sel) {
   }
   updateSpeedPills(wSum > 0 ? wAvg / wSum : null, maxV);
 }
+let _dpLastTxt = '';
+function updateDatePill(t) {
+  const el = $('datePill');
+  if (!el) return;
+  const raw = t && t.dt ? String(t.dt).trim() : '';
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const txt = m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일` : '';
+  if (txt === _dpLastTxt) return;
+  _dpLastTxt = txt;
+  if (!txt) { el.hidden = true; return; }
+  el.textContent = txt;
+  el.hidden = false;
+}
 function updateWeatherPill(t, force) {
   const el = $('weatherPill');
   if (!el) return;
@@ -4296,10 +4318,12 @@ function renderTpms(sel) {
     if (!state.playing && state.p === 0) {
       updateWeatherPill(sel[sel.length - 1], false);
       updateSpeedPillsSummary(sel);
+      updateDatePill(sel[0]);
     }
   } else {
     updateWeatherPill(null, false);
     updateSpeedPills(null, null);
+    updateDatePill(null);
   }
   const _tpCurP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
   const _initFirst = _tpCurP < 0.99 && sel.length > 1;
@@ -4445,7 +4469,7 @@ function update3DPanel(st) {
       $('rg2').value = String(Math.round(ratio * 1000));
       const ytRow = $('ytProgRow2');
       if (ytRow) ytRow.style.setProperty('--yt-pct', (ratio * 100).toFixed(2) + '%');
-      const _stW = posAt2(ratio); if (_stW && _stW.seg && _stW.seg.trip) { const _sel3 = selectedTrips(); if ((ratio >= 0.99 || (!st.playing && ratio === 0)) && _sel3.length) { updateWeatherPill(_sel3[_sel3.length - 1]); updateSpeedPillsSummary(_sel3); } else { updateWeatherPill(_stW.seg.trip); updateSpeedPillsForTrip(_stW.seg.trip); } }
+      const _stW = posAt2(ratio); if (_stW && _stW.seg && _stW.seg.trip) { const _sel3 = selectedTrips(); if ((ratio >= 0.99 || (!st.playing && ratio === 0)) && _sel3.length) { updateWeatherPill(_sel3[_sel3.length - 1]); updateSpeedPillsSummary(_sel3); updateDatePill(_sel3[0]); } else { updateWeatherPill(_stW.seg.trip); updateSpeedPillsForTrip(_stW.seg.trip); updateDatePill(_stW.seg.trip); } }
       const ytTime = $('ytTime2');
       if (ytTime) ytTime.textContent = fmtYtSec(st.t || 0) + ' / ' + fmtYtSec(st.duration || 0);
       const stPos = posAt2(ratio);
@@ -4706,7 +4730,7 @@ function initUiToggle() {
   // 드래그/핀치 및 버튼·패널 주변 18px 안전 여백(오터치 방지)과 구분합니다.
   const PAD = 18;
   const inDeadzone = (x, y) => {
-    const sels = ['#tabsRow', '.topLeft', '.topRight', '#topMenu', '#tr2', '#sheetUpper', '#sheetFooter'];
+    const sels = ['#datePill', '.topLeft', '.topRight', '#topMenu', '#tr2', '#sheetUpper', '#sheetFooter'];
     for (const s of sels) {
       const el = document.querySelector(s);
       if (!el || el.hidden) continue;
@@ -4943,7 +4967,7 @@ function bindUI() {
       const d3 = (state.threeState && state.threeState.duration) || state.dur3 || state.dur || 10;
       if ($('ytTime2')) $('ytTime2').textContent = fmtYtSec(ratio * d3) + ' / ' + fmtYtSec(d3);
       const stPos = posAt2(ratio);
-      if (stPos && stPos.seg && stPos.seg.trip) { updateWeatherPill(stPos.seg.trip); updateSpeedPillsForTrip(stPos.seg.trip); }
+      if (stPos && stPos.seg && stPos.seg.trip) { updateWeatherPill(stPos.seg.trip); updateSpeedPillsForTrip(stPos.seg.trip); updateDatePill(stPos.seg.trip); }
       if ($('ytTip2') && stPos && stPos.seg) {
         $('ytTip2').textContent = formatDriveBadge2D(stPos);
       }
@@ -5403,7 +5427,7 @@ function bindUI() {
         if (dy < needUp && next <= sheetStage && sheetStage < 3) next = sheetStage + 1;
         if (velY < needVelUp && next <= sheetStage) next = Math.min(3, sheetStage + 1);
         if (velY > 0.85 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
-        if (sheetStage === 1 && next === 3 && curT < m.midH + 20) next = 2;
+        if (sheetStage === 1 && next > 2) next = 2;
         setSheetStage(next);
       }
     };
