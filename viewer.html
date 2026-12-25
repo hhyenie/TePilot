@@ -45,7 +45,9 @@
   .leaflet-container{background:#e8ebe4;font-family:inherit}
   .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7)}
   .leaflet-tooltip.car-dist{background:rgba(15,23,42,.88);color:#fff;border:0;border-radius:999px;
-    padding:1px 7px;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:none}
+    padding:2px 8px;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);
+    pointer-events:auto;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  .leaflet-tooltip.car-dist::after{content:'';position:absolute;inset:-8px -10px}
   .leaflet-tooltip.car-dist::before{display:none}
   .poi-ic{background:none!important;border:0!important}
   .poi-pill{position:absolute;left:0;top:0;transform:translate(-50%,-100%) translateY(-12px);
@@ -465,7 +467,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 418</div>
+        <div class="topMenuVer">Version 419</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -678,7 +680,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.418</span>
+                <span class="ytVer" id="ytVer2">v.419</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2059,8 +2061,16 @@ function build2DLayers() {
       html: '<div class="car-wrap"><img src="car_top.webp?v=4" alt="차량" draggable="false"></div>',
       iconSize: [44, 44], iconAnchor: [22, 22]
     });
-    state.car = L.marker(sel[0].points[0], { icon: carIcon, interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
-    state.car.bindTooltip('0.0km', { permanent: true, direction: 'bottom', offset: [0, Math.round(18 * carScale2())], className: 'car-dist', opacity: 0 });
+    state.car = L.marker(sel[0].points[0], { icon: carIcon, interactive: true, keyboard: false, zIndexOffset: 500 }).addTo(map);
+    state.car.bindTooltip(formatCarBadge2D(), { permanent: true, interactive: true, direction: 'bottom', offset: [0, Math.round(18 * carScale2())], className: 'car-dist', opacity: 0 });
+    state.car.on('click', ev => { if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent); cycleBadgeMode(); });
+    state.car.on('tooltipopen', () => {
+      const tipEl = state.car && state.car.getTooltip && state.car.getTooltip().getElement();
+      if (tipEl && !tipEl.__badgeTapBound) {
+        tipEl.__badgeTapBound = true;
+        tipEl.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); cycleBadgeMode(); });
+      }
+    });
     state.car.setOpacity(0);
     state.carAng = null;
     updateCarSizeDOM();
@@ -2281,7 +2291,7 @@ function draw2D(u) {
     const carOp = u >= 1 ? 0 : u > 1 - fadeTail ? Math.max(0, (1 - u) / fadeTail) : 1;
     state.car.setLatLng(st.pt);
     state.car.setOpacity(carOp);
-    state.car.setTooltipContent(formatDriveBadge2D(st));
+    state.car.setTooltipContent(formatCarBadge2D(st));
     if (!state.car.isTooltipOpen()) state.car.openTooltip();
     if (state.car.getTooltip()) state.car.getTooltip().setOpacity(carOp);
     const deg = heading2DAt(u) * 180 / Math.PI;
@@ -3134,6 +3144,27 @@ function currentBattPct2D(pos) {
     return Math.round(Math.max(0, Math.min(100, p))) + '%';
   }
   return '';
+}
+const BADGE_MODES = ['clock', 'km', 'batt'];
+let badgeMode = (() => {
+  try {
+    const v = localStorage.getItem('tepilot_badge_mode');
+    return BADGE_MODES.includes(v) ? v : 'km';
+  } catch (e) { return 'km'; }
+})();
+function formatCarBadge2D(pos) {
+  const st = pos || posAt2(state.p);
+  if (!st || !st.seg) return '';
+  const vals = { clock: currentClock2D(st), km: st.km.toFixed(1) + 'km', batt: currentBattPct2D(st) };
+  return vals[badgeMode] || vals.km || vals.clock || vals.batt || '';
+}
+function cycleBadgeMode() {
+  const idx = BADGE_MODES.indexOf(badgeMode);
+  badgeMode = BADGE_MODES[(idx + 1) % BADGE_MODES.length];
+  try { localStorage.setItem('tepilot_badge_mode', badgeMode); } catch (e) {}
+  if (state.car && state.car.setTooltipContent) {
+    state.car.setTooltipContent(formatCarBadge2D());
+  }
 }
 function formatDriveBadge2D(pos) {
   const st = pos || posAt2(state.p);
