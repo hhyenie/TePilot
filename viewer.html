@@ -453,7 +453,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 400</div>
+        <div class="topMenuVer">Version 401</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1453,7 +1453,7 @@ function showBanner(msg, kind, apiVal) {
 function hideBanner() { $('banner').hidden = true; }
 
 /* ================= 데이터 로드 ================= */
-const TP_CACHE_PREFIX = 'tepilot_v1_';
+const TP_CACHE_PREFIX = 'tepilot_v2_';
 const TP_CACHE_MAX = 12;
 function tpCacheKey(params) {
   return TP_CACHE_PREFIX + [
@@ -1464,15 +1464,7 @@ function tpCacheKey(params) {
   ].filter(Boolean).join('&');
 }
 function tpStripForCache(list) {
-  return (list || []).map(tr => {
-    if (!tr || typeof tr !== 'object') return tr;
-    const copy = {};
-    for (const key in tr) {
-      if (key === 'raw') continue;
-      copy[key] = tr[key];
-    }
-    return copy;
-  });
+  return Array.isArray(list) ? list : [];
 }
 function tpCacheRead(key) {
   try {
@@ -1486,9 +1478,11 @@ function tpCacheRead(key) {
 function tpCachePrune() {
   try {
     const items = [];
-    for (let i = 0; i < localStorage.length; i++) {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (!k || !k.startsWith(TP_CACHE_PREFIX)) continue;
+      if (!k) continue;
+      if (k.startsWith('tepilot_v1_')) { localStorage.removeItem(k); continue; }
+      if (!k.startsWith(TP_CACHE_PREFIX)) continue;
       let ts = 0;
       try { ts = Number(JSON.parse(localStorage.getItem(k) || '{}').ts) || 0; } catch {}
       items.push({ k, ts });
