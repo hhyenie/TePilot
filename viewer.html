@@ -502,7 +502,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 443</div>
+        <div class="topMenuVer">Version 444</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -720,7 +720,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.443</span>
+                <span class="ytVer" id="ytVer2">v.444</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -5170,7 +5170,9 @@ function bindUI() {
       midH = Math.min(fullH, Math.max(midH, prev));
       window.__midCache = { key, h: midH };
     }
-    sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural };
+    const topL = document.querySelector('.topLeft');
+    const topLeftBottom = topL ? Math.round(topL.getBoundingClientRect().bottom) : (safeT + 56);
+    sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural, topLeftBottom };
     return sheetM;
   };
   const getSheetMetrics = () => sheetM || measureSheetMetrics();
@@ -5191,7 +5193,14 @@ function bindUI() {
     upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
     const ratio = m.fullH > 0 ? Math.max(0, Math.min(1, T / m.fullH)) : 0;
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
-    const lcEl = $('leftFloatCol'); if (lcEl) lcEl.classList.toggle('avoidTop', docked || ratio > 0.72);
+    const lcEl = $('leftFloatCol');
+    if (lcEl) {
+      const lcH = lcEl.offsetHeight || 160;
+      const sheetTopY = m.sheetTop + dy - SHEET_SHADOW_PAD;
+      const lcTopY = sheetTopY - 10 - lcH;
+      const overlapsTop = lcTopY < (m.topLeftBottom || 64) + 10;
+      lcEl.classList.toggle('avoidTop', docked || ratio > 0.72 || overlapsTop);
+    }
   };
   const setSheetStage = (stage, opts) => {
     if (!d2) return;
