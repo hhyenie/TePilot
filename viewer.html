@@ -502,7 +502,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 441</div>
+        <div class="topMenuVer">Version 442</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -720,7 +720,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.441</span>
+                <span class="ytVer" id="ytVer2">v.442</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -4297,6 +4297,20 @@ function updateMeta() {
     const n = Number(String(v).replace(/[^0-9.\-]/g, ''));
     return (isFinite(n) && n > 0) ? ('누적 ' + Math.round(n).toLocaleString() + 'km') : '';
   };
+  const parkTxtOf = (tr) => {
+    const r = tr && tr.raw;
+    if (!r) return '';
+    const v = r['주차(분)'];
+    if (v == null || String(v).trim() === '') return '';
+    const m = Math.round(Number(String(v).replace(/[^0-9.\-]/g, '')));
+    if (!isFinite(m) || m <= 0) return '';
+    const d = Math.floor(m / 1440);
+    const h = Math.floor((m % 1440) / 60);
+    const rm = m % 60;
+    if (d > 0) return d + '일' + (h > 0 ? ' ' + h + '시간' : '') + ' 주차';
+    if (h > 0) return h + '시간' + (rm > 0 ? ' ' + rm + '분' : '') + ' 주차';
+    return rm + '분 주차';
+  };
   const first = sel[0], last = sel[sel.length - 1];
   if (sel.length === 1) {
     const t = first;
@@ -4309,7 +4323,7 @@ function updateMeta() {
     const e1 = energyKwhOf(t);
     const k1 = e1 != null ? e1 : (kwhRatio != null && t.sb != null && t.eb != null ? Math.max(0, Number(t.sb) - Number(t.eb)) * kwhRatio : null);
     const spanTime = (t.st && t.et) ? (t.st + ' ~ ' + t.et) : (t.st || t.et || '');
-    const subParts = [spanTime];
+    const subParts = [parkTxtOf(t), spanTime];
     if (t.d != null && isFinite(t.d)) subParts.push(fmtDurHm(t.d));
     subParts.push(fmtKm(t.displayKm) + 'km');
     const odo1 = odoTxtOf(t);
@@ -4346,7 +4360,7 @@ function updateMeta() {
     $('tt2').textContent = baseTitle;
     const spanTime = (first.st && last.et) ? (first.st + ' ~ ' + last.et) : (first.st || last.et || '');
     const totalMin = sel.reduce((sum, tr) => sum + ((tr.d != null && isFinite(tr.d)) ? Number(tr.d) : 0), 0);
-    $('tm2').textContent = [spanTime, totalMin > 0 ? ('총 ' + fmtDurHm(totalMin)) : '', fmtKm(state.totalKm2) + 'km', chgTxt, odoLast].filter(Boolean).join(' · ');
+    $('tm2').textContent = [parkTxtOf(first), spanTime, totalMin > 0 ? ('총 ' + fmtDurHm(totalMin)) : '', fmtKm(state.totalKm2) + 'km', chgTxt, odoLast].filter(Boolean).join(' · ');
     $('rt2').textContent = ''; $('rt2').hidden = true;
     $('st2').textContent = ''; $('st2').hidden = true;
     renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
