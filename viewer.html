@@ -188,10 +188,11 @@
     display:inline-flex;align-items:center;justify-content:center;cursor:pointer;letter-spacing:.1px;
     box-shadow:inset 0 0 0 1px rgba(15,23,42,.06);transition:background .18s ease,color .18s ease,transform .12s ease}
   .battUnitChip.kwh{background:#dbeafe;color:#1d4ed8}
+  .battUnitChip.km{background:#dcfce7;color:#15803d}
   .battUnitChip:active{transform:translateY(-50%) scale(.92)}
-  .battSide.kwhMode .battAmt{width:50px}
-  .battSide.kwhMode .battChargeAmt{right:-54px}
-  .battSide.kwhMode .battUsedAmt{left:-54px}
+  .battSide.kwhMode .battAmt,.battSide.kmMode .battAmt{width:50px}
+  .battSide.kwhMode .battChargeAmt,.battSide.kmMode .battChargeAmt{right:-54px}
+  .battSide.kwhMode .battUsedAmt,.battSide.kmMode .battUsedAmt{left:-54px}
   .battAmt small{display:block;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-top:1px}
   .battAmt::before{display:none;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-bottom:2px}
   .battSide.whole .battAmt::before{display:block}
@@ -485,7 +486,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 428</div>
+        <div class="topMenuVer">Version 429</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -699,7 +700,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.428</span>
+                <span class="ytVer" id="ytVer2">v.429</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -3453,18 +3454,39 @@ function battKwhPerPct() {
 function fmtKwh(v) {
   return Math.abs(Number(v) || 0).toFixed(1);
 }
+function battKmPerPct() {
+  let r = 0, pct = 0;
+  for (const t of (state.trips || [])) {
+    const raw = t && t.raw;
+    if (!raw || t.eb == null || t.eb === '') continue;
+    const rv = raw['주행가능거리(km)'] ?? raw['주행가능거리'];
+    if (rv == null || String(rv).trim() === '') continue;
+    const rn = Number(String(rv).replace(/[^0-9.\-]/g, ''));
+    const eb = Number(t.eb);
+    if (isFinite(rn) && rn > 0 && isFinite(eb) && eb > 5 && eb <= 100) { r += rn; pct += eb; }
+  }
+  if (pct < 5) return null;
+  return r / pct;
+}
 function applyBattUnit() {
   const side = $('battSide');
-  if (side) side.classList.toggle('kwhMode', battUnit === 'kwh');
+  if (side) {
+    side.classList.toggle('kwhMode', battUnit === 'kwh');
+    side.classList.toggle('kmMode', battUnit === 'km');
+  }
   const chip = $('battUnitChip');
   if (chip) {
-    chip.textContent = battUnit === 'kwh' ? 'kWh' : '%';
+    chip.textContent = battUnit === 'kwh' ? 'kWh' : battUnit === 'km' ? 'km' : '%';
     chip.classList.toggle('kwh', battUnit === 'kwh');
-    chip.setAttribute('aria-pressed', battUnit === 'kwh' ? 'true' : 'false');
+    chip.classList.toggle('km', battUnit === 'km');
+    chip.setAttribute('aria-pressed', battUnit !== '%' ? 'true' : 'false');
   }
 }
 function toggleBattUnit() {
-  battUnit = battUnit === 'kwh' ? '%' : 'kwh';
+  const hasKm = battKmPerPct() != null;
+  const order = hasKm ? ['%', 'kwh', 'km'] : ['%', 'kwh'];
+  const i = order.indexOf(battUnit);
+  battUnit = order[(i + 1) % order.length];
   if (window.__battChargeAnim) { cancelAnimationFrame(window.__battChargeAnim); window.__battChargeAnim = 0; }
   if (window.__wholeChgAnim) { cancelAnimationFrame(window.__wholeChgAnim); window.__wholeChgAnim = 0; }
   window.__battChargeDone = false;
@@ -3552,7 +3574,10 @@ function renderBatt(sel) {
   const camt = $('battChargeAmt'), uamt = $('battUsedAmt');
   if (camt && uamt) {
     const kwhMode = battUnit === 'kwh';
+    const kmMode = battUnit === 'km';
     const kwhRatio = battKwhPerPct();
+    const kmRatio = battKmPerPct();
+    const unitTag = kwhMode ? '<small>kWh</small>' : kmMode ? '<small>km</small>' : '<small>%</small>';
     const usedR = Math.round(used);
     let usedTxt = (usedR > 0 ? '-' : '') + usedR;
     let chargeTxt = '+' + chargedR;
@@ -3566,18 +3591,23 @@ function renderBatt(sel) {
       }
       usedTxt = ok ? (sumK > 0.05 ? '-' : '') + fmtKwh(sumK) : '-';
       chargeTxt = kwhRatio != null ? '+' + fmtKwh(charged * kwhRatio) : '-';
+    } else if (kmMode) {
+      const uKm = kmRatio != null ? Math.round(used * kmRatio) : null;
+      const cKm = kmRatio != null ? Math.round(charged * kmRatio) : null;
+      usedTxt = uKm != null ? (uKm > 0 ? '-' : '') + uKm : '-';
+      chargeTxt = cKm != null ? '+' + cKm : '-';
     }
     if (chargedR >= 1 && (isWhole || chargeArrow)) {
       camt.hidden = false;
       if (!window.__battChargeAnim && !window.__wholeChgAnim && !(isWhole && (state.playing || state.p > 0) && state.p < 0.99)) {
-        camt.innerHTML = chargeTxt !== '-' ? chargeTxt + (kwhMode ? '<small>kWh</small>' : '<small>%</small>') : chargeTxt;
+        camt.innerHTML = chargeTxt !== '-' ? chargeTxt + unitTag : chargeTxt;
       }
       camt.style.bottom = isWhole
         ? 'calc(50% - 17px)'
         : 'max(2px, calc(2px + (100% - 4px) * ' + (Math.max(0, Math.min(100, chargeArrow.from)) / 100) + ' + 7px))';
     } else camt.hidden = true;
     uamt.hidden = false;
-    uamt.innerHTML = usedTxt !== '-' ? usedTxt + (kwhMode ? '<small>kWh</small>' : '<small>%</small>') : usedTxt;
+    uamt.innerHTML = usedTxt !== '-' ? usedTxt + unitTag : usedTxt;
     uamt.style.bottom = isWhole
       ? 'calc(50% - 17px)'
       : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 34px))';
@@ -3703,6 +3733,8 @@ function updateBattLive(frac, active, segIdxHint, playing) {
   const info = window.__battLiveInfo;
   const ba = $('battArrow'), uamt = $('battUsedAmt');
   const kwhMode = battUnit === 'kwh';
+  const kmMode = battUnit === 'km';
+  const kmRatioL = kmMode ? battKmPerPct() : null;
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
   window.__lastDistFrac = f;
   // 칩·FSD·공기압 live는 배터리 정보 유무와 무관하게 갱신/복원한다
@@ -3782,12 +3814,16 @@ function updateBattLive(frac, active, segIdxHint, playing) {
     const _ur = Math.round(Math.max(0, info.usedPct || 0));
     uamt.innerHTML = kwhMode
       ? (info.usedKwh != null ? (info.usedKwh > 0.05 ? '-' : '') + fmtKwh(Math.abs(info.usedKwh)) + '<small>kWh</small>' : '-')
-      : ((_ur > 0 ? '-' : '') + _ur + '<small>%</small>');
+      : kmMode
+        ? (kmRatioL != null ? ((Math.round((info.usedPct || 0) * kmRatioL) > 0 ? '-' : '') + Math.round(Math.max(0, (info.usedPct || 0) * kmRatioL)) + '<small>km</small>') : '-')
+        : ((_ur > 0 ? '-' : '') + _ur + '<small>%</small>');
     const camt0 = $('battChargeAmt');
     if (camt0 && !camt0.hidden) {
       camt0.innerHTML = kwhMode
         ? (info.chargeKwh != null ? '+' + fmtKwh(Math.max(0, info.chargeKwh)) + '<small>kWh</small>' : '-')
-        : '+' + Math.round(Math.max(0, info.chargePct || 0)) + '<small>%</small>';
+        : kmMode
+          ? (kmRatioL != null ? '+' + Math.round(Math.max(0, (info.chargePct || 0) * kmRatioL)) + '<small>km</small>' : '-')
+          : '+' + Math.round(Math.max(0, info.chargePct || 0)) + '<small>%</small>';
     }
     return;
   }
@@ -3846,6 +3882,10 @@ function updateBattLive(frac, active, segIdxHint, playing) {
       const uk = Math.max(0, Number(showOrig ? info.usedKwh : usedK) || 0);
       const okK = showOrig ? (info.usedKwh != null) : hasAllK;
       uamt.innerHTML = okK ? (uk > 0.05 ? '-' : '') + fmtKwh(uk) + '<small>kWh</small>' : '-';
+    } else if (kmMode) {
+      const up = Math.max(0, Number(showOrig ? info.usedPct : usedP) || 0);
+      const uKm = kmRatioL != null ? Math.round(up * kmRatioL) : null;
+      uamt.innerHTML = uKm != null ? (uKm > 0 ? '-' : '') + uKm + '<small>km</small>' : '-';
     } else {
       const ur = Math.max(0, Math.round(Number(showOrig ? info.usedPct : usedP) || 0));
       uamt.innerHTML = (ur > 0 ? '-' : '') + ur + '<small>%</small>';
@@ -3856,6 +3896,7 @@ function updateBattLive(frac, active, segIdxHint, playing) {
       const renderChg = (pVal, kVal) => {
         const pv = Math.max(0, Math.round(Number(pVal) || 0));
         if (kwhMode) camt.innerHTML = kVal != null ? '+' + fmtKwh(Math.max(0, kVal)) + '<small>kWh</small>' : '-';
+        else if (kmMode) camt.innerHTML = kmRatioL != null ? '+' + Math.round(Math.max(0, (Number(pVal) || 0) * kmRatioL)) + '<small>km</small>' : '-';
         else camt.innerHTML = '+' + pv + '<small>%</small>';
       };
       const prevP = (typeof window.__wholeDispChgP === 'number' && isFinite(window.__wholeDispChgP)) ? Math.max(0, window.__wholeDispChgP) : 0;
@@ -3895,6 +3936,9 @@ function updateBattLive(frac, active, segIdxHint, playing) {
     if (kwhMode) {
       camt.innerHTML = info.chargeKwh != null
         ? '+' + fmtKwh(info.chargeKwh * r) + '<small>kWh</small>' : '-';
+    } else if (kmMode) {
+      camt.innerHTML = kmRatioL != null
+        ? '+' + Math.round(Math.max(0, (info.chargePct || 0) * kmRatioL * r)) + '<small>km</small>' : '-';
     } else {
       camt.innerHTML = '+' + Math.round((info.chargePct || 0) * r) + '<small>%</small>';
     }
@@ -3979,6 +4023,13 @@ function updateBattLive(frac, active, segIdxHint, playing) {
     if (info.usedKwh != null) {
       const curK = info.usedKwh * f;
       uamt.innerHTML = (curK > 0.05 ? '-' : curK < -0.05 ? '+' : '') + fmtKwh(Math.abs(curK)) + '<small>kWh</small>';
+    } else {
+      uamt.innerHTML = '-';
+    }
+  } else if (kmMode) {
+    if (kmRatioL != null) {
+      const curKm = Math.round(info.usedPct * f * kmRatioL);
+      uamt.innerHTML = (curKm > 0 ? '-' : '') + Math.abs(curKm) + '<small>km</small>';
     } else {
       uamt.innerHTML = '-';
     }
