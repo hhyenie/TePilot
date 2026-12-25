@@ -453,7 +453,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 401</div>
+        <div class="topMenuVer">Version 402</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3395,13 +3395,13 @@ function renderBatt(sel) {
         camt.innerHTML = chargeTxt !== '-' ? chargeTxt + (kwhMode ? '<small>kWh</small>' : '<small>%</small>') : chargeTxt;
       }
       camt.style.bottom = isWhole
-        ? 'calc(100% - 25px)'
+        ? 'calc(50% - 12px)'
         : 'max(2px, calc(2px + (100% - 4px) * ' + (Math.max(0, Math.min(100, chargeArrow.from)) / 100) + ' + 7px))';
     } else camt.hidden = true;
     uamt.hidden = false;
     uamt.innerHTML = usedTxt !== '-' ? usedTxt + (kwhMode ? '<small>kWh</small>' : '<small>%</small>') : usedTxt;
     uamt.style.bottom = isWhole
-      ? 'calc(100% - 25px)'
+      ? 'calc(50% - 12px)'
       : 'max(2px, calc(2px + (100% - 4px) * ' + (startC / 100) + ' - 34px))';
   }
   const _tripKey = trips.map(t => (t && (t.id || (t.date + '|' + t.a + '|' + t.b))) || '').join(',');
@@ -3567,7 +3567,9 @@ function updateBattLive(frac, active, segIdxHint, playing) {
     if (ba) ba.style.transition = '';
     uamt.style.transition = '';
     if (info.isWhole) {
-      uamt.style.bottom = 'calc(100% - 25px)';
+      uamt.style.bottom = 'calc(50% - 12px)';
+      const camtW0 = $('battChargeAmt');
+      if (camtW0) camtW0.style.bottom = 'calc(50% - 12px)';
       const segsEl0 = $('battSegs');
       if (segsEl0 && segsEl0.children.length === 10) {
         const endN0 = Math.max(0, Math.min(10, Math.ceil((Number(info.end) || 0) / 10)));
