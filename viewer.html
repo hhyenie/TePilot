@@ -289,9 +289,8 @@
   .battChargeMark{position:absolute;right:-12px;width:0;height:0;border-bottom:9px solid #ea580c;border-right:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   #sp2{height:34px;min-height:34px;box-sizing:border-box;padding:6px 15px;border-radius:999px;transition:transform .12s ease,filter .12s ease}
   #sp2:active{transform:scale(.94);filter:brightness(.94)}
-  #spdModeBtn{height:34px;min-height:34px;box-sizing:border-box;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;transition:background .15s ease,color .15s ease,transform .12s ease}
+  #spdModeBtn{height:34px;min-height:34px;box-sizing:border-box;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;transition:transform .12s ease}
   #spdModeBtn:active{transform:scale(.94)}
-  #spdModeBtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   /* 패널 상단 바텀시트 드래그 핸들 */
   .sheetHandle{display:flex;align-items:center;justify-content:center;height:22px;margin:-12px 0 4px;
     cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -535,7 +534,7 @@
   <div id="mapArea">
     <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">5</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">7</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -555,7 +554,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 475</div>
+        <div class="topMenuVer">Version 477</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -776,7 +775,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <button id="spdModeBtn" class="btn ghost" type="button" aria-pressed="false" title="거리/속도 기반 재생 전환">거리</button>
+                <button id="spdModeBtn" class="btn ghost" type="button" aria-pressed="true" title="거리/속도 기반 재생 전환">속도</button>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -820,7 +819,7 @@ const FIT_MIN = -1.5, FIT_MAX = 1.5;
 const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44;
 
 const state = {
-  trips: [], selectedIds: null, title: '', api: '', k: '',
+  trips: [], selectedIds: null, title: '', api: '', k: '', speedMode: true,
   map: null, layers: [], car: null, segs2: null, totalKm2: 0,
   p: 0, playing: false, dur: 10, lastTs: 0, raf2: 0, track: true, zooming: false,
   mode: '2d', frame: null, frameReady: false, frameTimer: 0, send3DTs: 0,
@@ -5282,7 +5281,6 @@ function bindUI() {
     const syncSpdBtn = () => {
       const b = $('spdModeBtn');
       b.textContent = state.speedMode ? '속도' : '거리';
-      b.classList.toggle('on', !!state.speedMode);
       b.setAttribute('aria-pressed', state.speedMode ? 'true' : 'false');
     };
     syncSpdBtn();
