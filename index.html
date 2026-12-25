@@ -108,6 +108,14 @@ background:#e2e8f0;transition:transform .2s ease}
 .cfg .copy-link{background:transparent;border:1px solid #2a3a55;color:#9fb2cf;border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}
 .cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
 .cfg-msg.err{color:var(--err)}
+/* 꾹 누르기 시동 게이지 링 */
+#holdRing{position:fixed;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;z-index:25;pointer-events:none;
+opacity:0;transform:scale(.78);transition:opacity .14s ease,transform .18s cubic-bezier(.22,.61,.36,1)}
+#holdRing.on{opacity:1;transform:scale(1)}
+#holdRing svg{width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 10px rgba(232,33,39,.75))}
+#holdRing .bg{fill:rgba(7,11,20,.38);stroke:rgba(255,255,255,.22);stroke-width:5}
+#holdRing .fg{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;stroke-dasharray:251.33;stroke-dashoffset:251.33}
+#holdRing .dot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--red);box-shadow:0 0 12px rgba(232,33,39,.95)}
 @media (prefers-reduced-motion:reduce){
   .scene{transition:none}
 }
@@ -116,7 +124,7 @@ background:#e2e8f0;transition:transform .2s ease}
 <body>
 <div id="sceneHost" aria-hidden="true"></div>
 <header class="top">
-  <div class="brand-row"><span class="ver">V.052</span></div>
+  <div class="brand-row"><span class="ver">V.053</span></div>
   <div id="offToast" class="off-toast" role="status" hidden></div>
   <button id="refreshBtn" class="refresh-btn" type="button" aria-label="새로고침">
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -150,16 +158,23 @@ background:#e2e8f0;transition:transform .2s ease}
     </div>
     <button id="save" class="save" type="button">저장</button>
   </div>
-<button id="go" class="go" type="button" aria-label="운전을 시작합니다"></button>
+<button id="go" class="go" type="button" aria-label="꾹 눌러 운전을 시작합니다"></button>
+<div id="holdRing" aria-hidden="true">
+  <svg viewBox="0 0 96 96">
+    <circle class="bg" cx="48" cy="48" r="40"/>
+    <circle class="fg" id="holdArc" cx="48" cy="48" r="40"/>
+  </svg>
+  <span class="dot"></span>
+</div>
 
 <div class="bottom">
   <div id="status" class="status" role="status" aria-live="polite"></div>
   <a id="navOpen" class="nav-open" href="#" hidden></a>
   <p id="hint" class="hint" hidden></p>
-  <p id="sub" class="sub">탭하면 텔레그램으로 메시지를 보내고 네이버지도를 열어요.</p>
+  <p id="sub" class="sub">꾹 누르면 텔레그램으로 메시지를 보내고 네이버지도를 열어요.</p>
   <div id="sceneDots" class="scene-dots" aria-hidden="true"></div>
   <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
 </div>
-<script type="module" src="start-core.js?v=052"></script>
+<script type="module" src="start-core.js?v=053"></script>
 </body>
 </html>

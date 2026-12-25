@@ -135,7 +135,7 @@ function updateSub() {
   /* 토글을 꺼도 화면 문구는 켰을 때와 똑같이 표시한다 */
   const info = NAV_APPS[navApp];
   const navName = (info && info.name) ? info.name : NAV_APPS.naver.name;
-  $('sub').textContent = '탭하면 텔레그램으로 메시지를 보내고 ' + navName + '를 열어요.';
+  $('sub').textContent = '꾹 누르면 텔레그램으로 메시지를 보내고 ' + navName + '를 열어요.';
 }
 
 function openCfg(open) {
@@ -428,53 +428,111 @@ async function resetToIdle() {
   goBtn.setAttribute('aria-label', '운전을 시작합니다');
 }
 
-/* ── 탭 / 스와이프 ──
-   탭 판정은 click이 아니라 pointerup에서 직접 한다. 스와이프 직후의 click 억제가
-   다음 탭까지 먹는 문제가 있어, 포인터로 발생한 click(detail>0)은 전부 무시하고
-   키보드 click(detail=0)만 탭으로 처리한다 */
+/* ── 꾹 누르기(0.8초) 출발 / 스와이프 장면 전환 ──
+   탭 실수를 막기 위해 대기(idle) 상태에서는 0.8초 꾹 눌러야 출발한다.
+   손가락 자리에 빨간 원형 게이지 링이 차오르며, 떼거나 14px 넘게 움직이면 즉시 취소된다.
+   완료(done) 상태의 짧은 탭 복귀와 좌우 스와이프 장면 전환은 그대로 유지한다 */
+const HOLD_MS = 800;
+const HOLD_DELAY_MS = 90;
+const HOLD_CIRC = 2 * Math.PI * 40;
+const holdRing = $('holdRing');
+const holdArc = $('holdArc');
+let holdDelayTimer = null;
+let holdRaf = 0;
+let holdStartAt = 0;
+let holdFired = false;
+
+function cancelHold() {
+  if (holdDelayTimer) { clearTimeout(holdDelayTimer); holdDelayTimer = null; }
+  if (holdRaf) { cancelAnimationFrame(holdRaf); holdRaf = 0; }
+  if (holdRing) holdRing.classList.remove('on');
+  if (holdArc) holdArc.style.strokeDashoffset = String(HOLD_CIRC);
+}
+
+function beginHold(x, y) {
+  cancelHold();
+  holdFired = false;
+  holdDelayTimer = setTimeout(() => {
+    holdDelayTimer = null;
+    if (!press || state !== 'idle' || !$('cfg').hidden) return;
+    holdRing.style.left = x + 'px';
+    holdRing.style.top = y + 'px';
+    holdArc.style.strokeDashoffset = String(HOLD_CIRC);
+    holdRing.classList.add('on');
+    try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+    holdStartAt = performance.now();
+    const tick = (now) => {
+      if (!press || state !== 'idle' || !$('cfg').hidden) { cancelHold(); return; }
+      const p = Math.min(1, (now - holdStartAt) / HOLD_MS);
+      holdArc.style.strokeDashoffset = String(HOLD_CIRC * (1 - p));
+      if (p >= 1) {
+        holdFired = true;
+        cancelHold();
+        try { navigator.vibrate && navigator.vibrate([18, 28, 36]); } catch (e) {}
+        press = null;
+        startDeparture();
+        return;
+      }
+      holdRaf = requestAnimationFrame(tick);
+    };
+    holdRaf = requestAnimationFrame(tick);
+  }, HOLD_DELAY_MS);
+}
+
 let press = null;
-let queuedTap = false; /* 전환(switching) 중 들어온 탭: 전환 완료 후 출발로 이어간다 */
-let cfgCloseMark = null; /* 툴팁 밖 탭으로 닫은 그 pointerdown 표시 (같은 탭이 출발로 이어지지 않게) */
+let queuedTap = false;
+let cfgCloseMark = null;
 function flushQueuedTap() {
   if (!queuedTap) return;
   queuedTap = false;
-  if (state === 'idle' && $('cfg').hidden) startDeparture();
 }
 function handleTap() {
   if (!$('cfg').hidden) return;
   if (state === 'idle') startDeparture();
   else if (state === 'done') resetToIdle();
-  else if (state === 'switching') queuedTap = true;
 }
 goBtn.addEventListener('pointerdown', (ev) => {
-  if (press) return; /* 멀티터치 두 번째 손가락 무시 */
+  if (press) return;
   const fromCfgClose = !!(cfgCloseMark && ev.clientX === cfgCloseMark.x && ev.clientY === cfgCloseMark.y
     && Date.now() - cfgCloseMark.t < 100);
   press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: Date.now(), ignoreTap: fromCfgClose };
+  holdFired = false;
+  if (!fromCfgClose && state === 'idle' && $('cfg').hidden) {
+    beginHold(ev.clientX, ev.clientY);
+  }
+});
+goBtn.addEventListener('pointermove', (ev) => {
+  if (!press || ev.pointerId !== press.id) return;
+  if (Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 14) cancelHold();
 });
 goBtn.addEventListener('pointerup', (ev) => {
   if (!press || ev.pointerId !== press.id) return;
+  cancelHold();
+  if (holdFired) { holdFired = false; press = null; return; }
   const dx = ev.clientX - press.x;
   const dy = ev.clientY - press.y;
   const dt = Date.now() - press.t;
   const ignoreTap = press.ignoreTap;
   press = null;
   if (ignoreTap || !$('cfg').hidden) return;
-  /* 짧고 이동이 작은 탭: 그 자리에서 출발/큐잉/복귀 */
-  if (Math.hypot(dx, dy) < 12 && dt < 700) { handleTap(); return; }
+  /* 완료 상태에서의 짧은 탭은 대기 화면으로 복귀 */
+  if (Math.hypot(dx, dy) < 12 && dt < 700) {
+    if (state === 'done') resetToIdle();
+    return;
+  }
   /* 정지 상태, 또는 door 마지막 정지화면(done)에서는 스와이프로 장면 전환 */
   if (state !== 'idle' && !(state === 'done' && SCENES[sceneIndex].id === 'door')) return;
   if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-    switchScene(dx < 0 ? 1 : -1); /* 왼쪽으로 밀면 다음 장면 */
+    switchScene(dx < 0 ? 1 : -1);
   }
 });
 goBtn.addEventListener('pointercancel', (ev) => {
-  if (press && ev.pointerId === press.id) press = null;
+  if (press && ev.pointerId === press.id) { cancelHold(); press = null; }
 });
 
 goBtn.addEventListener('click', (ev) => {
-  if (ev.detail > 0) return; /* 포인터 탭/스와이프는 pointerup에서 이미 처리됨 */
-  handleTap(); /* 키보드 Enter/Space */
+  if (ev.detail > 0) return;
+  handleTap();
 });
 
 /* ── 설정 UI ── */
