@@ -368,8 +368,8 @@
   .ldBtns[hidden]{display:none}
   #loadOverlay.paused .ldCar,#loadOverlay.paused .ldWheel,#loadOverlay.paused .ldRoadDash,#loadOverlay.paused .ldDot{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){.ldDot,.ldCar,.ldWheel,.ldRoadDash{animation-duration:3s}}
-  .topLeft{position:absolute;top:10px;left:10px;z-index:960}
-  .topRight{position:absolute;top:10px;right:10px;z-index:960;display:flex;gap:6px}
+  .topLeft{position:absolute;top:10px;left:8px;z-index:960}
+  .topRight{position:absolute;top:10px;right:8px;z-index:960;display:flex;gap:6px}
   .topBtn{border:0;
     background:#fff;color:#111;border-radius:50%;
     width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;
@@ -407,7 +407,7 @@
   .stepVal{min-width:42px;text-align:center;font-size:15px;font-weight:800;color:#0f172a;
     font-variant-numeric:tabular-nums;background:none;border:0;cursor:pointer;padding:6px 0}
   #exTop:disabled{opacity:.5;cursor:default}
-  .navFloat{position:absolute;right:2px;bottom:calc(100% + 10px);z-index:910;
+  .navFloat{position:absolute;right:0;bottom:calc(100% + 10px);z-index:910;
     width:40px;height:40px;padding:0;border-radius:50%;
     display:inline-flex;align-items:center;justify-content:center;
     background:#fff;border:0;
@@ -418,13 +418,13 @@
   .navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .navFloat.on{color:#2f6df6}
   .navFloat.on svg{fill:none;stroke:#2f6df6}
-  #panel.docked .navFloat{right:10px}
-  #weatherPill{position:absolute;left:2px;bottom:calc(100% + 10px);z-index:910;
+  #panel.docked .navFloat{right:8px}
+  #weatherPill{position:absolute;left:0;bottom:calc(100% + 10px);z-index:910;
     width:44px;padding:6px 0 9px;border-radius:22px;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;gap:2px;
     background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08);
     pointer-events:none;transition:opacity .18s ease,transform .18s ease}
-  #panel.docked #weatherPill{left:10px}
+  #panel.docked #weatherPill{left:8px}
   #weatherPill[hidden]{display:none!important}
   #weatherPill.avoidTop{opacity:0!important;transform:scale(.82)!important}
   #weatherPill .wpIc{width:26px;height:22px;display:flex;align-items:center;justify-content:center;transition:opacity .2s ease}
@@ -485,7 +485,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 426</div>
+        <div class="topMenuVer">Version 427</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -699,7 +699,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.426</span>
+                <span class="ytVer" id="ytVer2">v.427</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
