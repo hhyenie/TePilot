@@ -44,9 +44,13 @@
   @keyframes tlspin{to{transform:rotate(360deg)}}
   .leaflet-container{background:#e8ebe4;font-family:inherit}
   .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7)}
-  .leaflet-tooltip.car-dist{background:rgba(15,23,42,.88);color:#fff;border:0;border-radius:999px;
-    padding:2px 8px;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);
+  .leaflet-tooltip.car-dist{background:rgba(15,23,42,.88);color:#fff;border:0;border-radius:12px;
+    padding:3px 9px 3px;font-size:11px;font-weight:700;line-height:1.15;box-shadow:0 1px 4px rgba(0,0,0,.35);
+    display:inline-flex;flex-direction:column;align-items:center;gap:2px;
     pointer-events:auto;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  .carBadgeDots{display:inline-flex;align-items:center;gap:3px;height:3px}
+  .carBadgeDots i{display:block;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.35)}
+  .carBadgeDots i.on{background:#fff}
   .leaflet-tooltip.car-dist::after{content:'';position:absolute;inset:-8px -10px}
   .leaflet-tooltip.car-dist::before{display:none}
   .poi-ic{background:none!important;border:0!important}
@@ -78,8 +82,8 @@
     --sheet-ease:cubic-bezier(.32,.72,0,1);--sheet-dur:.32s;
     transition:opacity .35s ease,transform .35s ease,visibility 0s linear 0s}
   #panel.dragging,#panel.noAnim{transition:none!important}
-  #panel.dragging #sheetUpper,#panel.dragging #sheetFooter,#panel.dragging #panelBody,
-  #panel.noAnim #sheetUpper,#panel.noAnim #sheetFooter,#panel.noAnim #panelBody{transition:none!important}
+  #panel.dragging #sheetUpper,#panel.dragging #sheetFooter,#panel.dragging #panelBody,#panel.dragging #leftFloatCol,
+  #panel.noAnim #sheetUpper,#panel.noAnim #sheetFooter,#panel.noAnim #panelBody,#panel.noAnim #leftFloatCol{transition:none!important}
   /* 클리핑 창: 화면 상단 여유(그림자)부터 푸터 윗변까지. 안쪽 #sheetUpper가 translateY로 오르내린다 */
   #panelBody{position:absolute;left:0;right:0;top:54px;bottom:200px;overflow:hidden;pointer-events:none}
   /* 카드 윗부분(핸들·요약·칩·상세): 높이는 fullH 기준 고정, transform:translateY만 바꿔 60fps로 이동 */
@@ -158,7 +162,6 @@
   .ytTime{font-size:12px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ytTimesRow{display:flex;justify-content:space-between;margin:-4px 9px 0;font-size:12px;font-weight:600;
     color:#94a3b8;font-variant-numeric:tabular-nums;line-height:16px}
-  .ytVer{font-size:10px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;margin-left:9px;letter-spacing:.1px}
   .ytChapNow{display:none;font-size:11px;line-height:16px;height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0 0 2px}
   .tpmsBox{position:relative;margin:6px auto 2px;padding:6px 4px 4px;border-radius:12px;display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:start;overflow:hidden}
   .tpmsBox::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:linear-gradient(135deg,#f4f8ff 0%,#e6f0ff 28%,#ece9fe 56%,#e0f5ff 82%,#f4f8ff 100%);background-size:300% 300%;box-shadow:inset 0 0 0 1px #dbeafe;opacity:0;transition:opacity .55s ease;animation:tpmsLiveFlow 3.8s ease-in-out infinite;animation-play-state:paused}
@@ -372,7 +375,11 @@
     width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;
     box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer}
   .topBtn:active{transform:scale(.94)}
-  #refreshTop svg{width:18px;height:18px;display:block}
+  #refreshTop{position:relative}
+  #refreshTop svg{width:20px;height:20px;display:block}
+  #refreshVer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:9px;font-weight:800;line-height:1;padding-top:1px;color:#111;
+    pointer-events:none;font-variant-numeric:tabular-nums}
   #menuTop svg{width:18px;height:18px;display:block}
   #menuTop svg[hidden]{display:none!important}
   #menuTop .menuDots,#menuTop .menuX{transform-origin:12px 12px;transition:opacity .22s ease,transform .3s cubic-bezier(.34,1.4,.64,1)}
@@ -416,11 +423,12 @@
   .navFloat.on{color:#2f6df6}
   .navFloat.on svg{fill:none;stroke:#2f6df6}
   #panel.docked .navFloat{right:8px}
-  #leftFloatCol{position:absolute;left:0;bottom:calc(100% + 10px);z-index:910;
+  #leftFloatCol{position:absolute;left:0;bottom:calc(100% + 10px);z-index:-1;
     display:flex;flex-direction:column;align-items:center;gap:6px;
-    pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+    pointer-events:none;will-change:transform;
+    transition:opacity .18s ease,transform var(--sheet-dur) var(--sheet-ease)}
   #panel.docked #leftFloatCol{left:8px}
-  #leftFloatCol.avoidTop{opacity:0!important;transform:scale(.82)!important}
+  #leftFloatCol.avoidTop{opacity:0!important}
   .spdSign{width:44px;height:44px;border-radius:50%;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:#fff;box-shadow:0 3px 10px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08);
@@ -479,7 +487,7 @@
       <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
     </div>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">2</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -496,7 +504,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 446</div>
+        <div class="topMenuVer">Version 452</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -714,7 +722,6 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.446</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -2477,12 +2484,28 @@ function syncYtTimesRow() {
   if ($('ytTot2') && parts[1]) $('ytTot2').textContent = parts[1];
 }
 if ($('ytTime2')) new MutationObserver(syncYtTimesRow).observe($('ytTime2'), { childList: true, characterData: true, subtree: true });
-function parkTxtOf(tr) {
+function tripTsOf(dt, hm) {
+  if (!dt || !hm) return NaN;
+  const dm = String(dt).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const tm = String(hm).trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!dm || !tm) return NaN;
+  return new Date(+dm[1], +dm[2] - 1, +dm[3], +tm[1], +tm[2], 0, 0).getTime();
+}
+function parkTxtOf(tr, prev) {
+  let m = NaN;
   const r = tr && tr.raw;
-  if (!r) return '';
-  const v = r['주차(분)'];
-  if (v == null || String(v).trim() === '') return '';
-  const m = Math.round(Number(String(v).replace(/[^0-9.\-]/g, '')));
+  const v = r ? r['주차(분)'] : null;
+  if (v != null && String(v).trim() !== '') {
+    m = Math.round(Number(String(v).replace(/[^0-9.\-]/g, '')));
+  } else if (prev && tr) {
+    const pStart = tripTsOf(prev.dt, prev.st);
+    let pEnd = tripTsOf(prev.dt, prev.et);
+    if (isFinite(pStart) && isFinite(pEnd) && pEnd < pStart) pEnd += 86400000;
+    const cStart = tripTsOf(tr.dt, tr.st);
+    if (isFinite(pEnd) && isFinite(cStart) && cStart > pEnd) {
+      m = Math.round((cStart - pEnd) / 60000);
+    }
+  }
   if (!isFinite(m) || m <= 0) return '';
   const d = Math.floor(m / 1440);
   const h = Math.floor((m % 1440) / 60);
@@ -2506,7 +2529,8 @@ function renderYtChapters2() {
     btn.className = 'ytCh';
     btn.dataset.idx = String(i);
     const label = (stopName2(t, 'from') || '출발') + ' → ' + (stopName2(t, 'to') || '도착');
-    const sub = [parkTxtOf(t), (t.st && t.et) ? (t.st + ' – ' + t.et) : '', (t.d != null && isFinite(t.d)) ? (t.d + '분') : ''].filter(Boolean).join(' · ');
+    const prevTrip = i > 0 ? segs[i - 1].trip : null;
+    const sub = [parkTxtOf(t, prevTrip), (t.st && t.et) ? (t.st + ' – ' + t.et) : '', (t.d != null && isFinite(t.d)) ? (t.d + '분') : ''].filter(Boolean).join(' · ');
     const fsdPct = (t.fsdKm != null && isFinite(t.fsdKm) && t.displayKm > 0)
       ? Math.max(0, Math.min(100, Math.round(t.fsdKm / t.displayKm * 100))) : null;
     btn.innerHTML = `<span class="chIdx"></span><span class="chName">${escHtml2(label)}${sub ? `<small>${escHtml2(sub)}</small>` : ''}</span><span class="chMeta">${escHtml2(fmtKm(t.displayKm) + 'km')}${fsdPct != null ? `<small>FSD ${fsdPct}%</small>` : ''}</span>`;
@@ -3416,7 +3440,11 @@ function formatCarBadge2D(pos) {
   const st = pos || posAt2(state.p);
   if (!st || !st.seg) return '';
   const vals = { clock: currentClock2D(st), km: st.km.toFixed(1) + 'km', batt: currentBattPct2D(st) };
-  return vals[badgeMode] || vals.km || vals.clock || vals.batt || '';
+  const txt = vals[badgeMode] || vals.km || vals.clock || vals.batt || '';
+  if (!txt) return '';
+  const curIdx = BADGE_MODES.indexOf(badgeMode);
+  const dots = BADGE_MODES.map((_, i) => `<i${i === curIdx ? ' class="on"' : ''}></i>`).join('');
+  return `<span class="carBadgeTxt">${escHtml2(txt)}</span><span class="carBadgeDots">${dots}</span>`;
 }
 function cycleBadgeMode() {
   const idx = BADGE_MODES.indexOf(badgeMode);
@@ -5146,7 +5174,14 @@ function bindUI() {
     d2.style.maxHeight = '0px';
     const chapEl = $('ytChapters2');
     const prevChapHidden = chapEl ? chapEl.hidden : true;
-    const midNatural = Math.max(0, d2.scrollHeight);       // 챕터까지 포함한 자연 높이
+    const midNatural = Math.max(0, d2.scrollHeight);       // 챕터 전체 자연 높이
+    let twoCut = 0;
+    if (chapEl && !prevChapHidden) {
+      const chs = chapEl.querySelectorAll('.ytCh');
+      if (chs.length > 2) {
+        twoCut = Math.max(0, chapEl.getBoundingClientRect().bottom - chs[1].getBoundingClientRect().bottom);
+      }
+    }
     if (chapEl) chapEl.hidden = true;
     const statNatural = Math.max(0, d2.scrollHeight);      // FSD·배터리·공기압까지
     if (chapEl) chapEl.hidden = prevChapHidden;
@@ -5156,7 +5191,8 @@ function bindUI() {
     d2.style.overflowY = prevOv;
     if (!hadOpen) d2.classList.remove('open');
     const statH = Math.min(fullH, Math.max(60, statNatural));
-    let midH = Math.min(fullH, Math.max(statH, Math.min(Math.round(fullH * 0.72), Math.max(60, midNatural))));
+    const midTwoNatural = Math.max(statNatural, midNatural - twoCut);
+    let midH = Math.min(fullH, Math.max(statH, Math.min(Math.round(fullH * 0.72), Math.max(60, midTwoNatural))));
     // 복수 경로에서는 중간 단계 높이를 전체 칩 기준으로 고정 (칩 전환 시 높이 변동 방지)
     if (state.trips && state.trips.length > 1) {
       const key = state.trips.length + '|' + (state.title || '') + '|' + vh;
@@ -5191,10 +5227,12 @@ function bindUI() {
     if (tr2El) tr2El.classList.toggle('avoidTop', docked || ratio > 0.72);
     const lcEl = $('leftFloatCol');
     if (lcEl) {
+      const lcShift = Math.max(0, T - m.midH);
+      lcEl.style.transform = lcShift > 0 ? 'translateY(' + lcShift.toFixed(2) + 'px)' : '';
       const sheetTopY = m.sheetTop + dy - SHEET_SHADOW_PAD;
-      const lcTopY = sheetTopY - 10 - (m.lcH || 160);
+      const lcTopY = sheetTopY + lcShift - 10 - (m.lcH || 160);
       const overlapsTop = lcTopY < (m.topLeftBottom || 64) + 10;
-      lcEl.classList.toggle('avoidTop', docked || ratio > 0.72 || overlapsTop);
+      lcEl.classList.toggle('avoidTop', docked || overlapsTop);
     }
   };
   const setSheetStage = (stage, opts) => {
@@ -5287,7 +5325,15 @@ function bindUI() {
       upperEl.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
       const ratio = dragM.fullH > 0 ? Math.max(0, Math.min(1, clampedT / dragM.fullH)) : 0;
       if (tr2El) tr2El.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
-      const lcEl = $('leftFloatCol'); if (lcEl) lcEl.classList.toggle('avoidTop', dragDocked || ratio > 0.72);
+      const lcEl = $('leftFloatCol');
+      if (lcEl) {
+        const lcShift = Math.max(0, clampedT - dragM.midH);
+        lcEl.style.transform = lcShift > 0 ? 'translateY(' + lcShift.toFixed(2) + 'px)' : '';
+        const sheetTopY = dragM.sheetTop + dy - SHEET_SHADOW_PAD;
+        const lcTopY = sheetTopY + lcShift - 10 - (dragM.lcH || 160);
+        const overlapsTop = lcTopY < (dragM.topLeftBottom || 64) + 10;
+        lcEl.classList.toggle('avoidTop', dragDocked || overlapsTop);
+      }
     };
     const beginDrag = (y, fromBg) => {
       tracking = true;
@@ -5350,14 +5396,13 @@ function bindUI() {
         const stopsArr = [0, m.statH, m.midH, m.fullH];
         let next = 0;
         for (let i = 1; i < 4; i++) if (Math.abs(projT - stopsArr[i]) < Math.abs(projT - stopsArr[next])) next = i;
-        // 살짝만 움직였어도 원래 단계로 도로 붙지 않게 한 단계 이동 (단, 1→2 구간 리스트 오픈은 더 확실하게 밀어야 열림)
-        const needUp = sheetStage === 1 ? -140 : -24;
-        const needVelUp = sheetStage === 1 ? -1.85 : -0.85;
+        // 살짝만 움직였어도 원래 단계로 도로 붙지 않게 한 단계 이동
+        const needUp = -24;
+        const needVelUp = -0.85;
         if (dy > 24 && next >= sheetStage && sheetStage > 0) next = sheetStage - 1;
         if (dy < needUp && next <= sheetStage && sheetStage < 3) next = sheetStage + 1;
         if (velY < needVelUp && next <= sheetStage) next = Math.min(3, sheetStage + 1);
         if (velY > 0.85 && next >= sheetStage) next = Math.max(0, sheetStage - 1);
-        if (sheetStage === 1 && next >= 2 && dy >= needUp && velY >= needVelUp) next = 1;
         setSheetStage(next);
       }
     };
@@ -5511,6 +5556,10 @@ function bindUI() {
     u.searchParams.set('v', String(Date.now()));
     location.replace(u.toString());
   });
+  if ($('refreshVer')) {
+    const vm = String((document.querySelector('.topMenuVer') || {}).textContent || '').match(/(\d)\s*$/);
+    if (vm) $('refreshVer').textContent = vm[1];
+  }
   $('exTop').addEventListener('click', () => {
     setTopMenu(false);
     if (state.mode === '2d' && state.exporting2d) { ex2.cancel = true; return; }
