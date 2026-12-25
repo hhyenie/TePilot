@@ -442,7 +442,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 384</div>
+        <div class="topMenuVer">Version 385</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1892,11 +1892,12 @@ function build2DLayers() {
       }),
       interactive: false, keyboard: false, zIndexOffset: 400
     }).addTo(map);
+    const isLast = idx === sel.length - 1;
     const start = chargeBefore ? null
-      : L.circleMarker(t.points[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1, interactive: false }).addTo(map);
+      : L.circleMarker(t.points[0], { radius: 5.5, color: '#fff', weight: 2, fillColor: '#334155', fillOpacity: 1, interactive: false }).addTo(map);
     const end = (chargeAfter || boltAtEnd)
       ? boltMarker(t.points[t.points.length - 1])
-      : L.circleMarker(t.points[t.points.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1, interactive: false }).addTo(map);
+      : L.circleMarker(t.points[t.points.length - 1], { radius: isLast ? 7 : 5.5, color: '#fff', weight: isLast ? 2.5 : 2, fillColor: isLast ? '#0f172a' : '#334155', fillOpacity: 1, interactive: false }).addTo(map);
     state.layers.push({ trip: t, full, driven, start, end });
   });
   addStopLabels2D(map, sel);
@@ -2653,15 +2654,16 @@ function ex2DrawRoute(snap, frame) {
     const chargeBefore = idx > 0 && chargeDelta(snap.trips[idx - 1], t) > 0;
     const chargeAfter = idx < snap.trips.length - 1 && chargeDelta(t, snap.trips[idx + 1]) > 0;
     const boltAtEnd = snap.trips.length === 1 && state.trips.indexOf(t) < state.trips.length - 1 && chargeDelta(t, state.trips[state.trips.indexOf(t) + 1]) > 0;
+    const isLast = idx === snap.trips.length - 1;
     const marks = [];
-    if (!chargeBefore) marks.push([t.points[0], '#16a34a']);
-    if (!chargeAfter && !boltAtEnd) marks.push([t.points[t.points.length - 1], '#dc2626']);
-    marks.forEach(([ll, color]) => {
+    if (!chargeBefore) marks.push([t.points[0], '#334155', 5.5, 2]);
+    if (!chargeAfter && !boltAtEnd) marks.push([t.points[t.points.length - 1], isLast ? '#0f172a' : '#334155', isLast ? 7 : 5.5, isLast ? 2.5 : 2]);
+    marks.forEach(([ll, color, rad, lw]) => {
       const q = ex2.map.latLngToContainerPoint(ll);
       ctx.save();
-      ctx.beginPath(); ctx.arc(q.x, q.y, 6 * s, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(q.x, q.y, rad * s, 0, Math.PI * 2);
       ctx.fillStyle = color; ctx.fill();
-      ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.lineWidth = lw * s; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.restore();
     });
     if (chargeAfter || boltAtEnd) {
