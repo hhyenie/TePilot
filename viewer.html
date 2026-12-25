@@ -136,11 +136,11 @@
   .ytTrack{position:relative;width:100%;height:5px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
   .ytProgRow.scrubbing .ytTrack{height:7px}
   .ytFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#ef4444;width:var(--yt-pct,0%)}
-  .ytThumb{position:absolute;top:50%;left:var(--yt-pct,0%);width:15px;height:15px;border-radius:50%;
-    background:#ef4444;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);
+  .ytThumb{position:absolute;top:50%;left:var(--yt-pct,0%);width:18px;height:18px;display:flex;align-items:center;justify-content:center;
+    background:transparent;border:0;border-radius:0;filter:drop-shadow(0 1px 3px rgba(0,0,0,.32));
     transform:translate(-50%,-50%) scale(1);transition:transform .14s ease;pointer-events:none;z-index:3}
-  .ytProgRow.scrubbing .ytThumb{transform:translate(-50%,-50%) scale(1.22)}
-  body[data-mode="2d"] .ytFill,body[data-mode="2d"] .ytThumb{background:#3e6ae1}
+  .ytProgRow.scrubbing .ytThumb{transform:translate(-50%,-50%) scale(1.25)}
+  body[data-mode="2d"] .ytFill{background:#3e6ae1}
   .ytProgRow input[type=range]{position:absolute;inset:0;width:100%;height:26px;margin:0;opacity:0;cursor:pointer;z-index:2}
   .ytTip{position:absolute;bottom:28px;left:clamp(78px,var(--yt-pct,0%),calc(100% - 78px));transform:translateX(-50%);max-width:calc(100vw - 40px);overflow:hidden;text-overflow:ellipsis;
     background:rgba(15,23,42,.92);color:#fff;font-size:11px;font-weight:700;padding:4px 8px;
@@ -439,7 +439,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 380</div>
+        <div class="topMenuVer">Version 381</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -644,7 +644,7 @@
               <div class="ytTrack">
                 <div class="ytFill" id="ytFill2"></div>
                 <span id="rgTicks"></span>
-                <div class="ytThumb" id="ytThumb2"></div>
+                <div class="ytThumb" id="ytThumb2"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 3l17 9-17 9 3.6-9z" fill="#ef4444" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
               </div>
               <input id="rg2" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
             </div>
