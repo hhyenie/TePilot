@@ -185,9 +185,10 @@
   .battSide.kwhMode .battChargeAmt{right:-54px}
   .battSide.kwhMode .battUsedAmt{left:-54px}
   .battAmt small{display:block;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-top:1px}
-  .battAmt::before{display:block;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-bottom:2px}
-  .battUsedAmt::before{content:'소모'}
-  .battChargeAmt::before{content:'충전'}
+  .battAmt::before{display:none;font-size:9px;font-weight:700;color:#94a3b8;line-height:1.1;margin-bottom:2px}
+  .battSide.whole .battAmt::before{display:block}
+  .battSide.whole .battUsedAmt::before{content:'소모'}
+  .battSide.whole .battChargeAmt::before{content:'충전'}
   .battBar::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:14px;height:4px;background:#475569;border-radius:2px 2px 0 0}
   .battSegs{position:absolute;inset:2px;display:flex;flex-direction:column-reverse;gap:1.5px}
   .battSeg{flex:1;border-radius:2px;background:#e8edf3;transition:background .3s ease}
@@ -457,7 +458,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 405</div>
+        <div class="topMenuVer">Version 406</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3340,6 +3341,7 @@ function renderBatt(sel) {
     }
   }
   const isWhole = sel.length > 1;
+  side.classList.toggle('whole', isWhole);
   const nCells = (v) => Math.max(0, Math.min(10, Math.ceil((Number(v) || 0) / 10)));
   const loN = nCells(lo), hiN = nCells(hi), endN = nCells(end), chgN = chargeArrow ? nCells(chargeArrow.to) : 0;
   for (let i = 0; i < 10; i++) {
