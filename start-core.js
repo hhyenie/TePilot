@@ -434,19 +434,39 @@ async function resetToIdle() {
    완료(done) 상태의 짧은 탭 복귀와 좌우 스와이프 장면 전환은 그대로 유지한다 */
 const HOLD_MS = 800;
 const HOLD_DELAY_MS = 90;
-const HOLD_CIRC = 2 * Math.PI * 40;
+const HOLD_CIRC = 2 * Math.PI * 66;
 const holdRing = $('holdRing');
 const holdArc = $('holdArc');
+const holdVig = $('holdVignette');
+const holdFlash = $('holdFlash');
+const sceneHostEl = $('sceneHost');
 let holdDelayTimer = null;
 let holdRaf = 0;
 let holdStartAt = 0;
 let holdFired = false;
+
+function resetHoldFx() {
+  document.body.classList.remove('holding');
+  if (holdVig) holdVig.style.opacity = '';
+  if (sceneHostEl) sceneHostEl.style.transform = '';
+  if (holdArc) holdArc.style.stroke = '#f59e0b';
+}
+
+function triggerHoldFlash(x, y) {
+  if (!holdFlash) return;
+  holdFlash.style.setProperty('--fx', Math.round(x) + 'px');
+  holdFlash.style.setProperty('--fy', Math.round(y) + 'px');
+  holdFlash.classList.remove('boom');
+  void holdFlash.offsetWidth;
+  holdFlash.classList.add('boom');
+}
 
 function cancelHold() {
   if (holdDelayTimer) { clearTimeout(holdDelayTimer); holdDelayTimer = null; }
   if (holdRaf) { cancelAnimationFrame(holdRaf); holdRaf = 0; }
   if (holdRing) holdRing.classList.remove('on');
   if (holdArc) holdArc.style.strokeDashoffset = String(HOLD_CIRC);
+  resetHoldFx();
 }
 
 function beginHold(x, y) {
@@ -458,6 +478,8 @@ function beginHold(x, y) {
     holdRing.style.left = x + 'px';
     holdRing.style.top = y + 'px';
     holdArc.style.strokeDashoffset = String(HOLD_CIRC);
+    holdArc.style.stroke = '#f59e0b';
+    document.body.classList.add('holding');
     holdRing.classList.add('on');
     try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
     holdStartAt = performance.now();
@@ -465,10 +487,18 @@ function beginHold(x, y) {
       if (!press || state !== 'idle' || !$('cfg').hidden) { cancelHold(); return; }
       const p = Math.min(1, (now - holdStartAt) / HOLD_MS);
       holdArc.style.strokeDashoffset = String(HOLD_CIRC * (1 - p));
+      /* 주황(#f59e0b: 245,158,11) → 빨강(#e82127: 232,33,39) */
+      const r = Math.round(245 + (232 - 245) * p);
+      const g = Math.round(158 + (33 - 158) * p);
+      const b = Math.round(11 + (39 - 11) * p);
+      holdArc.style.stroke = 'rgb(' + r + ',' + g + ',' + b + ')';
+      if (holdVig) holdVig.style.opacity = String(p * 0.95);
+      if (sceneHostEl) sceneHostEl.style.transform = 'scale(' + (1 + p * 0.045).toFixed(4) + ')';
       if (p >= 1) {
         holdFired = true;
         cancelHold();
-        try { navigator.vibrate && navigator.vibrate([18, 28, 36]); } catch (e) {}
+        triggerHoldFlash(x, y);
+        try { navigator.vibrate && navigator.vibrate([22, 30, 44]); } catch (e) {}
         press = null;
         startDeparture();
         return;
@@ -551,7 +581,7 @@ document.addEventListener('pointerdown', (ev) => {
 }, true);
 $('save').addEventListener('click', saveConfig);
 $('copyLink').addEventListener('click', copyConfigLink);
-$('refreshBtn').addEventListener('click', () => {
+function reloadLatest() {
   /* 캐시를 피해 최신 버전을 다시 받는다. scene 지정은 유지 */
   const u = new URL(location.href);
   u.searchParams.delete('api');
@@ -559,7 +589,44 @@ $('refreshBtn').addEventListener('click', () => {
   u.searchParams.delete('nav');
   u.searchParams.set('v', String(Date.now()));
   location.replace(u.toString());
-});
+}
+
+function checkForUpdate() {
+  const verEl = document.querySelector('.ver');
+  const localM = verEl && verEl.textContent.match(/V\.(\d+)/i);
+  if (!localM) return;
+  const localVer = parseInt(localM[1], 10);
+  if (!Number.isFinite(localVer)) return;
+  const checkUrl = 'index.html?_=' + Date.now();
+  fetch(checkUrl, { cache: 'no-store' })
+    .then((res) => (res.ok ? res.text() : ''))
+    .then((html) => {
+      if (!html) return;
+      const m = html.match(/<span[^>]*class="ver"[^>]*>\s*V\.(\d+)\s*<\/span>/i);
+      if (!m) return;
+      const remoteVer = parseInt(m[1], 10);
+      if (!Number.isFinite(remoteVer) || remoteVer <= localVer) return;
+      const targetStr = String(remoteVer);
+      try {
+        if (sessionStorage.getItem('tepilot_upd_tried') === targetStr) return;
+        sessionStorage.setItem('tepilot_upd_tried', targetStr);
+      } catch (e) {}
+      if (state !== 'idle' && state !== 'switching') return;
+      const toast = $('updToast');
+      const padded = 'V.' + String(remoteVer).padStart(3, '0');
+      if (toast) {
+        toast.textContent = '새 버전(' + padded + ') 업데이트 중…';
+        toast.hidden = false;
+      }
+      setTimeout(() => {
+        if (state === 'idle' || state === 'switching') reloadLatest();
+        else if (toast) toast.hidden = true;
+      }, 900);
+    })
+    .catch(() => {});
+}
+
+$('refreshBtn').addEventListener('click', reloadLatest);
 ['apiIn', 'kIn'].forEach((id) => {
   $(id).addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') { ev.preventDefault(); saveConfig(); }
@@ -579,6 +646,7 @@ $('navOnIn').addEventListener('change', () => {
 /* ── 시작: ?scene= 지정이 없으면 랜덤 ── */
 (async function init() {
   updateConfigState();
+  checkForUpdate();
   const wanted = (q.get('scene') || '').trim().toLowerCase();
   let index = SCENES.findIndex((s) => s.id === wanted);
   if (index < 0) index = Math.floor(Math.random() * SCENES.length);

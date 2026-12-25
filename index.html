@@ -27,7 +27,8 @@ font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR
 #sceneHost img{pointer-events:none}
 
 /* 장면(scene) 컨테이너: 애니메이션 모듈이 이 안에 마운트된다 */
-#sceneHost{position:absolute;inset:0;overflow:hidden;background:#070b14}
+#sceneHost{position:absolute;inset:0;overflow:hidden;background:#070b14;transform-origin:center center;transition:transform .28s cubic-bezier(.22,.61,.36,1)}
+body.holding #sceneHost{transition:none}
 .scene{position:absolute;inset:0;overflow:hidden;background:#070b14;
 transition:transform .38s cubic-bezier(.22,.61,.36,1),opacity .38s ease;will-change:transform,opacity}
 body.cfg-open .scene-touch{opacity:0 !important}
@@ -47,6 +48,7 @@ body.driving .refresh-btn,body.driving .cfg-btn{opacity:0;pointer-events:none}
 body.driving .sub{opacity:0}
 .refresh-btn svg{width:19px;height:19px;display:block}
 .off-toast{margin-top:8px;color:#f87171;font-size:12px;font-weight:700;letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap}
+.upd-toast{margin-top:8px;padding:6px 12px;border-radius:999px;background:rgba(29,78,216,.9);border:1px solid rgba(147,197,253,.45);color:#fff;font-size:12px;font-weight:700;letter-spacing:.01em;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap}
 .ver{font-weight:700;letter-spacing:.08em;font-size:11px;color:#8b9bb4;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
 
 /* 화면 전체를 덮는 탭/스와이프 버튼 */
@@ -110,14 +112,26 @@ background:#e2e8f0;transition:transform .2s ease}
 .cfg .copy-link{background:transparent;border:1px solid #2a3a55;color:#9fb2cf;border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}
 .cfg-msg{min-height:16px;font-size:12px;color:var(--ok)}
 .cfg-msg.err{color:var(--err)}
-/* 꾹 누르기 시동 게이지 링 */
-#holdRing{position:fixed;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;z-index:25;pointer-events:none;
-opacity:0;transform:scale(.78);transition:opacity .14s ease,transform .18s cubic-bezier(.22,.61,.36,1)}
+/* 꾹 누르기 시동 게이지 링 + 비네트 + 펄스 + 완료 플래시 */
+#holdVignette{position:fixed;inset:0;z-index:23;pointer-events:none;opacity:0;
+background:radial-gradient(circle at 50% 50%,rgba(232,33,39,0) 32%,rgba(232,33,39,.28) 72%,rgba(232,33,39,.62) 100%);
+box-shadow:inset 0 0 90px rgba(232,33,39,.55);transition:opacity .26s ease}
+body.holding #holdVignette{transition:none}
+#holdFlash{position:fixed;inset:0;z-index:26;pointer-events:none;opacity:0;
+background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(255,255,255,.9) 0%,rgba(232,33,39,.72) 26%,rgba(232,33,39,0) 70%)}
+#holdFlash.boom{animation:holdBoom .52s cubic-bezier(.16,.84,.44,1) forwards}
+@keyframes holdBoom{0%{opacity:1;transform:scale(.2)}55%{opacity:.85;transform:scale(1.6)}100%{opacity:0;transform:scale(2.4)}}
+#holdRing{position:fixed;left:0;top:0;width:156px;height:156px;margin:-78px 0 0 -78px;z-index:25;pointer-events:none;
+opacity:0;transform:scale(.82);transition:opacity .14s ease,transform .18s cubic-bezier(.22,.61,.36,1)}
 #holdRing.on{opacity:1;transform:scale(1)}
-#holdRing svg{width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 10px rgba(232,33,39,.75))}
-#holdRing .bg{fill:rgba(7,11,20,.38);stroke:rgba(255,255,255,.22);stroke-width:5}
-#holdRing .fg{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;stroke-dasharray:251.33;stroke-dashoffset:251.33}
-#holdRing .dot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--red);box-shadow:0 0 12px rgba(232,33,39,.95)}
+#holdRing svg{position:relative;z-index:2;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 16px rgba(232,33,39,.9))}
+#holdRing .bg{fill:rgba(7,11,20,.45);stroke:rgba(255,255,255,.28);stroke-width:7}
+#holdRing .fg{fill:none;stroke:#f59e0b;stroke-width:7;stroke-linecap:round;stroke-dasharray:414.69;stroke-dashoffset:414.69}
+#holdRing .dot{position:absolute;z-index:3;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--red);box-shadow:0 0 16px rgba(232,33,39,.95)}
+#holdRing .pulse{position:absolute;inset:0;z-index:1;border-radius:50%;border:2px solid rgba(232,33,39,.85);opacity:0;pointer-events:none}
+#holdRing.on .pulse{animation:holdPulse .95s cubic-bezier(.16,.84,.44,1) infinite}
+#holdRing.on .pulse.p2{animation-delay:.46s}
+@keyframes holdPulse{0%{transform:scale(.86);opacity:.9}100%{transform:scale(1.95);opacity:0}}
 @media (prefers-reduced-motion:reduce){
   .scene{transition:none}
 }
@@ -126,8 +140,9 @@ opacity:0;transform:scale(.78);transition:opacity .14s ease,transform .18s cubic
 <body>
 <div id="sceneHost" aria-hidden="true"></div>
 <header class="top">
-  <div class="brand-row"><span class="ver">V.054</span></div>
+  <div class="brand-row"><span class="ver">V.057</span></div>
   <div id="offToast" class="off-toast" role="status" hidden></div>
+  <div id="updToast" class="upd-toast" role="status" aria-live="polite" hidden></div>
   <button id="refreshBtn" class="refresh-btn" type="button" aria-label="새로고침">
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
   </button>
@@ -161,10 +176,14 @@ opacity:0;transform:scale(.78);transition:opacity .14s ease,transform .18s cubic
     <button id="save" class="save" type="button">저장</button>
   </div>
 <button id="go" class="go" type="button" aria-label="꾹 눌러 운전을 시작합니다"></button>
+<div id="holdVignette" aria-hidden="true"></div>
+<div id="holdFlash" aria-hidden="true"></div>
 <div id="holdRing" aria-hidden="true">
-  <svg viewBox="0 0 96 96">
-    <circle class="bg" cx="48" cy="48" r="40"/>
-    <circle class="fg" id="holdArc" cx="48" cy="48" r="40"/>
+  <span class="pulse"></span>
+  <span class="pulse p2"></span>
+  <svg viewBox="0 0 156 156">
+    <circle class="bg" cx="78" cy="78" r="66"/>
+    <circle class="fg" id="holdArc" cx="78" cy="78" r="66"/>
   </svg>
   <span class="dot"></span>
 </div>
@@ -177,6 +196,6 @@ opacity:0;transform:scale(.78);transition:opacity .14s ease,transform .18s cubic
   <div id="sceneDots" class="scene-dots" aria-hidden="true"></div>
   <noscript><p class="hint">이 페이지는 JavaScript가 필요해요.</p></noscript>
 </div>
-<script type="module" src="start-core.js?v=054"></script>
+<script type="module" src="start-core.js?v=057"></script>
 </body>
 </html>
