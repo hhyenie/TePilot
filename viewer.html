@@ -127,10 +127,11 @@
   input[type=range]{flex:1;min-width:0;accent-color:var(--accent2);height:26px;touch-action:none}
   .rgWrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
   .rgWrap input[type=range]{width:100%}
-  .rgTick{position:absolute;top:0;bottom:0;width:2px;background:#fff;
-    transform:translateX(-50%);pointer-events:none;z-index:1}
-  .rgTick.chg{top:50%;bottom:auto;width:6px;height:6px;border-radius:50%;background:#f59e0b;
-    transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px #fff;z-index:2}
+  .rgTick{position:absolute;top:50%;width:7px;height:7px;border-radius:50%;background:#475569;
+    border:1.5px solid #fff;box-sizing:border-box;transform:translate(-50%,-50%);
+    pointer-events:none;z-index:1;box-shadow:0 1px 2px rgba(15,23,42,.2)}
+  .rgTick.chg{width:13px;height:13px;border-radius:50%;background:#dc2626;border:1.5px solid #fff;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(15,23,42,.3);z-index:2}
   /* 유튜브 스타일 2줄 플레이어 */
   .ytProgRow{position:relative;width:auto;height:26px;display:flex;align-items:center;margin:0 9px;touch-action:none}
   .ytTrack{position:relative;width:100%;height:5px;border-radius:999px;background:rgba(15,23,42,.16);transition:height .14s ease}
@@ -140,6 +141,7 @@
     background:transparent;border:0;border-radius:0;
     transform:translate(-50%,-50%) scale(1);transition:transform .14s ease;pointer-events:none;z-index:3}
   .ytProgRow.scrubbing .ytThumb{transform:translate(-50%,-50%) scale(1.25)}
+  body[data-mode="2d"] .ytTrack{background:#cbd5e1}
   body[data-mode="2d"] .ytFill{background:#3e6ae1}
   body[data-mode="3d"] .ytProgRow:not(.scrubbing) .ytFill{transition:width .05s linear}
   body[data-mode="3d"] .ytProgRow:not(.scrubbing) .ytThumb{transition:left .05s linear,transform .14s ease}
@@ -444,7 +446,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 386</div>
+        <div class="topMenuVer">Version 387</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1952,6 +1954,9 @@ function build2DTimeline() {
       const tick = document.createElement('span');
       tick.className = 'rgTick' + (hasChg ? ' chg' : '');
       tick.style.left = (seg.to * 100).toFixed(2) + '%';
+      if (hasChg) {
+        tick.innerHTML = '<svg width="7.5" height="7.5" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+      }
       tickBox.appendChild(tick);
     });
   }
