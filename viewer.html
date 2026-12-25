@@ -442,7 +442,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 383</div>
+        <div class="topMenuVer">Version 384</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1879,8 +1879,8 @@ function build2DLayers() {
   if (state.car) { map.removeLayer(state.car); state.car = null; }
   const sel = selectedTrips();
   sel.forEach((t, idx) => {
-    const full = L.polyline(t.points, { color: '#60a5fa', weight: 4.5, opacity: 0.7, interactive: false }).addTo(map);
-    const driven = L.polyline([], { color: '#1d4ed8', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
+    const full = L.polyline(t.points, { color: '#94a3b8', weight: 4.5, opacity: 0.85, interactive: false }).addTo(map);
+    const driven = L.polyline([], { color: '#3e6ae1', weight: 6, opacity: 0.95, interactive: false }).addTo(map);
     const chargeBefore = idx > 0 && chargeDelta(sel[idx - 1], t) > 0;
     const chargeAfter = idx < sel.length - 1 && chargeDelta(t, sel[idx + 1]) > 0;
     const boltAtEnd = sel.length === 1 && state.trips.indexOf(t) < state.trips.length - 1 && chargeDelta(t, state.trips[state.trips.indexOf(t) + 1]) > 0;
@@ -2095,15 +2095,15 @@ function heading2DAt(u) {
 function setFullRouteVisible2D(show) {
   if (state.fullRouteShown === show) return;
   state.fullRouteShown = show;
-  (state.layers || []).forEach(l => { try { l.full.setStyle({ opacity: show ? 0.7 : 0 }); } catch { /* noop */ } });
+  (state.layers || []).forEach(l => { try { l.full.setStyle({ opacity: show ? 0.85 : 0 }); } catch { /* noop */ } });
 }
 function draw2D(u) {
   const segs = state.segs2 || [];
   if (!segs.length || !state.map) return;
   u = Math.max(0, Math.min(1, u));
   state.p = u;
-  // 주행 중에는 아직 가야 할 전체 경로를 미리 보여주지 않습니다.
-  setFullRouteVisible2D(u <= 0 || u >= 1);
+  // 재생바와 같은 원리로 가야 할 길(회색)을 항상 표시하고, 지나온 길(파란색)이 그 위를 채웁니다.
+  setFullRouteVisible2D(true);
   // 마지막 줌아웃용 타일은 재생 막바지에만 미리 받습니다(초기 로딩 방해 방지).
   if (u > 0.75 && u < 1 && !state.fitTilesPreloaded) {
     state.fitTilesPreloaded = true;
@@ -2639,19 +2639,14 @@ function ex2DrawRoute(snap, frame) {
     ctx.restore();
   };
   const driveEnd = snap.driveStart + snap.dur;
-  let fullAlpha = 0;
-  if (frame.t < EX2.INTRO_HOLD) fullAlpha = 0.7;
-  else if (frame.t < snap.driveStart)
-    fullAlpha = 0.7 * (1 - ex2Ease((frame.t - EX2.INTRO_HOLD) / EX2.INTRO_ZOOM));
-  else if (frame.t >= driveEnd)
-    fullAlpha = 0.7 * ex2Ease((frame.t - driveEnd) / EX2.OUTRO_HOLD);
+  let fullAlpha = 0.85;
   snap.trips.forEach((t, i) => {
-    if (fullAlpha > 0.01) stroke(t.points, '#60a5fa', 4.5 * s, fullAlpha);
+    if (fullAlpha > 0.01) stroke(t.points, '#94a3b8', 4.5 * s, fullAlpha);
     const seg = snap.segs[i];
-    if (u >= seg.to - 1e-12) stroke(t.points, '#1d4ed8', 6 * s, 0.95);
+    if (u >= seg.to - 1e-12) stroke(t.points, '#3e6ae1', 6 * s, 0.95);
     else if (u > seg.from) {
       const e = ex2Ease((u - seg.from) / Math.max(1e-9, seg.to - seg.from));
-      stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#1d4ed8', 6 * s, 0.95);
+      stroke(partialCoords(t.points, t.cum, t.computedKm * e), '#3e6ae1', 6 * s, 0.95);
     }
   });
   snap.trips.forEach((t, idx) => {
