@@ -502,7 +502,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 438</div>
+        <div class="topMenuVer">Version 439</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -720,7 +720,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <span class="ytVer" id="ytVer2">v.438</span>
+                <span class="ytVer" id="ytVer2">v.439</span>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -3284,24 +3284,59 @@ function speedOfTrip(t) {
   };
   return { avg: pn(r['평균속도']), max: pn(r['최고속도']) };
 }
+const _spdAnimState = {};
+function animateSpdVal(key, el, target) {
+  const to = Math.round(target);
+  const st = _spdAnimState[key] || { cur: null, target: null, raf: 0 };
+  _spdAnimState[key] = st;
+  if (st.target === to) return;
+  if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+  const from = st.cur;
+  st.target = to;
+  if (from == null || !isFinite(from) || from === to) {
+    st.cur = to;
+    el.textContent = String(to);
+    return;
+  }
+  const startTs = performance.now();
+  const dur = 320;
+  const step = (now) => {
+    const t = Math.min(1, (now - startTs) / dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    const v = Math.round(from + (to - from) * e);
+    st.cur = v;
+    el.textContent = String(v);
+    if (t < 1) st.raf = requestAnimationFrame(step);
+    else { st.cur = to; st.raf = 0; el.textContent = String(to); }
+  };
+  st.raf = requestAnimationFrame(step);
+}
 function updateSpeedPills(avg, max) {
   const mEl = $('spdMaxPill'), mVal = $('spdMaxVal');
   const aEl = $('spdAvgPill'), aVal = $('spdAvgVal');
   if (mEl && mVal) {
     if (max != null && isFinite(max) && max > 0) {
       const txt = String(Math.round(max));
-      if (mVal.textContent !== txt) mVal.textContent = txt;
+      animateSpdVal('max', mVal, max);
       if (mEl.hidden) mEl.hidden = false;
       mEl.title = '최고속도 ' + txt + ' km/h';
-    } else if (!mEl.hidden) mEl.hidden = true;
+    } else {
+      if (_spdAnimState.max && _spdAnimState.max.raf) { cancelAnimationFrame(_spdAnimState.max.raf); _spdAnimState.max.raf = 0; }
+      _spdAnimState.max = { cur: null, target: null, raf: 0 };
+      if (!mEl.hidden) mEl.hidden = true;
+    }
   }
   if (aEl && aVal) {
     if (avg != null && isFinite(avg) && avg > 0) {
       const txt = String(Math.round(avg));
-      if (aVal.textContent !== txt) aVal.textContent = txt;
+      animateSpdVal('avg', aVal, avg);
       if (aEl.hidden) aEl.hidden = false;
       aEl.title = '평균속도 ' + txt + ' km/h';
-    } else if (!aEl.hidden) aEl.hidden = true;
+    } else {
+      if (_spdAnimState.avg && _spdAnimState.avg.raf) { cancelAnimationFrame(_spdAnimState.avg.raf); _spdAnimState.avg.raf = 0; }
+      _spdAnimState.avg = { cur: null, target: null, raf: 0 };
+      if (!aEl.hidden) aEl.hidden = true;
+    }
   }
 }
 function updateSpeedPillsForTrip(t) {
