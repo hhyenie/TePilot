@@ -535,7 +535,7 @@
   <div id="mapArea">
     <a id="datePill" href="calendar.html" aria-label="나:날 달력 열기" title="나:날 달력 열기" aria-live="polite" hidden></a>
     <div class="topLeft">
-      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">3</span></button>
+      <button id="refreshTop" class="topBtn" type="button" aria-label="새로고침" title="새로고침"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-cw" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span id="refreshVer" aria-hidden="true">4</span></button>
     </div>
     <div class="topRight">
       <button id="menuTop" class="topBtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="topMenu"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="menuDots"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></g><g class="menuX"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></svg></button>
@@ -555,7 +555,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 473</div>
+        <div class="topMenuVer">Version 474</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2329,6 +2329,21 @@ function sampleSpeedProfile(prof, x) {
     isPeak: prof.max > prof.avg && (prof.v[i0] + (prof.v[i0 + 1] - prof.v[i0]) * t) >= prof.max * 0.95
   };
 }
+function segProgressAt(seg, local) {
+  local = Math.max(0, Math.min(1, local));
+  if (!state.speedMode || !seg) return { e: segEase(local), curSpd: null, charging: false, isPeak: false };
+  const dr = (seg.driveRatio != null && seg.driveRatio > 0) ? seg.driveRatio : 1;
+  if (local >= dr) return { e: 1, curSpd: 0, charging: true, isPeak: false };
+  const dx = local / dr;
+  if (seg.spdProf) {
+    const s = sampleSpeedProfile(seg.spdProf, dx);
+    return { e: s.e, curSpd: s.spd, charging: false, isPeak: s.isPeak };
+  }
+  const t = seg.trip;
+  const sp = speedOfTrip(t);
+  const avg = (sp && sp.avg != null && sp.avg > 0) ? sp.avg : ((t && t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
+  return { e: trapEase(dx), curSpd: Math.round(avg * trapSpeedFactor(dx)), charging: false, isPeak: false };
+}
 function posAtSegs(segs, u) {
   segs = segs || [];
   if (!segs.length) return null;
@@ -2343,29 +2358,10 @@ function posAtSegs(segs, u) {
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
   const t = seg.trip;
-  let e, curSpd = null, charging = false, isPeak = false;
-  if (state.speedMode) {
-    const dr = (seg.driveRatio != null && seg.driveRatio > 0) ? seg.driveRatio : 1;
-    if (local >= dr) {
-      e = 1; curSpd = 0; charging = true;
-    } else {
-      const dx = local / dr;
-      if (seg.spdProf) {
-        const s = sampleSpeedProfile(seg.spdProf, dx);
-        e = s.e; curSpd = s.spd; isPeak = s.isPeak;
-      } else {
-        const sp = speedOfTrip(t);
-        const avg = (sp && sp.avg != null && sp.avg > 0) ? sp.avg : ((t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
-        e = trapEase(dx);
-        curSpd = Math.round(avg * trapSpeedFactor(dx));
-      }
-    }
-  } else {
-    e = segEase(local);
-  }
-  const pt = pointAtDist(t.points, t.cum, t.computedKm * e);
-  const km = seg.kmStart + t.displayKm * e;
-  return { idx, seg, local, e, pt, km, curSpd, charging, isPeak };
+  const pr = segProgressAt(seg, local);
+  const pt = pointAtDist(t.points, t.cum, t.computedKm * pr.e);
+  const km = seg.kmStart + t.displayKm * pr.e;
+  return { idx, seg, local, e: pr.e, pt, km, curSpd: pr.curSpd, charging: pr.charging, isPeak: pr.isPeak };
 }
 function posAt2(u) { return posAtSegs(state.segs2, u); }
 function bearingBetween(a, b) {
@@ -2433,7 +2429,7 @@ function rawHeadingAtSegs(segs, u) {
   const seg = segs[idx], t = seg.trip;
   const span = Math.max(1e-9, seg.to - seg.from);
   const local = Math.max(0, Math.min(1, (u - seg.from) / span));
-  const e = segEase(local);
+  const e = segProgressAt(seg, local).e;
   return headingOfTripKm(t, (t.computedKm || 0) * e);
 }
 function rawHeading2At(u) { return rawHeadingAtSegs(state.segs2, u); }
@@ -2503,7 +2499,7 @@ function draw2D(u) {
     if (u >= seg.to - 1e-12) lr.driven.setLatLngs(lr.trip.points);
     else if (u > seg.from) {
       const local = (u - seg.from) / Math.max(1e-9, seg.to - seg.from);
-      const e = segEase(local);
+      const e = segProgressAt(seg, local).e;
       lr.driven.setLatLngs(partialCoords(lr.trip.points, lr.trip.cum, lr.trip.computedKm * e));
     } else lr.driven.setLatLngs([]);
   });
@@ -2560,7 +2556,7 @@ function draw2D(u) {
       if (state.speedMode) {
         if (!_isSum2 && st.charging) {
           if (_curEl.className !== 'chg') {
-            _curEl.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#ef4444" style="vertical-align:middle;filter:drop-shadow(0 0 3px rgba(255,255,255,.95))" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+            _curEl.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#ef4444" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke" style="vertical-align:middle;filter:drop-shadow(0 1px 3px rgba(15,23,42,.28))" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
             _curEl.className = 'chg';
           }
         } else {
