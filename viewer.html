@@ -218,6 +218,8 @@
   .tpmsCol{display:flex;flex-direction:column;justify-content:space-between;height:112px;padding:10px 0;box-sizing:border-box}
   .tpmsVal{display:inline-flex;flex-direction:column;font-size:14px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.05}
   .tpmsVal small{font-size:9px;font-weight:700;color:#94a3b8}
+  .tpmsVal .tpmsDelta{font-style:normal;font-size:9.5px;font-weight:800;line-height:1.05;margin-top:1px}
+  .tpmsVal .tpmsDelta.up{color:#2563eb}.tpmsVal .tpmsDelta.dn{color:#ea580c}
   .tpmsVal.low{color:#d97706}.tpmsVal.crit{color:#dc2626}
   .tpmsCol.l{align-items:flex-end}.tpmsCol.r{align-items:flex-start}
   .tpmsCol.l .tpmsVal{align-items:flex-end;text-align:right}.tpmsCol.r .tpmsVal{align-items:flex-start;text-align:left}
@@ -451,7 +453,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 397</div>
+        <div class="topMenuVer">Version 398</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -3682,12 +3684,22 @@ function updateBattLive(frac, active, segIdxHint, playing) {
   }
 }
 window.__updateBattLive = updateBattLive;
-function _setTpmsVals(data) {
+function _setTpmsVals(data, showDelta) {
+  const first = (showDelta && window.__tpmsIsWhole && window.__tpmsFirst) ? window.__tpmsFirst : null;
   for (const pos of ['FL', 'FR', 'RL', 'RR']) {
     const el = $('tp' + pos); if (!el) continue;
     const psi = tpmsPsi(data[pos]);
     if (psi == null) { el.textContent = '-'; el.className = 'tpmsVal'; continue; }
-    el.innerHTML = Math.round(psi) + '<small>psi</small>';
+    let dHtml = '';
+    if (first) {
+      const fPsi = tpmsPsi(first[pos]);
+      if (fPsi != null) {
+        const diff = Math.round(psi) - Math.round(fPsi);
+        if (diff > 0) dHtml = '<em class="tpmsDelta up">+' + diff + '</em>';
+        else if (diff < 0) dHtml = '<em class="tpmsDelta dn">' + diff + '</em>';
+      }
+    }
+    el.innerHTML = Math.round(psi) + '<small>psi</small>' + dHtml;
     el.className = 'tpmsVal' + (psi < 36 ? ' crit' : psi < 40 ? ' low' : '');
   }
 }
@@ -3697,14 +3709,14 @@ window.__applyTpmsForIdx = function (idx) {
   if (idx === -2) {
     if (window.__tpmsShownKey !== 'first' && window.__tpmsFirst) {
       window.__tpmsShownKey = 'first';
-      _setTpmsVals(window.__tpmsFirst);
+      _setTpmsVals(window.__tpmsFirst, false);
     }
     return;
   }
   if (idx < 0) {
     if (window.__tpmsShownKey !== 'sum' && window.__tpmsSummary) {
       window.__tpmsShownKey = 'sum';
-      _setTpmsVals(window.__tpmsSummary);
+      _setTpmsVals(window.__tpmsSummary, !!window.__tpmsIsWhole);
     }
     return;
   }
@@ -3739,6 +3751,7 @@ function renderTpms(sel) {
   }
   window.__tpmsFirst = Object.keys(firstData).length ? firstData : data;
   window.__tpmsSummary = data;
+  window.__tpmsIsWhole = sel.length > 1;
   const _tpCurP = (typeof state.p === 'number' && isFinite(state.p)) ? state.p : 0;
   const _initFirst = _tpCurP < 0.99 && sel.length > 1;
   window.__tpmsShownKey = _initFirst ? 'first' : 'sum';
@@ -3746,7 +3759,7 @@ function renderTpms(sel) {
   if (!Object.keys(data).length && !hasFsd && !hasBatt) { box.hidden = true; return; }
   box.hidden = false;
   if (!Object.keys(data).length) return;
-  _setTpmsVals(_initFirst ? window.__tpmsFirst : data);
+  _setTpmsVals(_initFirst ? window.__tpmsFirst : data, !_initFirst && window.__tpmsIsWhole);
 }
 function updateMeta() {
   const sel = selectedTrips();
