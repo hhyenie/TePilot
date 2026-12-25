@@ -530,6 +530,11 @@ goBtn.addEventListener('pointercancel', (ev) => {
   if (press && ev.pointerId === press.id) { cancelHold(); press = null; }
 });
 
+goBtn.addEventListener('contextmenu', (ev) => ev.preventDefault());
+document.addEventListener('contextmenu', (ev) => {
+  const tag = (ev.target && ev.target.tagName || '').toLowerCase();
+  if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') ev.preventDefault();
+}, { capture: true });
 goBtn.addEventListener('click', (ev) => {
   if (ev.detail > 0) return;
   handleTap();
