@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>TePilot 달력</title>
+<style>
+  :root{
+    --bg:#f4f6f9;--card:#fff;--panel:#f1f5f9;--line:#e2e8f0;
+    --ink:#0f172a;--muted:#64748b;--subtle:#94a3b8;
+    --blue:#3e6ae1;--blue-soft:#eff6ff;--blue-line:#bfdbfe;
+    --red:#dc2626;--green:#16a34a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;min-height:100dvh}
+  body{display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;gap:8px;position:sticky;top:0;background:var(--bg);z-index:10}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:-.2px}
+  .brand .ver{font-size:10px;font-weight:700;color:var(--subtle);background:#e2e8f0;padding:2px 6px;border-radius:999px}
+  .hBtns{display:flex;align-items:center;gap:6px}
+  .iconBtn{height:34px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+  .iconBtn:active{transform:scale(.96)}
+
+  .card{background:var(--card);border-radius:16px;margin:0 12px 12px;padding:14px;box-shadow:0 1px 3px rgba(15,23,42,.05),0 0 0 1px rgba(15,23,42,.04)}
+  .calHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .calTitle{font-size:17px;font-weight:800;letter-spacing:-.2px}
+  .calNav{display:flex;align-items:center;gap:4px}
+  .navBtn{width:34px;height:34px;border:0;border-radius:10px;background:var(--panel);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;display:grid;place-items:center}
+  .navBtn:active{transform:scale(.94)}
+  .todayBtn{height:34px;padding:0 10px;border:0;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-size:12.5px;font-weight:800;cursor:pointer}
+  .todayBtn:active{transform:scale(.95)}
+
+  .wkRow{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px;text-align:center;font-size:11.5px;font-weight:700;color:var(--subtle)}
+  .wkRow span:first-child{color:#ef4444}
+  .wkRow span:last-child{color:#2563eb}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .cell{position:relative;aspect-ratio:1/1.05;border:0;border-radius:12px;background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;transition:background .15s ease,transform .1s ease}
+  .cell:active{transform:scale(.92)}
+  .cell.out{color:#cbd5e1;font-weight:500}
+  .cell.sun:not(.out){color:#ef4444}
+  .cell.sat:not(.out){color:#2563eb}
+  .cell.today{box-shadow:inset 0 0 0 1.5px var(--blue-line);background:#f8fbff}
+  .cell.sel{background:var(--blue)!important;color:#fff!important;box-shadow:0 3px 10px rgba(62,106,225,.28)}
+  .cell .dots{display:flex;gap:3px;height:6px;align-items:center;justify-content:center}
+  .dot{width:5px;height:5px;border-radius:999px;background:var(--blue)}
+  .dot.chg{background:var(--red)}
+  .cell.sel .dot{background:#fff}
+  .cell.sel .dot.chg{background:#fde047}
+  .cell .cnt{position:absolute;top:4px;right:5px;font-size:9px;font-weight:800;color:var(--muted);line-height:1}
+  .cell.sel .cnt{color:rgba(255,255,255,.85)}
+
+  .listHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .listTitle{font-size:16px;font-weight:800;letter-spacing:-.2px}
+  .listSub{font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
+  .allBtn{flex:0 0 auto;height:36px;padding:0 13px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap}
+  .allBtn:active{transform:scale(.96)}
+  .allBtn.ghost{background:var(--panel);color:var(--ink)}
+
+  .status{padding:24px 8px;text-align:center;color:var(--muted);font-size:13.5px;font-weight:600;line-height:1.5}
+  .spinner{width:20px;height:20px;border:2.5px solid #e2e8f0;border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite;margin:0 auto 10px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .trips{display:flex;flex-direction:column;gap:8px}
+  .tripRow{display:flex;align-items:stretch;gap:10px;padding:11px 12px;border-radius:12px;background:#f8fafc;border:1px solid var(--line);transition:border-color .15s ease,background .15s ease}
+  .tripRow.checked{background:var(--blue-soft);border-color:var(--blue)}
+  .chkWrap{display:flex;align-items:center;justify-content:center;flex:0 0 26px;cursor:pointer}
+  .chk{width:20px;height:20px;border-radius:6px;border:1.8px solid #cbd5e1;background:#fff;display:grid;place-items:center;color:#fff;transition:all .15s ease}
+  .tripRow.checked .chk{background:var(--blue);border-color:var(--blue)}
+  .tripMain{flex:1;min-width:0;cursor:pointer;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:3px}
+  .tTop{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .tRoute{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tTime{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .tMeta{display:flex;flex-wrap:wrap;gap:6px 9px;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .tMeta b{color:var(--ink);font-weight:700}
+  .tBadge{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#fee2e2;color:var(--red)}
+
+  .actionBar{position:sticky;bottom:0;margin-top:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(244,246,249,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;gap:8px}
+  .actionBar[hidden]{display:none}
+  .actionBtn{flex:1;height:44px;border:0;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .actionBtn.primary{background:var(--blue);color:#fff;box-shadow:0 3px 10px rgba(62,106,225,.25)}
+  .actionBtn.secondary{flex:0 0 auto;padding:0 16px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+
+  .setupBox{display:flex;flex-direction:column;gap:10px}
+  .setupBox label{font-size:12px;font-weight:700;color:var(--muted)}
+  .setupBox input{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 11px;font-size:13px;background:#f8fafc}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>TePilot 달력</span>
+    <span class="ver">v.001</span>
+  </div>
+  <div class="hBtns">
+    <a class="iconBtn" id="backViewer" href="viewer.html">지도</a>
+    <button class="iconBtn" id="cfgBtn" type="button" title="API 설정">설정</button>
+  </div>
+</header>
+
+<section class="card" id="setupCard" hidden>
+  <div class="setupBox">
+    <div style="font-size:14px;font-weight:800">연결 정보 입력</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.45">텔레그램에서 여는 <code>viewer.html</code> 링크로 한 번만 접속하면 자동으로 저장돼요. 직접 넣을 수도 있어요.</div>
+    <div>
+      <label for="inApi">Apps Script /exec 주소</label>
+      <input id="inApi" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <div>
+      <label for="inKey">접근 키 (k)</label>
+      <input id="inKey" type="text" placeholder="WEB_KEY">
+    </div>
+    <button class="allBtn" id="saveCfg" type="button" style="justify-content:center;height:40px">저장하고 불러오기</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="calHead">
+    <div class="calTitle" id="calTitle">2026년 12월</div>
+    <div class="calNav">
+      <button class="todayBtn" id="todayBtn" type="button">오늘</button>
+      <button class="navBtn" id="prevMon" type="button" aria-label="이전 달">‹</button>
+      <button class="navBtn" id="nextMon" type="button" aria-label="다음 달">›</button>
+    </div>
+  </div>
+  <div class="wkRow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+  <div class="grid" id="calGrid"></div>
+</section>
+
+<section class="card" style="flex:1">
+  <div class="listHead">
+    <div>
+      <div class="listTitle" id="dayTitle">-</div>
+      <div class="listSub" id="daySub">날짜를 선택하면 경로 목록을 불러와요.</div>
+    </div>
+    <button class="allBtn" id="openAllBtn" type="button" hidden>전체 보기</button>
+  </div>
+  <div id="listBody"></div>
+</section>
+
+<div class="actionBar" id="actionBar" hidden>
+  <button class="actionBtn secondary" id="clearSelBtn" type="button">해제</button>
+  <button class="actionBtn primary" id="openSelBtn" type="button">선택한 0건 보기</button>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const CACHE_PREFIX = 'tepilot_cal_v1_';
+  const qs = new URLSearchParams(location.search);
+
+  let api = qs.get('api') || localStorage.getItem('tepilot_api') || '';
+  let key = qs.get('k') || localStorage.getItem('tepilot_key') || '';
+  if (qs.get('api')) localStorage.setItem('tepilot_api', api);
+  if (qs.get('k')) localStorage.setItem('tepilot_key', key);
+
+  const kstToday = () => {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
+    return `${get('year')}-${get('month')}-${get('day')}`;
+  };
+  const todayStr = kstToday();
+  const initDay = /^\d{4}-\d{2}-\d{2}$/.test(qs.get('day') || '') ? qs.get('day') : todayStr;
+  let viewY = Number(initDay.slice(0, 4));
+  let viewM = Number(initDay.slice(5, 7)); // 1-12
+  let selDay = initDay;
+  let curTrips = [];
+  let checkedIds = new Set();
+  const dayStats = {}; // YYYY-MM-DD -> {count, hasChg}
+
+  // 캐시에서 이미 본 날짜의 점 정보 미리 복원
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX)) {
+        const dt = k.slice(CACHE_PREFIX.length);
+        const raw = JSON.parse(localStorage.getItem(k) || 'null');
+        if (raw && Array.isArray(raw.trips)) {
+          dayStats[dt] = summarizeStats(raw.trips);
+        }
+      }
+    }
+  } catch (e) {}
+
+  function summarizeStats(trips) {
+    let hasChg = false;
+    for (let i = 0; i < trips.length - 1; i++) {
+      if (chargeDelta(trips[i], trips[i + 1]) > 0) { hasChg = true; break; }
+    }
+    return { count: trips.length, hasChg };
+  }
+
+  function chargeDelta(a, b) {
+    if (!a || !b || a.eb == null || b.sb == null) return 0;
+    const d = Number(b.sb) - Number(a.eb);
+    return isFinite(d) && d >= 1 ? d : 0;
+  }
+
+  function fmtDurHm(m) {
+    const t = Math.round(Number(m) || 0);
+    if (t >= 60) {
+      const h = Math.floor(t / 60), r = t % 60;
+      return r ? `${h}시간 ${r}분` : `${h}시간`;
+    }
+    return `${t}분`;
+  }
+
+  function shortPlace(s, max = 10) {
+    const txt = String(s || '').trim().replace(/^(서울특별시|경기도|인천광역시|부산광역시|대구광역시|대전광역시|광주광역시|울산광역시|세종특별자치시|강원특별자치도|충청북도|충청남도|전북특별자치도|전라남도|경상북도|경상남도|제주특별자치도)\s*/, '');
+    return txt.length > max ? txt.slice(0, max) + '…' : txt;
+  }
+
+  function viewerUrl(params) {
+    const u = new URL('viewer.html', location.href);
+    if (api) u.searchParams.set('api', api);
+    if (key) u.searchParams.set('k', key);
+    Object.entries(params).forEach(([k, v]) => { if (v != null && v !== '') u.searchParams.set(k, v); });
+    return u.toString();
+  }
+
+  function updateBackLink() {
+    $('backViewer').href = selDay ? viewerUrl({ day: selDay }) : viewerUrl({});
+  }
+
+  function renderCal() {
+    $('calTitle').textContent = `${viewY}년 ${viewM}월`;
+    const grid = $('calGrid');
+    grid.innerHTML = '';
+    const firstDow = new Date(viewY, viewM - 1, 1).getDay();
+    const lastDate = new Date(viewY, viewM, 0).getDate();
+    const prevLast = new Date(viewY, viewM - 1, 0).getDate();
+    const total = Math.ceil((firstDow + lastDate) / 7) * 7;
+
+    for (let i = 0; i < total; i++) {
+      let y = viewY, m = viewM, d, out = false;
+      if (i < firstDow) {
+        d = prevLast - firstDow + 1 + i;
+        m--; if (m < 1) { m = 12; y--; }
+        out = true;
+      } else if (i >= firstDow + lastDate) {
+        d = i - firstDow - lastDate + 1;
+        m++; if (m > 12) { m = 1; y++; }
+        out = true;
+      } else {
+        d = i - firstDow + 1;
+      }
+      const dt = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const dow = i % 7;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell' + (out ? ' out' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (dt === todayStr ? ' today' : '') + (dt === selDay ? ' sel' : '');
+      const st = dayStats[dt];
+      btn.innerHTML = `<span>${d}</span>`
+        + (st && st.count > 0 ? `<span class="cnt">${st.count}</span>` : '')
+        + `<span class="dots">${st && st.count > 0 ? `<span class="dot"></span>${st.hasChg ? '<span class="dot chg"></span>' : ''}` : ''}</span>`;
+      btn.addEventListener('click', () => selectDay(dt, true));
+      grid.appendChild(btn);
+    }
+  }
+
+  function jsonp(url) {
+    return new Promise((resolve, reject) => {
+      const cb = 'tp_cal_cb_' + Math.random().toString(36).slice(2, 10);
+      const sep = url.includes('?') ? '&' : '?';
+      const sc = document.createElement('script');
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; cleanup(); reject(new Error('응답 시간 초과')); } }, 20000);
+      function cleanup() { clearTimeout(timer); delete window[cb]; sc.remove(); }
+      window[cb] = (data) => { if (!done) { done = true; cleanup(); resolve(data); } };
+      sc.onerror = () => { if (!done) { done = true; cleanup(); reject(new Error('네트워크 오류')); } };
+      sc.src = url + sep + 'callback=' + cb;
+      document.head.appendChild(sc);
+    });
+  }
+
+  function fmtDayHeading(dt) {
+    const [y, m, d] = dt.split('-').map(Number);
+    const w = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')} (${w})`;
+  }
+
+  function renderTrips(dt, trips) {
+    curTrips = Array.isArray(trips) ? trips : [];
+    checkedIds.clear();
+    updateActionBar();
+    $('dayTitle').textContent = fmtDayHeading(dt);
+    dayStats[dt] = summarizeStats(curTrips);
+    renderCal();
+    updateBackLink();
+
+    if (!curTrips.length) {
+      $('openAllBtn').hidden = true;
+      $('daySub').textContent = '주행 기록이 없어요.';
+      $('listBody').innerHTML = '<div class="status">이 날 저장된 주행 경로가 없어요.</div>';
+      return;
+    }
+
+    const totalKm = curTrips.reduce((s, t) => s + (Number(t.km) || 0), 0);
+    const totalMin = curTrips.reduce((s, t) => s + (Number(t.d) || 0), 0);
+    let chgCnt = 0;
+    for (let i = 0; i < curTrips.length - 1; i++) if (chargeDelta(curTrips[i], curTrips[i + 1]) > 0) chgCnt++;
+
+    $('daySub').textContent = `${curTrips.length}건 · ${totalKm.toFixed(1)}km · ${fmtDurHm(totalMin)}` + (chgCnt ? ` · 충전 ${chgCnt}회` : '');
+    $('openAllBtn').hidden = false;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'trips';
+
+    curTrips.forEach((t, i) => {
+      const chg = i < curTrips.length - 1 ? Math.round(chargeDelta(t, curTrips[i + 1])) : 0;
+      const row = document.createElement('div');
+      row.className = 'tripRow';
+
+      const chkWrap = document.createElement('div');
+      chkWrap.className = 'chkWrap';
+      chkWrap.innerHTML = `<div class="chk" aria-hidden="true"></div>`;
+      chkWrap.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (checkedIds.has(t.id)) checkedIds.delete(t.id);
+        else checkedIds.add(t.id);
+        const on = checkedIds.has(t.id);
+        row.classList.toggle('checked', on);
+        chkWrap.querySelector('.chk').innerHTML = on
+          ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+          : '';
+        updateActionBar();
+      });
+
+      const a = document.createElement('a');
+      a.className = 'tripMain';
+      a.href = viewerUrl({ id: t.id });
+      const from = shortPlace(t.aa || t.a, 8) || '출발';
+      const to = shortPlace(t.ba || t.b, 8) || '도착';
+      const timeStr = (t.st && t.et) ? `${t.st}~${t.et}` : (t.st || t.et || '');
+      const battStr = (t.sb != null && t.eb != null) ? `${Math.round(t.sb)}→${Math.round(t.eb)}%` : '';
+      const fsdVal = t.fp != null ? Math.round(Number(t.fp)) : (t.raw && t.raw['FSD사용률(%)'] != null ? Math.round(Number(t.raw['FSD사용률(%)'])) : null);
+
+      a.innerHTML = `
+        <div class="tTop">
+          <div class="tRoute">${from} → ${to}</div>
+          <div class="tTime">${timeStr}</div>
+        </div>
+        <div class="tMeta">
+          <span><b>${Number(t.km || 0).toFixed(1)}km</b></span>
+          <span>${fmtDurHm(t.d)}</span>
+          ${battStr ? `<span>🔋 ${battStr}</span>` : ''}
+          ${fsdVal != null && isFinite(fsdVal) ? `<span>FSD ${fsdVal}%</span>` : ''}
+          ${chg > 0 ? `<span class="tBadge">⚡ +${chg}%</span>` : ''}
+        </div>
+      `;
+
+      row.appendChild(chkWrap);
+      row.appendChild(a);
+      wrap.appendChild(row);
+    });
+
+    $('listBody').innerHTML = '';
+    $('listBody').appendChild(wrap);
+  }
+
+  function updateActionBar() {
+    const n = checkedIds.size;
+    $('actionBar').hidden = n === 0;
+    $('openSelBtn').textContent = n === 1 ? '선택한 경로 보기' : `선택한 ${n}건 보기`;
+  }
+
+  function readCache(dt) {
+    try {
+      const v = JSON.parse(localStorage.getItem(CACHE_PREFIX + dt) || 'null');
+      return (v && Array.isArray(v.trips)) ? v : null;
+    } catch (e) { return null; }
+  }
+
+  function writeCache(dt, trips) {
+    try {
+      localStorage.setItem(CACHE_PREFIX + dt, JSON.stringify({ ts: Date.now(), trips }));
+    } catch (e) {}
+  }
+
+  async function selectDay(dt, scrollToMonth) {
+    selDay = dt;
+    const y = Number(dt.slice(0, 4)), m = Number(dt.slice(5, 7));
+    if (scrollToMonth && (y !== viewY || m !== viewM)) { viewY = y; viewM = m; }
+    renderCal();
+    updateBackLink();
+
+    if (!api || !key) {
+      $('setupCard').hidden = false;
+      $('dayTitle').textContent = fmtDayHeading(dt);
+      $('daySub').textContent = '연결 정보가 필요해요.';
+      $('openAllBtn').hidden = true;
+      $('listBody').innerHTML = '<div class="status">위에서 Apps Script 주소와 키를 입력해 주세요.</div>';
+      return;
+    }
+
+    const cached = readCache(dt);
+    const isToday = dt === todayStr;
+    if (cached) {
+      renderTrips(dt, cached.trips);
+      if (!isToday) return;
+    } else {
+      $('dayTitle').textContent = fmtDayHeading(dt);
+      $('daySub').textContent = '불러오는 중…';
+      $('openAllBtn').hidden = true;
+      $('listBody').innerHTML = '<div class="status"><div class="spinner"></div>경로 목록을 불러오고 있어요</div>';
+    }
+
+    try {
+      const url = `${api}${api.includes('?') ? '&' : '?'}format=json&day=${encodeURIComponent(dt)}&k=${encodeURIComponent(key)}`;
+      const res = await jsonp(url);
+      if (!res || !res.ok) throw new Error((res && res.error) || '조회 실패');
+      writeCache(dt, res.trips || []);
+      if (selDay === dt) renderTrips(dt, res.trips || []);
+    } catch (err) {
+      if (!cached && selDay === dt) {
+        $('daySub').textContent = '불러오기 실패';
+        $('listBody').innerHTML = `<div class="status">오류: ${String(err.message || err)}</div>`;
+      }
+    }
+  }
+
+  $('prevMon').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } renderCal(); });
+  $('nextMon').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderCal(); });
+  $('todayBtn').addEventListener('click', () => selectDay(todayStr, true));
+  $('openAllBtn').addEventListener('click', () => { location.href = viewerUrl({ day: selDay }); });
+  $('clearSelBtn').addEventListener('click', () => {
+    checkedIds.clear();
+    document.querySelectorAll('.tripRow.checked').forEach(el => {
+      el.classList.remove('checked');
+      el.querySelector('.chk').innerHTML = '';
+    });
+    updateActionBar();
+  });
+  $('openSelBtn').addEventListener('click', () => {
+    const ids = curTrips.map(t => t.id).filter(id => checkedIds.has(id));
+    if (!ids.length) return;
+    if (ids.length === 1) location.href = viewerUrl({ id: ids[0] });
+    else location.href = viewerUrl({ day: selDay, ids: ids.join(',') });
+  });
+  $('cfgBtn').addEventListener('click', () => {
+    $('inApi').value = api;
+    $('inKey').value = key;
+    $('setupCard').hidden = !$('setupCard').hidden;
+  });
+  $('saveCfg').addEventListener('click', () => {
+    api = $('inApi').value.trim();
+    key = $('inKey').value.trim();
+    if (api) localStorage.setItem('tepilot_api', api);
+    if (key) localStorage.setItem('tepilot_key', key);
+    $('setupCard').hidden = true;
+    selectDay(selDay, false);
+  });
+
+  renderCal();
+  selectDay(selDay, false);
+})();
+</script>
+</body>
+</html>
