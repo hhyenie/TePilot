@@ -89,7 +89,7 @@
 <header>
   <div class="brand">
     <span>TePilot 달력</span>
-    <span class="ver">v.001</span>
+    <span class="ver">v.002</span>
   </div>
   <div class="hBtns">
     <a class="iconBtn" id="backViewer" href="viewer.html">지도</a>
@@ -146,6 +146,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const CACHE_PREFIX = 'tepilot_cal_v1_';
+  const MON_CACHE_PREFIX = 'tepilot_mon_v1_';
   const qs = new URLSearchParams(location.search);
 
   let api = qs.get('api') || localStorage.getItem('tepilot_api') || '';
@@ -176,6 +177,13 @@
         const raw = JSON.parse(localStorage.getItem(k) || 'null');
         if (raw && Array.isArray(raw.trips)) {
           dayStats[dt] = summarizeStats(raw.trips);
+        }
+      } else if (k && k.startsWith(MON_CACHE_PREFIX)) {
+        const mraw = JSON.parse(localStorage.getItem(k) || 'null');
+        if (mraw && mraw.days) {
+          Object.entries(mraw.days).forEach(([dt, st]) => {
+            if (st && st.count > 0) dayStats[dt] = { count: st.count, hasChg: !!st.hasChg };
+          });
         }
       }
     }
@@ -294,7 +302,7 @@
       return;
     }
 
-    const totalKm = curTrips.reduce((s, t) => s + (Number(t.km) || 0), 0);
+    const totalKm = curTrips.reduce((s, t) => s + (Number(t.k ?? t.km) || 0), 0);
     const totalMin = curTrips.reduce((s, t) => s + (Number(t.d) || 0), 0);
     let chgCnt = 0;
     for (let i = 0; i < curTrips.length - 1; i++) if (chargeDelta(curTrips[i], curTrips[i + 1]) > 0) chgCnt++;
@@ -332,7 +340,7 @@
       const to = shortPlace(t.ba || t.b, 8) || '도착';
       const timeStr = (t.st && t.et) ? `${t.st}~${t.et}` : (t.st || t.et || '');
       const battStr = (t.sb != null && t.eb != null) ? `${Math.round(t.sb)}→${Math.round(t.eb)}%` : '';
-      const fsdVal = t.fp != null ? Math.round(Number(t.fp)) : (t.raw && t.raw['FSD사용률(%)'] != null ? Math.round(Number(t.raw['FSD사용률(%)'])) : null);
+      const fsdVal = t.fr != null ? Math.round(Number(t.fr)) : (t.fp != null ? Math.round(Number(t.fp)) : (t.raw && t.raw['FSD사용률(%)'] != null ? Math.round(Number(t.raw['FSD사용률(%)'])) : null));
 
       a.innerHTML = `
         <div class="tTop">
@@ -340,7 +348,7 @@
           <div class="tTime">${timeStr}</div>
         </div>
         <div class="tMeta">
-          <span><b>${Number(t.km || 0).toFixed(1)}km</b></span>
+          <span><b>${Number(t.k ?? t.km ?? 0).toFixed(1)}km</b></span>
           <span>${fmtDurHm(t.d)}</span>
           ${battStr ? `<span>🔋 ${battStr}</span>` : ''}
           ${fsdVal != null && isFinite(fsdVal) ? `<span>FSD ${fsdVal}%</span>` : ''}
@@ -418,8 +426,35 @@
     }
   }
 
-  $('prevMon').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } renderCal(); });
-  $('nextMon').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderCal(); });
+  async function loadMonth(y, m) {
+    if (!api || !key) return;
+    const ym = `${y}-${String(m).padStart(2, '0')}`;
+    const curYm = todayStr.slice(0, 7);
+    try {
+      const cached = JSON.parse(localStorage.getItem(MON_CACHE_PREFIX + ym) || 'null');
+      if (cached && cached.days) {
+        Object.entries(cached.days).forEach(([dt, st]) => {
+          if (st && st.count > 0) dayStats[dt] = { count: st.count, hasChg: !!st.hasChg };
+        });
+        renderCal();
+        if (ym < curYm) return;
+      }
+    } catch (e) {}
+    try {
+      const url = `${api}${api.includes('?') ? '&' : '?'}format=json&action=month&ym=${encodeURIComponent(ym)}&k=${encodeURIComponent(key)}`;
+      const res = await jsonp(url);
+      if (!res || !res.ok || res.mode !== 'month' || !res.days) return;
+      try { localStorage.setItem(MON_CACHE_PREFIX + ym, JSON.stringify({ ts: Date.now(), days: res.days })); } catch (e) {}
+      Object.keys(dayStats).forEach(dt => { if (dt.startsWith(ym + '-')) delete dayStats[dt]; });
+      Object.entries(res.days).forEach(([dt, st]) => {
+        if (st && st.count > 0) dayStats[dt] = { count: st.count, hasChg: !!st.hasChg };
+      });
+      renderCal();
+    } catch (e) {}
+  }
+
+  $('prevMon').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } renderCal(); loadMonth(viewY, viewM); });
+  $('nextMon').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderCal(); loadMonth(viewY, viewM); });
   $('todayBtn').addEventListener('click', () => selectDay(todayStr, true));
   $('openAllBtn').addEventListener('click', () => { location.href = viewerUrl({ day: selDay }); });
   $('clearSelBtn').addEventListener('click', () => {
@@ -452,6 +487,7 @@
 
   renderCal();
   selectDay(selDay, false);
+  loadMonth(viewY, viewM);
 })();
 </script>
 </body>
