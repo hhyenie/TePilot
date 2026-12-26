@@ -555,7 +555,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 489</div>
+        <div class="topMenuVer">Version 490</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2186,7 +2186,7 @@ function build2DLayers() {
     const startArrowMarker = ll => L.marker(ll, {
       icon: L.divIcon({
         className: 'charge-ic',
-        html: '<div class="startDotMark"><svg width="9.5" height="9.5" viewBox="0 0 24 24" aria-hidden="true" style="display:block;margin-left:1px"><path d="M4 3l17 9-17 9 3.6-9z" fill="#3e6ae1"/></svg></div>',
+        html: '<div class="startDotMark"><svg width="12.5" height="12.5" viewBox="0 0 24 24" aria-hidden="true" style="display:block;margin-left:1.2px"><path d="M4 3l17 9-17 9 3.6-9z" fill="#3e6ae1"/></svg></div>',
         iconSize: [19, 19], iconAnchor: [9.5, 9.5]
       }),
       interactive: false, keyboard: false, zIndexOffset: 395
