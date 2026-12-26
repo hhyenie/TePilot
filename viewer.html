@@ -554,7 +554,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 477</div>
+        <div class="topMenuVer">Version 478</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -816,7 +816,7 @@ const DUR_CYCLE = [10, 20, 30, 60, 5];
 const DUR3D = [5, 10, 20, 30, 60];
 const ZOOM_MIN = -3.0, ZOOM_MAX = 6.0;
 const FIT_MIN = -1.5, FIT_MAX = 1.5;
-const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 44;
+const CAR_SIZE_MIN = 50, CAR_SIZE_MAX = 160, CAR_BASE_PX = 57;
 
 const state = {
   trips: [], selectedIds: null, title: '', api: '', k: '', speedMode: true,
@@ -1850,16 +1850,18 @@ function initMap() {
 }
 function clampZoom2D(z) { return Math.max(3, Math.min(18, z)); }
 function baseFollowZoom2D() {
-  // 전체 경로의 가로·세로 폭과 실제 화면 비율이 반영된 맞춤 줌(fitZoom) + 0.6(약 1.5배 확대)을 기준으로 사용
+  // 전체 경로의 가로·세로 폭과 실제 화면 비율이 반영된 맞춤 줌(fitZoom) + 초 선택 연동 보정
+  const dur = Math.max(1, Number(state.dur) || 10);
+  const durBonus = Math.max(-0.6, Math.min(1.8, Math.log2(dur / 10) * 0.65));
   const sel = selectedTrips();
   if (sel.length && state.map) {
     try {
       const fitZ = state.map.getBoundsZoom(selBounds(sel), false, L.point(100, 100));
-      return Math.max(8.5, Math.min(15.8, fitZ + 0.6));
+      return Math.max(8.5, Math.min(15.8, fitZ + 0.6 + durBonus));
     } catch { /* fallback below */ }
   }
   const km = Math.max(1, state.totalKm2 || 0);
-  return Math.max(8.5, Math.min(15.8, 16.4 - Math.log2(km) * 0.72));
+  return Math.max(8.5, Math.min(15.8, 16.4 - Math.log2(km) * 0.72 + durBonus));
 }
 function followZoom2D() {
   return clampZoom2D(baseFollowZoom2D() + (Number(state.zoomAdj) || 0));
@@ -2172,7 +2174,7 @@ function build2DLayers() {
       iconSize: [44, 44], iconAnchor: [22, 22]
     });
     state.car = L.marker(sel[0].points[0], { icon: carIcon, interactive: true, keyboard: false, zIndexOffset: 500 }).addTo(map);
-    state.car.bindTooltip(formatCarBadge2D(), { permanent: true, interactive: true, direction: 'bottom', offset: [0, Math.round(18 * carScale2())], className: 'car-dist', opacity: 0 });
+    state.car.bindTooltip(formatCarBadge2D(), { permanent: true, interactive: true, direction: 'bottom', offset: [0, Math.round(23 * carScale2())], className: 'car-dist', opacity: 0 });
     state.car.on('click', ev => { if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent); cycleBadgeMode(); });
     state.car.on('tooltipopen', () => {
       const tipEl = state.car && state.car.getTooltip && state.car.getTooltip().getElement();
@@ -4831,7 +4833,7 @@ function updateCarSizeDOM() {
     }
     const tp = state.car.getTooltip();
     if (tp) {
-      tp.options.offset = L.point(0, Math.round(18 * carScale2()));
+      tp.options.offset = L.point(0, Math.round(23 * carScale2()));
       try { tp.update(); } catch { /* noop */ }
     }
   }
@@ -7409,7 +7411,7 @@ const drawPin = (p, text) => {
 
 // 차: 방향별 스프라이트 (인접 프레임 크로스페이드로 부드럽게)
 const carS = toScreen(st.car);
-const carLen = Math.max(54, W * 0.082) * (opts.carScale ?? 1);
+const carLen = Math.max(70, W * 0.107) * (opts.carScale ?? 1);
 // 인트로 줌인 중에는 카메라 이동 때문에 차가 미끄러져 보이므로
 // 차와 거리 배지를 숨기고, 주행이 시작될 때 짧게 페이드인합니다.
 const appearAlpha = st.phase === 'intro' ? 0
