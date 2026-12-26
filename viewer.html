@@ -571,7 +571,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 502</div>
+        <div class="topMenuVer">Version 503</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2406,7 +2406,7 @@ function segProgressAt(seg, local) {
   local = Math.max(0, Math.min(1, local));
   if (!state.speedMode || !seg) return { e: segEase(local), curSpd: null, charging: false, isPeak: false };
   const dr = (seg.driveRatio != null && seg.driveRatio > 0) ? seg.driveRatio : 1;
-  if (local >= dr) return { e: 1, curSpd: 0, charging: true, isPeak: false };
+  if (local >= dr) return { e: 1, curSpd: 0, charging: true, chargeFrac: Math.max(0, Math.min(1, (local - dr) / Math.max(1e-9, 1 - dr))), isPeak: false };
   const dx = local / dr;
   if (seg.spdProf) {
     const s = sampleSpeedProfile(seg.spdProf, dx);
@@ -2434,7 +2434,7 @@ function posAtSegs(segs, u) {
   const pr = segProgressAt(seg, local);
   const pt = pointAtDist(t.points, t.cum, t.computedKm * pr.e);
   const km = seg.kmStart + t.displayKm * pr.e;
-  return { idx, seg, local, e: pr.e, pt, km, curSpd: pr.curSpd, charging: pr.charging, isPeak: pr.isPeak };
+  return { idx, seg, local, e: pr.e, pt, km, curSpd: pr.curSpd, charging: pr.charging, chargeFrac: pr.chargeFrac || 0, isPeak: pr.isPeak };
 }
 function posAt2(u) { return posAtSegs(state.segs2, u); }
 function bearingBetween(a, b) {
@@ -2682,7 +2682,7 @@ function draw2D(u) {
     ? Math.max(0, Math.min(1, st.km / _totKm2))
     : Math.max(0, Math.min(1, u));
   window.__lastDistFrac = _f2;
-  if (!state.exporting2d) updateBattLive(_f2, state.playing || (u > 0 && u <= 1), st ? st.idx : -1, !!state.playing);
+  if (!state.exporting2d) updateBattLive(_f2, state.playing || (u > 0 && u <= 1), st ? st.idx : -1, !!state.playing, (st && st.charging) ? (st.chargeFrac || 0) : 0);
 }
 function selBounds(sel) {
   const all = [];
@@ -4241,8 +4241,9 @@ function updateChipsDriving(segIdx, active) {
     window.__lastDriveChipIdx = -1;
   }
 }
-function updateBattLive(frac, active, segIdxHint, playing) {
+function updateBattLive(frac, active, segIdxHint, playing, chgFrac) {
   if (playing == null) playing = !!playing;
+  const _cf = Math.max(0, Math.min(1, Number(chgFrac) || 0));
   const info = window.__battLiveInfo;
   const ba = $('battArrow'), uamt = $('battUsedAmt');
   const kwhMode = battUnit === 'kwh';
@@ -4369,6 +4370,12 @@ function updateBattLive(frac, active, segIdxHint, playing) {
       }
       usedP += curS.usedPct * lf;
       if (curS.usedKwh != null) usedK += curS.usedKwh * lf; else hasAllK = false;
+      if (_cf > 0 && curS.chgAfterPct > 0) {
+        const _addP = curS.chgAfterPct * _cf;
+        curPct = Math.min(100, curPct + _addP);
+        chgP += _addP;
+        if (curS.chgAfterKwh != null) chgK += curS.chgAfterKwh * _cf; else hasChgK = false;
+      }
     }
     if (segsEl && segsEl.children.length === 10) {
       const curN = Math.max(0, Math.min(10, Math.ceil(curPct / 10)));
