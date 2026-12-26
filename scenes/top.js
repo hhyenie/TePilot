@@ -126,20 +126,31 @@ export function create(coreCtx) {
     }
 
     function measure() {
-      if (!carEl.getBoundingClientRect) return;
-      W = window.innerWidth; H = window.innerHeight;
+      W = window.innerWidth || document.documentElement.clientWidth || 0;
+      H = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (!W || !H || !cv) return;
       DPR = Math.min(window.devicePixelRatio || 1, 2.5);
       cv.width = Math.max(1, Math.round(W * DPR));
       cv.height = Math.max(1, Math.round(H * DPR));
       cv.style.width = W + 'px';
       cv.style.height = H + 'px';
-      var r = carEl.getBoundingClientRect();
+      /* CSS 규격(left:50%, top:54.77%, height:41.47vh)으로 직접 계산해
+         장면 전환 슬라이드·줌인·exiting/returning·이미지 미로드 시에도 좌표가 깨지지 않게 한다 */
+      var aspect = (carEl && carEl.naturalWidth > 0 && carEl.naturalHeight > 0)
+        ? (carEl.naturalWidth / carEl.naturalHeight) : (439 / 900);
+      var carH = H * 0.4147;
+      var carW = carH * aspect;
+      var carCx = W / 2;
+      var carCy = H * 0.5477;
+      var carTop = carCy - carH / 2;
+      var carBottom = carCy + carH / 2;
+      var carLeft = carCx - carW / 2;
       G = {
-        cx: W / 2,
-        car: { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2, top: r.top, bottom: r.bottom },
-        laneL: W / 2 - r.width * 0.82, laneR: W / 2 + r.width * 0.82,
+        cx: carCx,
+        car: { x: carLeft, y: carTop, w: carW, h: carH, cx: carCx, cy: carCy, top: carTop, bottom: carBottom },
+        laneL: carCx - carW * 0.82, laneR: carCx + carW * 0.82,
         outerL: W * 0.038, outerR: W * 0.962,
-        blue: { l: W / 2 - r.width * 0.45, r: W / 2 + r.width * 0.45, top: -40, bottom: r.top + r.height * 0.07 }
+        blue: { l: carCx - carW * 0.45, r: carCx + carW * 0.45, top: -40, bottom: carTop + carH * 0.07 }
       };
       if (labelEl) labelEl.style.top = Math.round(H * 0.55 + 38) + 'px'; /* 원 바로 아래 */
       if (!noisePat) makeNoise();
@@ -179,7 +190,7 @@ export function create(coreCtx) {
     }
 
     function draw() {
-      if (!W || !H || !G.car) return;
+      if (!W || !H || !ctx || !G.car || !(G.car.w > 0) || !(G.car.h > 0)) return;
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
