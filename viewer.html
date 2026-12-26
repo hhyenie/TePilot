@@ -554,7 +554,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 478</div>
+        <div class="topMenuVer">Version 479</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -1657,14 +1657,18 @@ async function loadData() {
   state.k = (q.get('k') || '').trim();
   if (state.k) { try { localStorage.setItem('tepilot_key', state.k); } catch { /* noop */ } }
   else { try { state.k = (localStorage.getItem('tepilot_key') || '').trim(); } catch { /* noop */ } }
+  const rawDay = String(q.get('day') || '').trim();
+  const isLatest = rawDay.toLowerCase() === 'latest' || q.get('latest') === '1';
   const calTopEl = $('datePill');
-  if (calTopEl) {
+  const setCalHref = (dayVal) => {
+    if (!calTopEl) return;
     const cu = new URL('calendar.html', location.href);
     if (api) cu.searchParams.set('api', api);
     if (state.k) cu.searchParams.set('k', state.k);
-    if (q.get('day')) cu.searchParams.set('day', q.get('day'));
+    if (dayVal && /^\d{4}-\d{2}-\d{2}$/.test(dayVal)) cu.searchParams.set('day', dayVal);
     calTopEl.href = cu.toString();
-  }
+  };
+  setCalHref(isLatest ? '' : rawDay);
   const params = apiParamsFromQuery(q);
   if (!params.k && state.k) params.k = state.k;
   clearTimeout(window.__bootProgHideT);
@@ -1675,12 +1679,36 @@ async function loadData() {
     if (ldTxt && msg) ldTxt.textContent = msg;
   };
   let bootProg = 15, bootTimer = 0;
-  if (!api || (!params.id && !params.day && !params.from && !params.to)) {
+  if (!api || (!isLatest && !params.id && !params.day && !params.from && !params.to)) {
     setBootProg(100, '샘플 일정 준비 완료');
     applyData(normalizeTrips(buildSampleTrips()), '샘플 일정');
     if (ldPb) ldPb.classList.remove('blue');
     if (ldPw) ldPw.hidden = true;
     return;
+  }
+  if (isLatest) {
+    setBootProg(20, '최근 주행 날짜 찾는 중…');
+    try {
+      const lp = { latest: '1' };
+      if (params.k) lp.k = params.k;
+      const lr = await loadJsonp(api, lp);
+      if (!lr || typeof lr !== 'object') throw new Error('응답 형식이 올바르지 않습니다');
+      if (lr.ok === false) throw new Error(lr.error === 'unauthorized' ? '인증 키가 올바르지 않아요. 링크의 키를 확인해 주세요' : (lr.error || lr.message || 'Apps Script가 오류를 반환했습니다'));
+      const lList = Array.isArray(lr.trips) ? lr.trips : (lr.trip ? [lr.trip] : []);
+      const lDt = lList[0] ? String(lList[0].dt || '').trim() : '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(lDt)) throw new Error('최근 주행 날짜를 찾지 못했어요');
+      delete params.id;
+      delete params.from;
+      delete params.to;
+      params.day = lDt;
+      setCalHref(lDt);
+      setBootProg(38, lDt + ' 주행 기록 불러오는 중…');
+    } catch (e) {
+      showBanner('최근 경로를 불러오지 못했습니다: ' + e.message + ' — 샘플 일정을 보여드려요.', 'error', api);
+      applyData(normalizeTrips(buildSampleTrips()), '샘플 일정');
+      if (ldPb) window.__bootProgHideT = setTimeout(() => { ldPb.classList.remove('blue'); ldPb.style.width = '0%'; if (ldPw) ldPw.hidden = true; }, 220);
+      return;
+    }
   }
   const cKey = tpCacheKey(params);
   const cached = tpCacheRead(cKey);
