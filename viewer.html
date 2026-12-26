@@ -561,6 +561,7 @@
           <button id="tab3d" class="tab" type="button"><span class="dot">○</span> 3D</button>
         </div>
         <button id="exTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>영상 저장</span></button>
+        <button id="copyLinkTop" class="topMenuItem" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>링크 복사</span></button>
         <a id="startTop" class="topMenuItem" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span>운전 시작</span></a>
         <a class="topMenuItem" href="https://github.com/hhyenie/TePilot/blob/main/INSTALL.md" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>설치 안내</span></a>
         <a class="topMenuItem" href="https://github.com/hhyenie/TePilot/blob/main/MANUAL.md" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>사용설명서</span></a>
@@ -571,7 +572,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 507</div>
+        <div class="topMenuVer">Version 508</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -5954,6 +5955,32 @@ function bindUI() {
   if (menuTopEl) menuTopEl.addEventListener('click', () => setTopMenu(topMenuEl.hidden));
   // 툴팁은 X 버튼으로만 닫힌다 (밖을 눌러도 닫히지 않음)
   // 좌상단 새로고침: start.html과 같이 캐시를 피해 최신 버전을 다시 받는다 (api/id/k 등 파라미터는 유지)
+  if ($('copyLinkTop')) $('copyLinkTop').addEventListener('click', () => {
+    const btn = $('copyLinkTop');
+    const lbl = btn.querySelector('span');
+    const u = new URL(location.href);
+    const vVal = u.searchParams.get('v');
+    if (vVal && /^\d{10,}$/.test(vVal)) u.searchParams.delete('v');
+    const urlStr = u.toString();
+    const done = () => {
+      if (lbl) lbl.textContent = '복사됨!';
+      setTimeout(() => { if (lbl) lbl.textContent = '링크 복사'; }, 1400);
+    };
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = urlStr;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (e) { prompt('링크를 복사해 주세요', urlStr); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(urlStr).then(done, fallback);
+    } else fallback();
+  });
   if ($('refreshTop')) $('refreshTop').addEventListener('click', () => {
     const u = new URL(location.href);
     u.searchParams.set('v', String(Date.now()));
