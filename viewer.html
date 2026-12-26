@@ -569,7 +569,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 500</div>
+        <div class="topMenuVer">Version 501</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2612,11 +2612,22 @@ function draw2D(u) {
           if (_curEl.className !== 'chg') {
             _curEl.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#ef4444" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke" style="vertical-align:middle;filter:drop-shadow(0 1px 3px rgba(15,23,42,.28))" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
             _curEl.className = 'chg';
+            window.__lastCurSpdAt = performance.now();
+            window.__lastCurSpdVal = 'chg';
           }
         } else {
           const _sv = String((st.curSpd != null && !_isSum2) ? st.curSpd : 0);
-          _curEl.innerHTML = '<span>' + _sv + '</span><span class="curUnit">km/h</span>';
-          _curEl.className = (!_isSum2 && st.isPeak) ? 'peak' : '';
+          const _cls = (!_isSum2 && st.isPeak) ? 'peak' : '';
+          const _now = performance.now();
+          const _force = !state.playing || _isSum2 || _curEl.className === 'chg' || _curEl.className !== _cls || window.__lastCurSpdVal == null;
+          if (_force || (_now - (window.__lastCurSpdAt || 0) >= 160)) {
+            if (window.__lastCurSpdVal !== _sv) {
+              _curEl.innerHTML = '<span>' + _sv + '</span><span class="curUnit">km/h</span>';
+              window.__lastCurSpdVal = _sv;
+            }
+            if (_curEl.className !== _cls) _curEl.className = _cls;
+            window.__lastCurSpdAt = _now;
+          }
         }
         _curEl.hidden = false;
       } else {
