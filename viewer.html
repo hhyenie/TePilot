@@ -569,7 +569,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 498</div>
+        <div class="topMenuVer">Version 499</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2738,9 +2738,12 @@ function parkTxtOf(tr, prev) {
   let m = NaN;
   const r = tr && tr.raw;
   const v = r ? r['주차(분)'] : null;
-  if (v != null && String(v).trim() !== '') {
-    m = Math.round(Number(String(v).replace(/[^0-9.\-]/g, '')));
-  } else if (prev && tr) {
+  const vs = v != null ? String(v).trim() : '';
+  const isErr = !vs || /^#|err:|nan/i.test(vs);
+  if (!isErr) {
+    m = Math.round(Number(vs.replace(/[^0-9.\-]/g, '')));
+  }
+  if ((!isFinite(m) || m <= 0) && prev && tr) {
     const pStart = tripTsOf(prev.dt, prev.st);
     let pEnd = tripTsOf(prev.dt, prev.et);
     if (isFinite(pStart) && isFinite(pEnd) && pEnd < pStart) pEnd += 86400000;
