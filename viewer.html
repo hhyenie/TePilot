@@ -572,7 +572,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 510</div>
+        <div class="topMenuVer">Version 511</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2255,7 +2255,7 @@ function build2DTimeline() {
       ? t.d
       : (avgKmh ? (t.displayKm / avgKmh) * 60 : Math.max(0.5, t.displayKm));
     const chgPct = (i < sel.length - 1) ? chargeDelta(t, sel[i + 1]) : 0;
-    const dwellMin = chgPct > 0 ? Math.max(8, chgPct * 0.8) : 0;
+    const dwellMin = chgPct > 0 ? Math.min(20, Math.max(8, chgPct * 0.8)) : 0;
     return Math.max(1e-6, driveMin + dwellMin);
   });
   const total = shares.reduce((a, b) => a + b, 0) || 1;
@@ -2266,7 +2266,7 @@ function build2DTimeline() {
     let driveRatio = 1, chgPct = 0, spdProf = null;
     if (state.speedMode) {
       chgPct = (i < sel.length - 1) ? chargeDelta(t, sel[i + 1]) : 0;
-      const dwellMin = chgPct > 0 ? Math.max(8, chgPct * 0.8) : 0;
+      const dwellMin = chgPct > 0 ? Math.min(20, Math.max(8, chgPct * 0.8)) : 0;
       driveRatio = dwellMin > 0 ? Math.max(0.15, (shares[i] - dwellMin) / shares[i]) : 1;
       const _sp = speedOfTrip(t);
       const _avg = (_sp && _sp.avg != null && _sp.avg > 0) ? _sp.avg : ((t.d > 0) ? (t.displayKm / (t.d / 60)) : 0);
