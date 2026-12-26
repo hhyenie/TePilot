@@ -555,7 +555,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 487</div>
+        <div class="topMenuVer">Version 488</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2135,7 +2135,7 @@ function addStopLabels2D(map, sel) {
       html: '<div class="poi-pill">' + escHtml2(text) + '</div>',
       iconSize: [0, 0], iconAnchor: [0, 0]
     });
-    const m = L.marker(ll, { icon, interactive: false, keyboard: false, zIndexOffset: 300 }).addTo(map);
+    const m = L.marker(ll, { icon, interactive: false, keyboard: false, zIndexOffset: 420 }).addTo(map);
     m._revealAt = revealAt;
     m._text = text;
     m._kind = kind;
