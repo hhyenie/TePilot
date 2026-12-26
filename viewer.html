@@ -569,7 +569,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 499</div>
+        <div class="topMenuVer">Version 500</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -4669,14 +4669,35 @@ function updateMeta() {
         const dLng = (p2[1] - p1[1]) * 111.32 * Math.cos(((p1[0] + p2[0]) * 0.5) * Math.PI / 180);
         return dLat * dLat + dLng * dLng;
       };
-      let bestLbl = '', bestD = -1;
-      for (const tr of sel) {
+      const stayMinAt = (idx) => {
+        if (idx >= sel.length - 1) return 0;
+        const cur = sel[idx], nxt = sel[idx + 1];
+        const rv = nxt && nxt.raw ? nxt.raw['주차(분)'] : null;
+        const rvs = rv != null ? String(rv).trim() : '';
+        if (rvs && !/^#|err:|nan/i.test(rvs)) {
+          const pm = Math.round(Number(rvs.replace(/[^0-9.\-]/g, '')));
+          if (isFinite(pm) && pm > 0) return pm;
+        }
+        const cS = tripTsOf(cur.dt, cur.st);
+        let cE = tripTsOf(cur.dt, cur.et);
+        if (isFinite(cS) && isFinite(cE) && cE < cS) cE += 86400000;
+        const nS = tripTsOf(nxt.dt, nxt.st);
+        if (isFinite(cE) && isFinite(nS) && nS > cE) return Math.round((nS - cE) / 60000);
+        return 0;
+      };
+      let stayBestLbl = '', stayBestM = 0;
+      let farBestLbl = '', farBestD = -1;
+      for (let i = 0; i < sel.length; i++) {
+        const tr = sel[i];
         const lbl = shortPlace(tr.ba || tr.b, 99) || '';
         if (!lbl || lbl === startLbl) continue;
+        const sm = stayMinAt(i);
+        if (sm > stayBestM) { stayBestM = sm; stayBestLbl = lbl; }
         const pt = (tr.points && tr.points.length) ? tr.points[tr.points.length - 1] : null;
         const d = orig ? dist2(orig, pt) : 0;
-        if (d > bestD || (bestD < 0 && !bestLbl)) { bestD = d; bestLbl = lbl; }
+        if (d > farBestD || (farBestD < 0 && !farBestLbl)) { farBestD = d; farBestLbl = lbl; }
       }
+      const bestLbl = stayBestM > 0 ? stayBestLbl : farBestLbl;
       routeTitle = bestLbl ? (startLbl + ' → ' + bestLbl + ' 왕복') : (startLbl + ' 일대 왕복');
     }
     const baseTitle = routeTitle;
