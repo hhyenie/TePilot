@@ -554,7 +554,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 480</div>
+        <div class="topMenuVer">Version 481</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -775,7 +775,7 @@
             <div class="ytTimesRow"><span id="ytCur2">00:00</span><span id="ytTot2">00:10</span></div>
             <div class="ytCtrlRow">
               <div class="ytLeft">
-                <button id="spdModeBtn" class="btn ghost" type="button" aria-pressed="true" title="거리/속도 기반 재생 전환">속도</button>
+                <button id="spdModeBtn" class="btn ghost" type="button" aria-pressed="true" title="거리 기준/시간 기준 재생 전환">시간 기준</button>
                 <span class="ytTime" id="ytTime2" hidden>00:00 / 00:10</span>
               </div>
               <div class="ytCenter">
@@ -5307,7 +5307,7 @@ function bindUI() {
   if ($('spdModeBtn')) {
     const syncSpdBtn = () => {
       const b = $('spdModeBtn');
-      b.textContent = state.speedMode ? '속도' : '거리';
+      b.textContent = state.speedMode ? '시간 기준' : '거리 기준';
       b.setAttribute('aria-pressed', state.speedMode ? 'true' : 'false');
     };
     syncSpdBtn();
