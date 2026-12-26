@@ -110,12 +110,12 @@
   #summary2{touch-action:none}
   #panel:not(.docked) .ytCh{touch-action:none}
   #datePill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:960;
-    height:40px;padding:0 14px 0 11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-    background:#fff;color:#0f172a;border-radius:999px;font-size:13.5px;font-weight:800;
+    height:46px;padding:0 16px 0 13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    background:#fff;color:#0f172a;border-radius:999px;font-size:14.5px;font-weight:800;
     box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);
     white-space:nowrap;pointer-events:auto;text-decoration:none;cursor:pointer;
     font-variant-numeric:tabular-nums;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent}
-  #datePill .dpCalIc{width:20px;height:20px;flex:0 0 auto;display:block}
+  #datePill .dpCalIc{width:22px;height:22px;flex:0 0 auto;display:block}
   #datePill:active{transform:translateX(-50%) scale(.96)}
   #datePill[hidden]{display:none!important}
   #tabsRow.menuModeRow{display:flex;gap:4px;padding:3px;margin:2px 4px 6px;
@@ -395,7 +395,7 @@
   .topRight{position:absolute;top:10px;right:8px;z-index:960;display:flex;gap:6px}
   .topBtn{border:0;
     background:#fff;color:#111;border-radius:50%;
-    width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    width:46px;height:46px;padding:0;display:inline-flex;align-items:center;justify-content:center;
     box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer}
   .topBtn:active{transform:scale(.94)}
   #refreshTop{position:relative;overflow:visible}
@@ -420,11 +420,11 @@
     0%{transform:rotate(0deg)}
     100%{transform:rotate(360deg)}
   }
-  #refreshTop svg{width:20px;height:20px;display:block}
+  #refreshTop svg{width:22px;height:22px;display:block}
   #refreshVer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:9px;font-weight:800;line-height:1;padding-top:1px;color:#111;
     pointer-events:none;font-variant-numeric:tabular-nums}
-  #menuTop svg{width:18px;height:18px;display:block}
+  #menuTop svg{width:21px;height:21px;display:block}
   #menuTop svg[hidden]{display:none!important}
   #menuTop .menuDots,#menuTop .menuX{transform-origin:12px 12px;transition:opacity .22s ease,transform .3s cubic-bezier(.34,1.4,.64,1)}
   #menuTop .menuX{opacity:0;transform:rotate(-90deg) scale(.5)}
@@ -435,7 +435,7 @@
     background:#fff;border:0;border-radius:12px;
     filter:drop-shadow(0 6px 18px rgba(15,23,42,.16)) drop-shadow(0 0 1px rgba(0,0,0,.09))}
   #topMenu[hidden]{display:none!important}
-  #topMenu::before{content:"";position:absolute;top:-5px;right:15px;width:10px;height:10px;
+  #topMenu::before{content:"";position:absolute;top:-5px;right:18px;width:10px;height:10px;
     transform:rotate(45deg);background:#fff;border-radius:2px 0 0 0}
   .topMenuItem{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;
     padding:11px 12px;border:0;border-radius:11px;background:transparent;color:#0f172a;
@@ -456,7 +456,7 @@
     font-variant-numeric:tabular-nums;background:none;border:0;cursor:pointer;padding:6px 0}
   #exTop:disabled{opacity:.5;cursor:default}
   .navFloat{position:absolute;right:8px;top:0;z-index:1;pointer-events:auto;
-    width:40px;height:40px;padding:0;border-radius:50%;
+    width:48px;height:48px;padding:0;border-radius:50%;
     display:inline-flex;align-items:center;justify-content:center;
     background:#fff;border:0;
     color:#111;box-shadow:0 2px 10px rgba(0,0,0,.09),0 0 1px rgba(0,0,0,.06);cursor:pointer;
@@ -464,15 +464,15 @@
     transition:color .2s ease,background .2s ease,border-color .2s ease,transform var(--sheet-dur) var(--sheet-ease),opacity .18s ease}
   .navFloat.avoidTop{opacity:0!important;pointer-events:none!important}
   .navFloat:active{opacity:.82}
-  .navFloat svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .navFloat svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .navFloat.on{color:#2f6df6}
   .navFloat.on svg{fill:none;stroke:#2f6df6}
   #leftFloatCol{position:absolute;left:8px;top:0;z-index:1;
     display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;
-    min-height:178px;pointer-events:none;will-change:transform;
+    min-height:192px;pointer-events:none;will-change:transform;
     transition:opacity .18s ease,transform var(--sheet-dur) var(--sheet-ease)}
   #curSpdNum{position:absolute;left:0;right:0;bottom:calc(100% + 6px);
-    font-size:20px;font-weight:900;line-height:1;color:#0f172a;letter-spacing:-0.04em;
+    font-size:23px;font-weight:900;line-height:1;color:#0f172a;letter-spacing:-0.04em;
     font-variant-numeric:tabular-nums;text-shadow:0 0 4px rgba(255,255,255,.95),0 1px 2px rgba(255,255,255,.9);
     text-align:center;pointer-events:none;transition:color .18s ease,transform .18s ease}
   #curSpdNum.peak{color:#dc2626;transform:scale(1.12)}
@@ -480,28 +480,28 @@
   @keyframes curChgPulse{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:1;transform:scale(1.12)}}
   #curSpdNum[hidden]{display:none!important}
   #leftFloatCol.avoidTop{opacity:0!important}
-  .spdSign{width:44px;height:44px;border-radius:50%;box-sizing:border-box;
+  .spdSign{width:50px;height:50px;border-radius:50%;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:#fff;box-shadow:0 3px 10px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08);
     font-variant-numeric:tabular-nums}
   .spdSign[hidden]{display:none!important}
-  .spdSign.max{border:5px solid #dc2626}
-  .spdSign.avg{width:44px;height:36px;border-radius:6px;background:#f8b51d;border:1.5px solid #111827;box-shadow:0 0 0 2px #f8b51d,0 3px 10px rgba(15,23,42,.18);padding:1px 0;gap:1px}
-  .spdSign .spdVal{font-size:15px;font-weight:900;color:#0f172a;line-height:.95;letter-spacing:-.05em;margin-bottom:1px}
-  .spdSign .spdLbl{font-size:9px;font-weight:800;line-height:1;margin-bottom:.5px;letter-spacing:-.04em}
+  .spdSign.max{border:5.5px solid #dc2626}
+  .spdSign.avg{width:50px;height:40px;border-radius:7px;background:#f8b51d;border:1.5px solid #111827;box-shadow:0 0 0 2px #f8b51d,0 3px 10px rgba(15,23,42,.18);padding:1px 0;gap:1px}
+  .spdSign .spdVal{font-size:17px;font-weight:900;color:#0f172a;line-height:.95;letter-spacing:-.05em;margin-bottom:1px}
+  .spdSign .spdLbl{font-size:10px;font-weight:800;line-height:1;margin-bottom:.5px;letter-spacing:-.04em}
   .spdSign.max .spdLbl{color:#dc2626}
-  .spdSign.avg .spdLbl{color:#111827;font-size:8.5px;font-weight:900;letter-spacing:-.05em;margin-bottom:0;line-height:1}
-  .spdSign.avg .spdVal{color:#111827;font-size:15px;font-weight:900;letter-spacing:-.05em;margin-bottom:0;line-height:1}
+  .spdSign.avg .spdLbl{color:#111827;font-size:9.5px;font-weight:900;letter-spacing:-.05em;margin-bottom:0;line-height:1}
+  .spdSign.avg .spdVal{color:#111827;font-size:16.5px;font-weight:900;letter-spacing:-.05em;margin-bottom:0;line-height:1}
   #weatherPill{position:relative;
-    width:44px;padding:6px 0 9px;border-radius:22px;box-sizing:border-box;
-    display:flex;flex-direction:column;align-items:center;gap:2px;
+    width:50px;padding:7px 0 10px;border-radius:25px;box-sizing:border-box;
+    display:flex;flex-direction:column;align-items:center;gap:2.5px;
     background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08);
     pointer-events:none;transition:opacity .18s ease,transform .18s ease}
   #weatherPill[hidden]{display:none!important}
-  #weatherPill .wpIc{width:26px;height:22px;display:flex;align-items:center;justify-content:center;transition:opacity .2s ease}
-  #weatherPill .wpIc svg{width:26px;height:22px;display:block}
-  #weatherPill .wpTemp{font-size:13px;font-weight:700;color:#334155;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em;transition:opacity .2s ease}
-  #weatherPill .wpDust{margin-top:1px;width:32px;height:16px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;line-height:1;padding-bottom:.5px;color:#fff;background:#4b89f5;letter-spacing:-.02em;transition:background-color .22s ease,opacity .2s ease}
+  #weatherPill .wpIc{width:30px;height:25px;display:flex;align-items:center;justify-content:center;transition:opacity .2s ease}
+  #weatherPill .wpIc svg{width:30px;height:25px;display:block}
+  #weatherPill .wpTemp{font-size:14px;font-weight:700;color:#334155;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em;transition:opacity .2s ease}
+  #weatherPill .wpDust{margin-top:1px;width:36px;height:17px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;line-height:1;padding-bottom:.5px;color:#fff;background:#4b89f5;letter-spacing:-.02em;transition:background-color .22s ease,opacity .2s ease}
   #weatherPill .wpDust.good{background:#4b89f5}
   #weatherPill .wpDust.mod{background:#34c759}
   #weatherPill .wpDust.bad{background:#ff9500}
@@ -556,7 +556,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 491</div>
+        <div class="topMenuVer">Version 492</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -5488,7 +5488,7 @@ function bindUI() {
     const topL = document.querySelector('.topLeft');
     const topLeftBottom = topL ? Math.round(topL.getBoundingClientRect().bottom) : (safeT + 56);
     const lcEl0 = $('leftFloatCol');
-    const lcH = lcEl0 ? (lcEl0.offsetHeight || 178) : 178;
+    const lcH = lcEl0 ? (lcEl0.offsetHeight || 192) : 192;
     sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural, topLeftBottom, lcH };
     return sheetM;
   };
@@ -5510,9 +5510,9 @@ function bindUI() {
       m.sheetTop + sheetDyOf(m, m.statH, false) - SHEET_SHADOW_PAD,
       m.sheetTop + dy - SHEET_SHADOW_PAD
     );
-    const lcH = m.lcH || 178;
+    const lcH = m.lcH || 192;
     const lcY = pinTopY - 10 - lcH;
-    const trY = pinTopY - 10 - 40;
+    const trY = pinTopY - 10 - 48;
     const topLim = (m.topLeftBottom || 64) + 10;
     const lcEl = $('leftFloatCol');
     if (lcEl) {
