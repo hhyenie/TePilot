@@ -7,7 +7,7 @@
 
 const CSS = `
 .scene-top .stage{position:absolute;inset:0;background:#070b14;overflow:hidden}
-.scene-top .road{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.scene-top .road{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;transform:translateZ(0);backface-visibility:hidden}
 .scene-top .car{position:absolute;left:50%;top:54.77%;height:41.47vh;width:auto;transform:translate(-50%,-50%);z-index:1;
 pointer-events:none;filter:drop-shadow(0 14px 26px rgba(0,0,0,.65));will-change:transform;
 transition:transform 1.1s cubic-bezier(.55,.06,.85,.36)}
@@ -130,10 +130,15 @@ export function create(coreCtx) {
       H = window.innerHeight || document.documentElement.clientHeight || 0;
       if (!W || !H || !cv) return;
       DPR = Math.min(window.devicePixelRatio || 1, 2.5);
-      cv.width = Math.max(1, Math.round(W * DPR));
-      cv.height = Math.max(1, Math.round(H * DPR));
-      cv.style.width = W + 'px';
-      cv.style.height = H + 'px';
+      var pw = Math.max(1, Math.round(W * DPR));
+      var ph = Math.max(1, Math.round(H * DPR));
+      var sizeChanged = (cv.width !== pw || cv.height !== ph);
+      if (sizeChanged) {
+        cv.width = pw;
+        cv.height = ph;
+        cv.style.width = W + 'px';
+        cv.style.height = H + 'px';
+      }
       /* CSS 규격(left:50%, top:54.77%, height:41.47vh)으로 직접 계산해
          장면 전환 슬라이드·줌인·exiting/returning·이미지 미로드 시에도 좌표가 깨지지 않게 한다 */
       var aspect = (carEl && carEl.naturalWidth > 0 && carEl.naturalHeight > 0)
@@ -153,12 +158,17 @@ export function create(coreCtx) {
         blue: { l: carCx - carW * 0.45, r: carCx + carW * 0.45, top: -40, bottom: carTop + carH * 0.07 }
       };
       if (labelEl) labelEl.style.top = Math.round(H * 0.55 + 38) + 'px'; /* 원 바로 아래 */
-      if (!noisePat) makeNoise();
+      if (!noisePat) { try { makeNoise(); } catch (e) { noisePat = null; } }
       /* 점선은 실제 차선처럼 짧고 가늘게. 길고 굵은 캡슐 모양은 멈췄을 때 어설프다 */
-      laneSprites = [
-        { sp: makeDashSprite(W * 0.020, H * 0.085, 0.50), x: G.laneL, dash: H * 0.085, gap: H * 0.105 },
-        { sp: makeDashSprite(W * 0.020, H * 0.085, 0.50), x: G.laneR, dash: H * 0.085, gap: H * 0.105 }
-      ];
+      if (sizeChanged || !laneSprites.length) {
+        laneSprites = [
+          { sp: makeDashSprite(W * 0.020, H * 0.085, 0.50), x: G.laneL, dash: H * 0.085, gap: H * 0.105 },
+          { sp: makeDashSprite(W * 0.020, H * 0.085, 0.50), x: G.laneR, dash: H * 0.085, gap: H * 0.105 }
+        ];
+      } else {
+        laneSprites[0].x = G.laneL;
+        laneSprites[1].x = G.laneR;
+      }
       draw();
     }
 
@@ -446,9 +456,29 @@ export function create(coreCtx) {
     }
 
     var rzT = 0;
+    var redrawT1 = 0;
+    var redrawRaf1 = 0;
+    var redrawRaf2 = 0;
+    function scheduleRedraw() {
+      if (redrawRaf1) cancelAnimationFrame(redrawRaf1);
+      if (redrawRaf2) cancelAnimationFrame(redrawRaf2);
+      clearTimeout(redrawT1);
+      redrawRaf1 = requestAnimationFrame(function () {
+        redrawRaf1 = 0;
+        measure();
+        redrawRaf2 = requestAnimationFrame(function () {
+          redrawRaf2 = 0;
+          draw();
+        });
+      });
+      redrawT1 = setTimeout(function () { measure(); }, 160);
+    }
     function onResize() {
       clearTimeout(rzT);
       rzT = setTimeout(measure, 120);
+    }
+    function onVisible() {
+      if (!document.hidden) scheduleRedraw();
     }
 
 
@@ -565,10 +595,13 @@ export function create(coreCtx) {
       if (carEl.complete && carEl.naturalWidth) measure();
       else carEl.addEventListener('load', measure);
       measure();
+      scheduleRedraw();
       window.addEventListener('resize', onResize);
       window.addEventListener('orientationchange', onResize);
+      window.addEventListener('pageshow', scheduleRedraw);
+      document.addEventListener('visibilitychange', onVisible);
     },
-    onShown: function () { measure(); },
+    onShown: function () { measure(); scheduleRedraw(); },
     depart: depart,
     finishDeparture: finishDeparture,
     revert: revert,
@@ -580,10 +613,15 @@ export function create(coreCtx) {
       clearTimeout(returnTimer);
       clearTimeout(restartTimer);
       clearTimeout(rzT);
+      clearTimeout(redrawT1);
+      if (redrawRaf1) cancelAnimationFrame(redrawRaf1);
+      if (redrawRaf2) cancelAnimationFrame(redrawRaf2);
       if (anim.raf) cancelAnimationFrame(anim.raf);
       anim.active = false;
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      window.removeEventListener('pageshow', scheduleRedraw);
+      document.removeEventListener('visibilitychange', onVisible);
       if (carEl) carEl.removeEventListener('load', measure);
     }
   };
