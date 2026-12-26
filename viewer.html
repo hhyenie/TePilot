@@ -569,7 +569,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 497</div>
+        <div class="topMenuVer">Version 498</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -4655,7 +4655,27 @@ function updateMeta() {
     $('st2').textContent = ''; $('st2').hidden = true;
     renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
   } else {
-    const routeTitle = (shortPlace(first.aa || first.a, 99) || '출발') + ' → ' + (shortPlace(last.ba || last.b, 99) || '도착');
+    const startLbl = shortPlace(first.aa || first.a, 99) || '출발';
+    const endLbl = shortPlace(last.ba || last.b, 99) || '도착';
+    let routeTitle = startLbl + ' → ' + endLbl;
+    if (startLbl === endLbl) {
+      const orig = (first.points && first.points.length) ? first.points[0] : null;
+      const dist2 = (p1, p2) => {
+        if (!p1 || !p2) return -1;
+        const dLat = (p2[0] - p1[0]) * 111.32;
+        const dLng = (p2[1] - p1[1]) * 111.32 * Math.cos(((p1[0] + p2[0]) * 0.5) * Math.PI / 180);
+        return dLat * dLat + dLng * dLng;
+      };
+      let bestLbl = '', bestD = -1;
+      for (const tr of sel) {
+        const lbl = shortPlace(tr.ba || tr.b, 99) || '';
+        if (!lbl || lbl === startLbl) continue;
+        const pt = (tr.points && tr.points.length) ? tr.points[tr.points.length - 1] : null;
+        const d = orig ? dist2(orig, pt) : 0;
+        if (d > bestD || (bestD < 0 && !bestLbl)) { bestD = d; bestLbl = lbl; }
+      }
+      routeTitle = bestLbl ? (startLbl + ' → ' + bestLbl + ' 왕복') : (startLbl + ' 일대 왕복');
+    }
     const baseTitle = routeTitle;
     const kwhRatio = battKwhPerPct();
     let sumK = 0, kOk = sel.length > 0;
