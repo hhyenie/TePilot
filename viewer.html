@@ -473,8 +473,8 @@
     transition:opacity .18s ease,transform var(--sheet-dur) var(--sheet-ease)}
   .spdCombo{width:50px;padding:9px 0 4px;border-radius:25px;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;
-    background:rgba(15,23,42,.36);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-    box-shadow:0 3px 12px rgba(15,23,42,.18),inset 0 0 0 1px rgba(255,255,255,.16);
+    background:rgba(15,23,42,.20);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+    box-shadow:0 3px 12px rgba(15,23,42,.12),inset 0 0 0 1px rgba(255,255,255,.22);
     transition:opacity .18s ease,padding .18s ease}
   .spdCombo.noCur{padding:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
   .spdCombo.noCur .spdSign.max{width:50px;height:50px;border:5.5px solid #dc2626;box-shadow:0 3px 10px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08)}
@@ -484,7 +484,7 @@
   #curSpdNum{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
     width:100%;min-height:26px;gap:1px;
     font-size:19px;font-weight:900;line-height:1;color:#fff;letter-spacing:-0.04em;
-    font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.45);
+    font-variant-numeric:tabular-nums;text-shadow:0 1px 4px rgba(15,23,42,.65);
     text-align:center;pointer-events:none;transition:color .18s ease,transform .18s ease}
   #curSpdNum .curUnit{font-size:8px;font-weight:700;letter-spacing:-.02em;color:rgba(255,255,255,.85);line-height:1}
   #curSpdNum.peak{color:#ff5a5f;transform:scale(1.1)}
@@ -569,7 +569,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 494</div>
+        <div class="topMenuVer">Version 495</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
