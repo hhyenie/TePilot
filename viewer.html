@@ -469,13 +469,13 @@
   .navFloat.on svg{fill:none;stroke:#2f6df6}
   #leftFloatCol{position:absolute;left:8px;top:0;z-index:1;
     display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;
-    min-height:219px;pointer-events:none;will-change:transform;
+    height:232px;min-height:232px;pointer-events:none;will-change:transform;
     transition:opacity .18s ease,transform var(--sheet-dur) var(--sheet-ease)}
   .spdCombo{width:50px;padding:9px 0 4px;border-radius:25px;box-sizing:border-box;
     display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;
     background:rgba(15,23,42,.20);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
     box-shadow:0 3px 12px rgba(15,23,42,.12),inset 0 0 0 1px rgba(255,255,255,.22);
-    transition:opacity .18s ease,padding .18s ease}
+    transition:opacity .18s ease}
   .spdCombo.noCur{padding:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
   .spdCombo.noCur .spdSign.max{width:50px;height:50px;border:5.5px solid #dc2626;box-shadow:0 3px 10px rgba(15,23,42,.10),0 0 1px rgba(15,23,42,.08)}
   .spdCombo.noCur .spdSign.max .spdLbl{font-size:10px}
@@ -569,7 +569,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 496</div>
+        <div class="topMenuVer">Version 497</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -5515,7 +5515,7 @@ function bindUI() {
     const topL = document.querySelector('.topLeft');
     const topLeftBottom = topL ? Math.round(topL.getBoundingClientRect().bottom) : (safeT + 56);
     const lcEl0 = $('leftFloatCol');
-    const lcH = lcEl0 ? (lcEl0.offsetHeight || 219) : 219;
+    const lcH = lcEl0 ? (lcEl0.offsetHeight || 232) : 232;
     sheetM = { vh, sheetTop, maxPanelH, safeB, topChromeD, topChromeF, footerD, footerF, fullH, baseF, statH, midH, midNatural, statNatural, topLeftBottom, lcH };
     return sheetM;
   };
@@ -5537,7 +5537,7 @@ function bindUI() {
       m.sheetTop + sheetDyOf(m, m.statH, false) - SHEET_SHADOW_PAD,
       m.sheetTop + dy - SHEET_SHADOW_PAD
     );
-    const lcH = m.lcH || 219;
+    const lcH = m.lcH || 232;
     const lcY = pinTopY - 10 - lcH;
     const trY = pinTopY - 10 - 48;
     const topLim = (m.topLeftBottom || 64) + 10;
