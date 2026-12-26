@@ -571,7 +571,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 505</div>
+        <div class="topMenuVer">Version 506</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -2301,7 +2301,10 @@ function build2DTimeline() {
       const hasChg = segs[i + 1] && chargeDelta(seg.trip, segs[i + 1].trip) > 0;
       const tick = document.createElement('span');
       tick.className = 'rgTick' + (hasChg ? ' chg' : '');
-      tick.style.left = (seg.to * 100).toFixed(2) + '%';
+      const chgPos = (hasChg && state.speedMode && seg.driveRatio < 1)
+        ? (seg.from + (seg.to - seg.from) * (seg.driveRatio + (1 - seg.driveRatio) * 0.5))
+        : seg.to;
+      tick.style.left = (chgPos * 100).toFixed(2) + '%';
       if (hasChg) {
         tick.innerHTML = '<svg width="7.5" height="7.5" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
       }
