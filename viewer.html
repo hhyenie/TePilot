@@ -217,7 +217,7 @@
 @keyframes battBreathe{0%,100%{filter:brightness(1);opacity:1}50%{filter:brightness(1.28);opacity:.62}}
 .battSeg.breathe{animation:battBreathe 1.15s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.battSeg.breathe{animation:none}}
-  .battSeg.used{background:#e8edf3}
+  .battSeg.used{background:#cbd5e1}
   .battSeg.gain{background:#03d983}
   .battArrow{position:absolute;left:-12px;width:0;height:0;border-top:9px solid #1e293b;border-left:8px solid transparent;z-index:1;transition:bottom .45s cubic-bezier(.32,.72,0,1)}
   .battTxt{text-align:center;font-size:14px;font-weight:800;color:#000;margin-top:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -572,7 +572,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 511</div>
+        <div class="topMenuVer">Version 512</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -4066,7 +4066,8 @@ function renderBatt(sel) {
         + (i < endN ? ' on' + (i < 2 ? ' low' : '')
           : i < chgN ? ' gain' : '');
     } else {
-      cls = i < endN ? ('battSeg on' + (i < 2 ? ' low' : '')) : 'battSeg';
+      cls = i < endN ? ('battSeg on' + (i < 2 ? ' low' : ''))
+        : i < hiN ? 'battSeg used' : 'battSeg';
     }
     seg.className = cls;
     seg.dataset.bcls = cls;
@@ -4307,9 +4308,11 @@ function updateBattLive(frac, active, segIdxHint, playing, chgFrac) {
       const segsEl0 = $('battSegs');
       if (segsEl0 && segsEl0.children.length === 10) {
         const endN0 = Math.max(0, Math.min(10, Math.ceil((Number(info.end) || 0) / 10)));
+        const hiN0 = Math.max(endN0, Math.min(10, Math.ceil((Number(info.hi != null ? info.hi : info.start) || 0) / 10)));
         for (let i = 0; i < 10; i++) {
           const seg0 = segsEl0.children[i];
-          const cls0 = i < endN0 ? ('battSeg on' + (i < 2 ? ' low' : '')) : 'battSeg';
+          const cls0 = i < endN0 ? ('battSeg on' + (i < 2 ? ' low' : ''))
+            : i < hiN0 ? 'battSeg used' : 'battSeg';
           if (seg0.dataset.bcls !== cls0) { seg0.dataset.bcls = cls0; seg0.className = cls0; }
         }
       }
