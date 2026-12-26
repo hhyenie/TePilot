@@ -554,7 +554,7 @@
           <label><input id="tilt3" type="checkbox" checked> 3D 틸트</label>
           <label><input id="terr3" type="checkbox" checked> 3D 지형</label>
         </div>
-        <div class="topMenuVer">Version 479</div>
+        <div class="topMenuVer">Version 480</div>
       </div>
     </div>
     <div id="leafletMap" aria-label="2D 지도"></div>
@@ -4611,10 +4611,7 @@ function updateMeta() {
     renderTpms(sel); if (window.__syncSheetHeight) window.__syncSheetHeight();
   } else {
     const routeTitle = (shortPlace(first.aa || first.a, 99) || '출발') + ' → ' + (shortPlace(last.ba || last.b, 99) || '도착');
-    const rawTitle = (state.title && sel.length === state.trips.length)
-      ? state.title.replace(/^📅\s*/, '') + ' · ' + routeTitle
-      : routeTitle;
-    const baseTitle = rawTitle;
+    const baseTitle = routeTitle;
     const kwhRatio = battKwhPerPct();
     let sumK = 0, kOk = sel.length > 0;
     for (const tr of sel) {
